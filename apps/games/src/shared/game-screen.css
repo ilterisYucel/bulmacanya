@@ -1,0 +1,284 @@
+/**
+ * GameScreen stilleri (ANA-EKRAN FR-4.10).
+ * Çerçeve dışı alan, header ve raylar app temasını izler (light/dark);
+ * yalnız oyun canvas'ı koyu kalır (--gs-bg).
+ */
+
+.game-screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* Raylar/boşluklar app temasını izler; oyun çerçevesi koyu kalır. */
+  background: var(--bc-color-background);
+  color: var(--bc-color-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.game-screen__frame {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  max-width: var(--bc-layout-max);
+  justify-self: center;
+  margin: var(--bc-space-2) 0;
+  background: var(--gs-bg);
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--bc-radius-lg);
+  overflow: hidden;
+}
+
+/* --- header --- */
+.game-screen__header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bc-color-card);
+  border-bottom: 1px solid var(--bc-color-border);
+  color: var(--bc-color-text);
+}
+
+.game-screen__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--bc-radius-sm);
+  background: color-mix(in srgb, var(--bc-color-primary) 18%, var(--bc-color-background));
+  color: var(--bc-color-primary);
+}
+
+.game-screen__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.game-screen__stats {
+  display: flex;
+  flex: 1 1 240px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 10px;
+  background: var(--bc-color-background);
+  border: 1px solid var(--bc-color-border);
+  border-radius: 999px;
+}
+
+.game-chip__label {
+  opacity: 0.55;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.game-chip__value {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-screen__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.game-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--bc-color-border);
+  border-radius: 999px;
+  background: var(--bc-color-background);
+  color: var(--bc-color-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.game-action:hover:not(:disabled) {
+  border-color: var(--bc-color-primary);
+  background: color-mix(in srgb, var(--bc-color-primary) 28%, transparent);
+}
+
+.game-action:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.game-action.is-active {
+  border-color: var(--bc-color-primary);
+  background: var(--bc-color-primary);
+  color: var(--bc-contrast-primary);
+}
+
+/* --- canvas --- */
+.game-screen__canvas {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* --- geniş ekran rayları (tema uyumlu) --- */
+.game-screen__rail {
+  display: none;
+  min-width: 0;
+  color: var(--bc-color-text);
+}
+
+.game-screen__rail-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--bc-radius-md);
+  background: color-mix(in srgb, var(--bc-color-primary) 18%, var(--bc-color-background));
+  color: var(--bc-color-primary);
+}
+
+.game-screen__rail-title {
+  margin: 0;
+  font-size: var(--bc-font-size-lg);
+}
+
+.game-screen__rail-stats {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+}
+
+.game-screen__rail-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--bc-color-card);
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--bc-radius-sm);
+}
+
+.game-screen__rail-stat dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0.6;
+  font-size: 12px;
+}
+
+.game-screen__rail-stat dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.game-screen__rail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.game-action--stack {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+/* --- küçük ekran: tam ekran çerçeve, ikon-only eylemler --- */
+@media (max-width: 767px) {
+  .game-screen__frame {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .game-screen__header {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+
+  .game-screen__title {
+    font-size: 13px;
+  }
+
+  .game-screen__stats {
+    flex: 1 1 100%;
+    order: 3;
+    justify-content: flex-start;
+  }
+
+  .game-screen__actions {
+    margin-left: auto;
+  }
+}
+
+/* --- <1400px: eylemler her zaman ikon-only (yazılı halleri sığmıyor) --- */
+@media (max-width: 1399px) {
+  .game-action {
+    padding: 8px;
+  }
+
+  .game-action span {
+    display: none;
+  }
+}
+
+/* --- geniş ekran: raylar açılır, header sadeleşir --- */
+@media (min-width: 1400px) {
+  .game-screen {
+    grid-template-columns: 1fr minmax(0, var(--bc-layout-max)) 1fr;
+  }
+
+  .game-screen__rail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--bc-space-3);
+    padding: var(--bc-space-4);
+  }
+
+  .game-screen__header .game-screen__stats,
+  .game-screen__header .game-screen__actions {
+    display: none;
+  }
+
+  .game-screen__rail .game-action {
+    background: var(--bc-color-card);
+  }
+}
+
+/* --- 1400–1499px: dar ray — stat etiketi gizlenir (ikon solda / değer sağda).
+       Ray eylemleri aynı kalır (etiketli). --- */
+@media (min-width: 1400px) and (max-width: 1499px) {
+  .game-screen__rail-stat {
+    min-width: 0;
+  }
+
+  .game-screen__rail-stat dt span {
+    display: none;
+  }
+}

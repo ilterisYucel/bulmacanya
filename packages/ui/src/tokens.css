@@ -1,0 +1,164 @@
+/**
+ * Bulmacanya renk token'ları (UI-TOKENS-SPEC §7).
+ *
+ * Tek kaynak: CSS custom properties. `--bc-*` tema değerleri `:root` (light) ve
+ * `:root[data-theme="dark"]` bloklarında tanımlıdır; `--ion-*` eşlemesi aynı
+ * değişkenlere referans verdiği için tema değişince otomatik güncellenir.
+ *
+ * Değerler "başlangıç" değerleridir (README kuralı) — denge testleriyle tune edilir.
+ * `-shade`/`-tint` Ionic'in hover/pressed türevleridir.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* --- semantic renkler (light) --- */
+  --bc-color-primary: #4f46e5;
+  --bc-color-secondary: #f59e0b;
+  --bc-color-tertiary: #14b8a6;
+  --bc-color-success: #16a34a;
+  --bc-color-warning: #eab308;
+  --bc-color-danger: #dc2626;
+  --bc-color-background: #fafafa;
+  --bc-color-card: #ffffff;
+  --bc-color-text: #1c1b22;
+  --bc-color-border: #e4e4ec;
+
+  /* --- rgb üçlüleri (Ionic rgba() için) --- */
+  --bc-rgb-primary: 79, 70, 229;
+  --bc-rgb-secondary: 245, 158, 11;
+  --bc-rgb-tertiary: 20, 184, 166;
+  --bc-rgb-success: 22, 163, 74;
+  --bc-rgb-warning: 234, 179, 8;
+  --bc-rgb-danger: 220, 38, 38;
+
+  /* --- kontrast + türevler --- */
+  --bc-contrast-primary: #ffffff;
+  --bc-contrast-rgb-primary: 255, 255, 255;
+  --bc-shade-primary: #453ec9;
+  --bc-tint-primary: #6159e8;
+
+  --bc-contrast-secondary: #1c1b22;
+  --bc-contrast-rgb-secondary: 28, 27, 34;
+  --bc-shade-secondary: #d78b0a;
+  --bc-tint-secondary: #f6a823;
+
+  --bc-contrast-tertiary: #ffffff;
+  --bc-contrast-rgb-tertiary: 255, 255, 255;
+  --bc-shade-tertiary: #12a292;
+  --bc-tint-tertiary: #2bbfaf;
+
+  --bc-contrast-success: #ffffff;
+  --bc-contrast-rgb-success: 255, 255, 255;
+  --bc-shade-success: #138f41;
+  --bc-tint-success: #2dac5c;
+
+  --bc-contrast-warning: #1c1b22;
+  --bc-contrast-rgb-warning: 28, 27, 34;
+  --bc-shade-warning: #ce9d07;
+  --bc-tint-warning: #ecbb21;
+
+  --bc-contrast-danger: #ffffff;
+  --bc-contrast-rgb-danger: 255, 255, 255;
+  --bc-shade-danger: #c22121;
+  --bc-tint-danger: #e03c3c;
+
+  /* --- Ionic eşlemesi (light değerleri referans eder) --- */
+  --ion-color-primary: var(--bc-color-primary);
+  --ion-color-primary-rgb: var(--bc-rgb-primary);
+  --ion-color-primary-contrast: var(--bc-contrast-primary);
+  --ion-color-primary-contrast-rgb: var(--bc-contrast-rgb-primary);
+  --ion-color-primary-shade: var(--bc-shade-primary);
+  --ion-color-primary-tint: var(--bc-tint-primary);
+
+  --ion-color-secondary: var(--bc-color-secondary);
+  --ion-color-secondary-rgb: var(--bc-rgb-secondary);
+  --ion-color-secondary-contrast: var(--bc-contrast-secondary);
+  --ion-color-secondary-contrast-rgb: var(--bc-contrast-rgb-secondary);
+  --ion-color-secondary-shade: var(--bc-shade-secondary);
+  --ion-color-secondary-tint: var(--bc-tint-secondary);
+
+  --ion-color-tertiary: var(--bc-color-tertiary);
+  --ion-color-tertiary-rgb: var(--bc-rgb-tertiary);
+  --ion-color-tertiary-contrast: var(--bc-contrast-tertiary);
+  --ion-color-tertiary-contrast-rgb: var(--bc-contrast-rgb-tertiary);
+  --ion-color-tertiary-shade: var(--bc-shade-tertiary);
+  --ion-color-tertiary-tint: var(--bc-tint-tertiary);
+
+  --ion-color-success: var(--bc-color-success);
+  --ion-color-success-rgb: var(--bc-rgb-success);
+  --ion-color-success-contrast: var(--bc-contrast-success);
+  --ion-color-success-contrast-rgb: var(--bc-contrast-rgb-success);
+  --ion-color-success-shade: var(--bc-shade-success);
+  --ion-color-success-tint: var(--bc-tint-success);
+
+  --ion-color-warning: var(--bc-color-warning);
+  --ion-color-warning-rgb: var(--bc-rgb-warning);
+  --ion-color-warning-contrast: var(--bc-contrast-warning);
+  --ion-color-warning-contrast-rgb: var(--bc-contrast-rgb-warning);
+  --ion-color-warning-shade: var(--bc-shade-warning);
+  --ion-color-warning-tint: var(--bc-tint-warning);
+
+  --ion-color-danger: var(--bc-color-danger);
+  --ion-color-danger-rgb: var(--bc-rgb-danger);
+  --ion-color-danger-contrast: var(--bc-contrast-danger);
+  --ion-color-danger-contrast-rgb: var(--bc-contrast-rgb-danger);
+  --ion-color-danger-shade: var(--bc-shade-danger);
+  --ion-color-danger-tint: var(--bc-tint-danger);
+
+  --ion-background-color: var(--bc-color-background);
+  --ion-text-color: var(--bc-color-text);
+  --ion-card-background: var(--bc-color-card);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bc-color-primary: #7c6cf0;
+  --bc-color-secondary: #fbbf24;
+  --bc-color-tertiary: #2dd4bf;
+  --bc-color-success: #22c55e;
+  --bc-color-warning: #facc15;
+  --bc-color-danger: #f87171;
+  --bc-color-background: #12121a;
+  --bc-color-card: #1e1e2a;
+  --bc-color-text: #f4f3f8;
+  --bc-color-border: #2c2c3a;
+
+  --bc-rgb-primary: 124, 108, 240;
+  --bc-rgb-secondary: 251, 191, 36;
+  --bc-rgb-tertiary: 45, 212, 191;
+  --bc-rgb-success: 34, 197, 94;
+  --bc-rgb-warning: 250, 204, 21;
+  --bc-rgb-danger: 248, 113, 113;
+
+  --bc-contrast-primary: #ffffff;
+  --bc-contrast-rgb-primary: 255, 255, 255;
+  --bc-shade-primary: #6d5fd3;
+  --bc-tint-primary: #897bf2;
+
+  --bc-contrast-secondary: #1c1b22;
+  --bc-contrast-rgb-secondary: 28, 27, 34;
+  --bc-shade-secondary: #dda820;
+  --bc-tint-secondary: #fbc53a;
+
+  --bc-contrast-tertiary: #083344;
+  --bc-contrast-rgb-tertiary: 8, 51, 68;
+  --bc-shade-tertiary: #28baa8;
+  --bc-tint-tertiary: #42d8c5;
+
+  --bc-contrast-success: #1c1b22;
+  --bc-contrast-rgb-success: 28, 27, 34;
+  --bc-shade-success: #1ead53;
+  --bc-tint-success: #38cb6e;
+
+  --bc-contrast-warning: #1c1b22;
+  --bc-contrast-rgb-warning: 28, 27, 34;
+  --bc-shade-warning: #dcb313;
+  --bc-tint-warning: #fbd12c;
+
+  --bc-contrast-danger: #1c1b22;
+  --bc-contrast-rgb-danger: 28, 27, 34;
+  --bc-shade-danger: #da6363;
+  --bc-tint-danger: #f97f7f;
+}

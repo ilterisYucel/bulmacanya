@@ -1,0 +1,119 @@
+/**
+ * GameHero stilleri (ANA-EKRAN FR-4.8). Renk/ölçü değerleri @bulmacanya/ui
+ * token'larından gelir — inline hex YOK.
+ */
+
+.game-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--bc-space-3);
+  flex-wrap: wrap;
+  margin: var(--bc-space-2) var(--bc-space-4) var(--bc-space-4);
+  padding: var(--bc-space-4);
+  background: var(--bc-color-card);
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--bc-radius-lg);
+}
+
+.game-hero__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--bc-radius-md);
+  background: color-mix(in srgb, var(--bc-color-primary) 14%, var(--bc-color-card));
+  color: var(--bc-color-primary);
+}
+
+.game-hero__texts {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bc-space-1);
+}
+
+.game-hero__title {
+  margin: 0;
+  font-size: var(--bc-font-size-xl);
+  letter-spacing: -0.02em;
+}
+
+.game-hero__description {
+  margin: 0;
+  max-width: 62ch;
+  font-size: var(--bc-font-size-sm);
+  opacity: 0.7;
+}
+
+.game-hero__howto {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bc-color-primary);
+  font-weight: 600;
+  font-size: var(--bc-font-size-sm);
+  cursor: pointer;
+}
+
+.game-hero__howto:hover {
+  text-decoration: underline;
+}
+
+.game-hero__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--bc-space-2);
+  margin-left: auto;
+}
+
+.theme-picker {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.theme-picker__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--bc-color-border);
+  border-radius: 50%;
+  background: var(--bc-color-card);
+  color: var(--bc-color-text);
+  opacity: 0.4;
+  cursor: pointer;
+}
+
+.theme-picker__item:hover {
+  opacity: 0.75;
+}
+
+.theme-picker__item.is-active {
+  opacity: 1;
+  border-color: var(--bc-color-primary);
+  color: var(--bc-color-primary);
+}
+
+.game-hero__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--bc-space-1) var(--bc-space-3);
+  border: 1px solid var(--bc-color-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bc-color-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.game-hero__back:hover {
+  border-color: var(--bc-color-primary);
+  color: var(--bc-color-primary);
+}

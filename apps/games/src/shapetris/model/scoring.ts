@@ -14,3 +14,11 @@ export function levelScore(hintsUsed: number): number {
 export function addScore(total: number, gained: number): number {
   return total + gained;
 }
+
+/**
+ * Bölüm tamamlama coin ödülü (delta) — K25, başlangıç değerleri.
+ * Günlük puzzle "büyük ödül", diğer modlar standart coin.
+ */
+export function levelCoins(mode: "campaign" | "endless" | "daily"): number {
+  return mode === "daily" ? 5 : 1;
+}

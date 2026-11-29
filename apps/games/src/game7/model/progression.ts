@@ -97,4 +97,6 @@ export interface CheckpointPayload {
   levelNo: number;
   totalScore: number;
   completed: boolean;
+  /** Bölüm deltası (K37) — hub cüzdana yazar; eski kayıtlarda yoksa 0. */
+  coins?: number;
 }

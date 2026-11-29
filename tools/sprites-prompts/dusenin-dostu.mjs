@@ -55,7 +55,9 @@ export const ELEMENTS = {
   "rotor-ccw": {
     describe:
       "a square stone block with a dark metal winch gear plate on its front face and a bold curved " +
-      "COUNTERCLOCKWISE rotation arrow on the gear. It is a lifeless object — no face, no eyes, no character",
+      "COUNTERCLOCKWISE rotation arrow on the gear: the arrow STARTS at the right side and sweeps UP " +
+      "over the top toward the LEFT, with the arrowhead at the upper-left pointing left/up. " +
+      "It must NOT look like a clockwise arrow. It is a lifeless object — no face, no eyes, no character",
   },
   breaker: {
     describe:

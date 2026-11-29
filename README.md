@@ -1,8 +1,8 @@
 # Bulmacanya — Komple Ürün, Teknik, Skill, İçerik Açılımı ve Monetizasyon Dokümanı
 
-> Sürüm: 0.5
+> Sürüm: 0.8
 > Kapsam: Ürün vizyonu, oyun portföyü, teknik mimari, skill sistemi, profil seviyesi ve içerik açılımı, achievement sistemi, monetizasyon, 5 yıllık sadakat modeli, yol haritası, riskler
-> Değişiklik notu: Platformer kapsamdan çıkarıldı. Profil seviyesi + içerik açılımı + achievement getirildi. Monetizasyon 25 TL/ay, 250 TL/yıl (10 aylık bedel), abone günlük 15 ipucu, sadece ödüllü video, ücretsiz deneme eklendi. Coin yalnızca ipucu alımı için; aboneye coin indirimi kaldırıldı. Komisyon fiyata yansıtıldı. Aboneye her ay +5 coin bonus. İpucu maliyeti oyuna göre değişken.
+> Değişiklik notu: Çilingir'e Uzman kademesi (7-8 harf), kademe aralıkları (3-4/4-5/5-6/7-8), küçük ekran uyarısı ve okuma penceresi büyütmesi eklendi. Çilingir (dönen harf halkaları) portföye eklendi — 3 mod × 3 kademe, coin +1/bölüm; TR sözlük shared paketine taşındı. YolGezer (eski adı Işıncı, teleport labirenti) portföye eklendi — 3 mod × 3 kademe, coin +1/bölüm; ipuçları coin ile (tuzak 1 / rota 2). Platformer kapsamdan çıkarıldı. Profil seviyesi + içerik açılımı + achievement getirildi. Monetizasyon 25 TL/ay, 250 TL/yıl (10 aylık bedel), abone günlük 15 ipucu, sadece ödüllü video, ücretsiz deneme eklendi. Coin yalnızca ipucu alımı için; aboneye coin indirimi kaldırıldı. Komisyon fiyata yansıtıldı. Aboneye her ay +5 coin bonus. İpucu maliyeti oyuna göre değişken.
 
 ---
 

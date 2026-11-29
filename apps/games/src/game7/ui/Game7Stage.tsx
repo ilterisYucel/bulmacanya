@@ -7,13 +7,20 @@
  * - DOM: başlık (skor/süre/hak-can), hedef göstergesi, Kontrol Et, ipucu, mute,
  *   modallar (zafer/fail + kurtarma), ders overlay — TÜRKÇE (AK-6.5).
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Application, extend, useApplication } from "@pixi/react";
 import { Container, Rectangle, Sprite, type FederatedPointerEvent } from "pixi.js";
 import { PixiRenderAdapter, createFxAtlas } from "@bulmacanya/game-fx-pixi";
 import { FxController, signalColor } from "./fx";
 import { hudConfig, submitEnabled } from "./hud-select";
 import { STR } from "./strings";
+import { GameIcon } from "../../shared/Icon";
+import {
+  GameScreen,
+  type CanvasAreaHost,
+  type GameAction,
+  type GameStat,
+} from "../../shared/GameScreen";
 import { balloonSize } from "../model/layout";
 import type { Game7Api, Game7BalloonView, Game7Snapshot } from "../model/api-types";
 import type { Game7HintType } from "../model/api-types";
@@ -23,10 +30,11 @@ import type { Game7Atlas } from "./atlas";
 extend({ Container, Sprite });
 
 interface StageProps {
-  api: Game7Api;
+  api: Game7Api & CanvasAreaHost;
   atlas: Game7Atlas;
   tutorial?: boolean;
   onTutorialDone?: () => void;
+  soundEnabled?: boolean;
 }
 
 interface DragState {
@@ -48,7 +56,7 @@ const btnStyle: React.CSSProperties = {
   cursor: "pointer",
 };
 
-export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone }: StageProps) {
+export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone, soundEnabled = true }: StageProps) {
   const [snapshot, setSnapshot] = useState<Game7Snapshot>(() => api.getSnapshot());
   const [drag, setDrag] = useState<DragState | null>(null);
   const [candidate, setCandidate] = useState<number | null>(null);
@@ -56,7 +64,19 @@ export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone }: Sta
   const [hintGlow, setHintGlow] = useState<{ letter: string; until: number } | null>(null);
   const [tutorialStep, setTutorialStep] = useState(0);
 
-  useEffect(() => api.subscribe(() => setSnapshot(api.getSnapshot())), [api]);
+  useEffect(() => {
+    const unsubscribe = api.subscribe(() => setSnapshot(api.getSnapshot()));
+    // İlk attach (canvas ölçümü) abonelikten önce gerçekleşebilir — durumu tazele.
+    setSnapshot(api.getSnapshot());
+    return unsubscribe;
+  }, [api]);
+
+  const attachCanvas = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (el) api.attachCanvasArea(el);
+    },
+    [api],
+  );
 
   const layout = snapshot.layout;
   const cfg = hudConfig(snapshot.mode);
@@ -207,9 +227,11 @@ export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone }: Sta
   }, [snapshot.phase, layout]);
 
   // Mute aynalama
+  // Ana ayarlar ses kapalıysa oyun sessizdir (global mute, 2026-11-28).
+  const effectiveMuted = snapshot.muted || !soundEnabled;
   useEffect(() => {
-    fxRef.current?.setMuted(snapshot.muted);
-  }, [snapshot.muted]);
+    fxRef.current?.setMuted(effectiveMuted);
+  }, [effectiveMuted]);
 
   // Harf-vurgula ipucu: hedefin ilk boş slot harfini parlat (3 sn)
   const runGlowHint = async () => {
@@ -239,18 +261,90 @@ export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone }: Sta
   const area = { width: layout.areaWidth, height: snapshot.viewport.height || window.innerHeight };
   const bSize = balloonSize(layout);
 
+  const stats: GameStat[] = [
+    { label: STR.level, value: String(snapshot.levelNo + 1), icon: "flag" },
+    { label: STR.score, value: String(snapshot.totalScore), icon: "star" },
+    ...(cfg.showSure
+      ? [{ label: STR.time, value: `${Math.ceil(snapshot.sureLeft ?? 0)}s`, icon: "timer" as const }]
+      : []),
+    ...(cfg.showHak
+      ? [{ label: STR.hak, value: String(snapshot.hakLeft ?? 0), icon: "heart" as const }]
+      : []),
+    ...(cfg.showCan
+      ? [{ label: STR.can, value: String(snapshot.canLeft ?? 0), icon: "heart" as const }]
+      : []),
+    ...(cfg.showWordsProgress
+      ? [
+          {
+            label: STR.wordsProgress,
+            value: `${snapshot.wordsDone}/${snapshot.wordsTarget}`,
+            icon: "check" as const,
+          },
+        ]
+      : []),
+  ];
+
+  const actions: GameAction[] = [
+    ...(cfg.showSubmit
+      ? [
+          {
+            id: "submit",
+            icon: "check" as const,
+            label: STR.submit,
+            disabled: !submitEnabled(
+              snapshot.mode,
+              snapshot.slots.every((s) => s !== null),
+              snapshot.phase,
+            ),
+            onClick: () => {
+              fxRef.current?.unlockAudio();
+              const outcome = api.submit();
+              if (outcome.kind === "wrong") triggerFlash();
+              if (outcome.kind === "matched") {
+                fxRef.current?.victory(
+                  layout.slotX,
+                  layout.slotTop + (layout.slotStep * layout.slotCount) / 2,
+                );
+              }
+            },
+          },
+        ]
+      : []),
+    snapshot.mode === "klasik"
+      ? {
+          id: "hint",
+          icon: "hint" as const,
+          label: STR.hintGlow,
+          disabled: snapshot.phase !== "playing",
+          onClick: () => void runGlowHint(),
+        }
+      : {
+          id: "hint",
+          icon: "hint" as const,
+          label: STR.hintReveal,
+          disabled: snapshot.phase !== "playing",
+          onClick: () => void runRevealHint(),
+        },
+    {
+      id: "mute",
+      icon: effectiveMuted ? ("sound-off" as const) : ("sound-on" as const),
+      label: STR.mute,
+      onClick: () => api.setMuted(!snapshot.muted),
+    },
+    { id: "restart", icon: "refresh" as const, label: STR.restart, onClick: () => api.restart() },
+    { id: "exit", icon: "back" as const, label: STR.back, onClick: () => api.exit() },
+  ];
+
   return (
     <div style={{ position: "absolute", inset: 0 }}>
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          bottom: 0,
-          left: "50%",
-          transform: "translateX(-50%)",
-          width: area.width,
-        }}
+      <GameScreen
+        icon="balloon"
+        title="HarfGüder"
+        canvasRef={attachCanvas}
+        stats={stats}
+        actions={actions}
       >
+        {snapshot.viewport.width > 0 && (
         <Application
           width={area.width}
           height={area.height}
@@ -270,109 +364,41 @@ export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone }: Sta
             onStageMove={onStageMove}
             onStageUp={onStageUp}
             fxRef={fxRef}
+            muted={effectiveMuted}
           />
         </Application>
-      </div>
+        )}
 
-      {/* HUD (DOM — K32) */}
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 52,
-          display: "flex",
-          gap: 8,
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "0 8px",
-          boxSizing: "border-box",
-          color: "#eeeeec",
-          fontFamily: "system-ui, sans-serif",
-          fontWeight: 700,
-          background: "rgba(0,0,0,0.35)",
-        }}
-      >
-        <span>
-          {STR.level} {snapshot.levelNo + 1} · {STR.score} {snapshot.totalScore}
-        </span>
-        <span>
-          {cfg.showSure && `${STR.time}: ${Math.ceil(snapshot.sureLeft ?? 0)}s`}
-          {cfg.showHak && `${STR.hak}: ${snapshot.hakLeft ?? 0}`}
-          {cfg.showCan && `${STR.can}: ${snapshot.canLeft ?? 0}`}
-          {cfg.showWordsProgress &&
-            ` · ${STR.wordsProgress} ${snapshot.wordsDone}/${snapshot.wordsTarget}`}
-        </span>
-        <span style={{ display: "flex", gap: 8 }}>
-          {cfg.showSubmit && (
-            <button
-              style={btnStyle}
-              disabled={!submitEnabled(snapshot.mode, snapshot.slots.every((s) => s !== null), snapshot.phase)}
-              onClick={() => {
-                fxRef.current?.unlockAudio();
-                const outcome = api.submit();
-                if (outcome.kind === "wrong") triggerFlash();
-                if (outcome.kind === "matched" && layout) {
-                  fxRef.current?.victory(
-                    layout.slotX,
-                    layout.slotTop + (layout.slotStep * layout.slotCount) / 2,
-                  );
-                }
-              }}
-            >
-              {STR.submit}
-            </button>
-          )}
-          {snapshot.mode === "klasik" ? (
-            <button style={btnStyle} disabled={snapshot.phase !== "playing"} onClick={() => void runGlowHint()}>
-              {STR.hintGlow}
-            </button>
-          ) : (
-            <button style={btnStyle} disabled={snapshot.phase !== "playing"} onClick={() => void runRevealHint()}>
-              {STR.hintReveal}
-            </button>
-          )}
-          <button style={btnStyle} onClick={() => api.setMuted(!snapshot.muted)}>
-            {STR.mute}: {snapshot.muted ? "🔇" : "🔊"}
-          </button>
-          <button style={btnStyle} onClick={() => api.restart()}>
-            {STR.restart}
-          </button>
-          <button style={btnStyle} onClick={() => api.exit()}>
-            {STR.back}
-          </button>
-        </span>
-      </div>
-
-      {/* Hedef göstergesi (DOM) */}
-      <div
-        style={{
-          position: "absolute",
-          top: 56,
-          left: "50%",
-          transform: "translateX(-50%)",
-          color: "#eeeeec",
-          fontWeight: 700,
-          fontSize: 20,
-          letterSpacing: 4,
-          fontFamily: "system-ui, sans-serif",
-          textAlign: "center",
-        }}
-      >
-        {cfg.showTargetWord && snapshot.targetWord ? (
-          [...snapshot.targetWord].join(" ")
-        ) : cfg.showCategory && snapshot.category ? (
-          <span>
-            {STR.category}: {snapshot.category.toUpperCase()} ·{" "}
-            {Array.from({ length: snapshot.slots.length }, (_, i) =>
-              snapshot.revealed[i] ?? "_",
-            ).join(" ")}
-          </span>
-        ) : cfg.showPattern && snapshot.pattern ? (
-          [...snapshot.pattern.map((p, i) => p ?? snapshot.revealed[i] ?? "_")].join(" ")
-        ) : null}
-      </div>
+        {/* Hedef göstergesi (canvas içi üst) */}
+        <div
+          style={{
+            position: "absolute",
+            top: 8,
+            left: "50%",
+            transform: "translateX(-50%)",
+            color: "#eeeeec",
+            fontWeight: 700,
+            fontSize: 20,
+            letterSpacing: 4,
+            fontFamily: "system-ui, sans-serif",
+            textAlign: "center",
+            pointerEvents: "none",
+          }}
+        >
+          {cfg.showTargetWord && snapshot.targetWord ? (
+            [...snapshot.targetWord].join(" ")
+          ) : cfg.showCategory && snapshot.category ? (
+            <span>
+              {STR.category}: {snapshot.category.toUpperCase()} ·{" "}
+              {Array.from({ length: snapshot.slots.length }, (_, i) =>
+                snapshot.revealed[i] ?? "_",
+              ).join(" ")}
+            </span>
+          ) : cfg.showPattern && snapshot.pattern ? (
+            [...snapshot.pattern.map((p, i) => p ?? snapshot.revealed[i] ?? "_")].join(" ")
+          ) : null}
+        </div>
+      </GameScreen>
 
       {/* E7 kırmızı kenar flash (hak/can kaybı) */}
       {flash && (
@@ -460,7 +486,8 @@ function StageInner({
   onStageMove,
   onStageUp,
   fxRef,
-}: InnerProps) {
+  muted,
+}: InnerProps & { muted: boolean }) {
   const appState = useApplication();
   const app = appState.app;
   const layout = snapshot.layout!;
@@ -473,6 +500,7 @@ function StageInner({
       createFxAtlas(app.renderer),
       { x: 0, y: 0 },
     );
+    fx.setMuted(muted); // ilk mount'ta global mute (efekt yarışına düşmesin)
     fxRef.current = fx;
     let raf = 0;
     let last = performance.now();

@@ -45,11 +45,14 @@ test("balon görseli slot kutusuna sığar (4:5 oran)", () => {
   expect(b.height).toBe(l.slotBox.height);
 });
 
-test("AK-2.9: geniş ekranda phoneArea ≤480 + yatay ortalama (S14 deseni)", () => {
+test("AK-2.9: geniş ekranda balon sahası full width + sağda slot rayı (K27 revizyonu)", () => {
   const l = calculateLayout({ width: 1920, height: 1080 }, 4);
-  expect(l.areaWidth).toBe(480);
-  expect(l.offsetX).toBe((1920 - 480) / 2);
-  expect(l.balloonArea.x + l.balloonArea.width).toBeLessThanOrEqual(480);
+  expect(l.areaWidth).toBe(1920);
+  expect(l.offsetX).toBe(0);
+  expect(l.balloonArea.x).toBe(0);
+  expect(l.balloonArea.x + l.balloonArea.width).toBeLessThanOrEqual(1920);
+  expect(l.slotX).toBeGreaterThan(l.balloonArea.width);
+  expect(l.slotX + l.slotWidth / 2).toBeLessThanOrEqual(1920);
 });
 
 test("AK-2.9: çok küçük viewport'ta ray taşmaz, step alt sınırda", () => {

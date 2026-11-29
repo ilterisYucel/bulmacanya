@@ -9,10 +9,12 @@
  * - Responsive: container boyutu → model/layout#calculateLayout (UC-7).
  */
 
-import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Application, extend } from "@pixi/react";
 import {
+  BlurFilter,
   Container,
+  Graphics,
   Rectangle,
   Sprite,
   type FederatedPointerEvent,
@@ -22,7 +24,6 @@ import { PIECES, PIECE_ORIGINS, rotateCW } from "../model/pieces";
 import {
   calculateLayout,
   ghostAnchorPos,
-  phoneArea,
   snapPiece,
   type LayoutMetrics,
 } from "../model/layout";
@@ -33,9 +34,10 @@ import type {
 } from "../model/api-types";
 import type { AtlasFrames } from "./atlas";
 import { STR } from "./strings";
+import { GameScreen } from "../../shared/GameScreen";
 
 // @pixi/react@8: JSX intrinsic'leri (pixiContainer/pixiSprite) extend ile kaydedilir — S7
-extend({ Container, Sprite });
+extend({ Container, Graphics, Sprite });
 
 interface DragState {
   slot: number;
@@ -52,9 +54,12 @@ interface RootProps {
   onTutorialDone?: () => void;
 }
 
-// S15 (2026-11-05): aktif parça dinlenme boyutu hücre cinsinden — kullanıcı kararıyla 1
-// (next ile aynı boy); sürüklemede ×2 büyüme KORUNDU (scale). Eski oyun 2 idi.
+// K32 rev. (2026-11-29): aktif tepsi token'ı 2 hücrede kalır — 2.5'te sürükleme
+// token'ı 1.25 tahta hücresine çıkıp yerleştirmeyi zorlaştırıyordu. Sürüklemede ×2 = tam hücre.
 const CUR_TILE_CELLS = 2;
+
+// K32: "sonraki" parçalar 1.5 → 2 hücre; 1.5'te şekiller okunmuyordu.
+const NEXT_TILE_CELLS = 2;
 
 const VICTORY_AUTO_NEXT_MS = 1500;
 
@@ -102,7 +107,8 @@ export function ShapetrisRoot({
     onTutorialDone?.();
   };
 
-  const area = phoneArea(size);
+  // 2026-11-28 (S14 revizyonu): telefon kolonu kaldırıldı — tam canvas alanı.
+  const area = size;
   const layout = calculateLayout(area);
 
   const cellAt = (gx: number, gy: number): { x: number; y: number } | null => {
@@ -118,9 +124,12 @@ export function ShapetrisRoot({
     y: area.height - 2 * layout.step,
   });
 
+  // K35: next token'ı 2 hücre; kaide [1,11]·step. 0.25 hücre içeride durur,
+  // tepsi kutularıyla 0.25 hücre yatay boşluk kalır. 0.5 hücre aşağı indirilerek
+  // tepsiyle dikey örtüşme sıfırlanır; 5 px yukarı alınarak zemine yapışmaz.
   const nextSlotPos = (slot: number): { x: number; y: number } => ({
-    x: layout.indent + (2 + 8 * slot) * layout.step,
-    y: area.height - 1.5 * layout.step,
+    x: layout.indent + (2.25 + 7.5 * slot) * layout.step,
+    y: area.height - 0.5 * layout.step - 5,
   });
 
   const hitTraySlot = (gx: number, gy: number): number | null => {
@@ -174,22 +183,6 @@ export function ShapetrisRoot({
     api.placePiece(drag.slot, cell.x, cell.y);
   };
 
-  const headerStyle: React.CSSProperties = {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    display: "flex",
-    gap: 8,
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: 8,
-    color: "#eeeeec",
-    fontFamily: "system-ui, sans-serif",
-    fontWeight: 700,
-    background: "rgba(0,0,0,0.35)",
-  };
-
   const btnStyle: React.CSSProperties = {
     background: "#4f46e5",
     color: "#ffffff",
@@ -202,7 +195,41 @@ export function ShapetrisRoot({
   };
 
   return (
-    <div ref={holderRef} style={{ position: "absolute", inset: 0 }}>
+    <div style={{ position: "absolute", inset: 0 }}>
+      <GameScreen
+        icon="tetromino"
+        title="TetroVizyon"
+        canvasRef={holderRef}
+        stats={[
+          { label: STR.level, value: String(snapshot.levelNo + 1), icon: "flag" },
+          { label: STR.score, value: String(snapshot.totalScore), icon: "star" },
+          { label: STR.time, value: `${Math.ceil(snapshot.timeLeft)}s`, icon: "timer" },
+        ]}
+        actions={[
+          {
+            id: "hint-border",
+            icon: "hint",
+            label: STR.hintBorder,
+            disabled: busy || snapshot.phase !== "playing",
+            onClick: () => void api.requestBorderClear(),
+          },
+          {
+            id: "hint-cell",
+            icon: "puzzle",
+            label: STR.hintCell,
+            disabled: busy || snapshot.phase !== "playing",
+            active: selectMode,
+            onClick: () => setSelectMode((s) => !s),
+          },
+          {
+            id: "restart",
+            icon: "refresh",
+            label: STR.restart,
+            onClick: () => api.restartLevel(),
+          },
+          { id: "exit", icon: "back", label: STR.exit, onClick: () => api.exit() },
+        ]}
+      >
       {layout.valid && size.width > 0 ? (
         <div
           style={{
@@ -296,39 +323,7 @@ export function ShapetrisRoot({
         </div>
       )}
 
-      <div style={headerStyle}>
-        <span>
-          {STR.level} {snapshot.levelNo + 1} · {STR.score} {snapshot.totalScore}
-        </span>
-        <span>
-          {STR.time}: {Math.ceil(snapshot.timeLeft)}s
-        </span>
-        <span style={{ display: "flex", gap: 8 }}>
-          <button
-            style={btnStyle}
-            disabled={busy || snapshot.phase !== "playing"}
-            onClick={() => void api.requestBorderClear()}
-          >
-            {STR.hintBorder}
-          </button>
-          <button
-            style={{
-              ...btnStyle,
-              background: selectMode ? "#b91c1c" : "#4f46e5",
-            }}
-            disabled={busy || snapshot.phase !== "playing"}
-            onClick={() => setSelectMode((s) => !s)}
-          >
-            {STR.hintCell}
-          </button>
-          <button style={btnStyle} onClick={() => api.restartLevel()}>
-            {STR.restart}
-          </button>
-          <button style={btnStyle} onClick={() => api.exit()}>
-            {STR.exit}
-          </button>
-        </span>
-      </div>
+      </GameScreen>
 
       {selectMode && (
         <div
@@ -516,10 +511,12 @@ const BoardLayer = memo(function BoardLayer({
 }: BoardLayerProps) {
   const { step } = layout;
   const sprites = [];
+  const filled: Array<{ x: number; y: number }> = [];
   for (let j = 0; j < 12; j++) {
     for (let i = 0; i < 12; i++) {
       const cell = board[j]?.[i];
       if (!cell) continue;
+      if (cell.filled) filled.push({ x: layout.xStart + step * i + 0.5, y: layout.yStart + step * j + 0.5 });
       const texture =
         cell.kind === "blue"
           ? cell.filled
@@ -544,7 +541,20 @@ const BoardLayer = memo(function BoardLayer({
       );
     }
   }
-  return <>{sprites}</>;
+  return (
+    <>
+      {sprites}
+      {/* K33: dolu hücrelere 1px beyaz kontur — neon rim küçük ölçekte kayboluyor */}
+      <pixiGraphics
+        draw={(g: Graphics) => {
+          g.clear();
+          for (const c of filled) {
+            g.rect(c.x, c.y, step - 1, step - 1).stroke({ width: 1, color: 0xffffff, alpha: 0.55 });
+          }
+        }}
+      />
+    </>
+  );
 });
 
 interface TrayLayerProps {
@@ -570,19 +580,37 @@ const TrayLayer = memo(function TrayLayer({
   nextPos,
 }: TrayLayerProps) {
   const { step } = layout;
+  // K35: aktif parça ile next aynı boyutta; ayrım için aktif token'a yumuşak glow.
+  const glow = useMemo(() => new BlurFilter({ strength: 3, quality: 2 }), []);
   const sprites = [];
-  for (let slot = 0; slot < 2; slot++) {
-    const piece = tray[slot];
+  for (let slotIndex = 0; slotIndex < 2; slotIndex++) {
+    const piece = tray[slotIndex];
     if (!piece) continue;
-    const isDragging = drag?.slot === slot;
+    const isDragging = drag?.slot === slotIndex;
     // S10: kare token — sürüklerken parmağın 1 hücre üstünde (eski davranış)
-    const pos = isDragging ? { x: drag.x, y: drag.y - step } : slotPos(slot);
+    const pos = isDragging ? { x: drag.x, y: drag.y - step } : slotPos(slotIndex);
     // S16: boyut YALNIZ width/height üzerinden — scale prop'u kullanma:
     // pixi v8'de width = scale.x · texture.orig.width; scale ataması boyutu doğal değere bozar.
     const tokenSize = CUR_TILE_CELLS * step * (isDragging ? 2 : 1);
+    if (!isDragging) {
+      sprites.push(
+        <pixiSprite
+          key={`glow-${slotIndex}-${piece.tileId}`}
+          texture={frames.pieces[piece.tileId]!}
+          x={pos.x}
+          y={pos.y}
+          width={tokenSize + step * 0.6}
+          height={tokenSize + step * 0.6}
+          anchor={PIECE_ORIGINS[piece.tileId]}
+          rotation={(piece.rotation * Math.PI) / 2}
+          alpha={0.45}
+          filters={[glow]}
+        />,
+      );
+    }
     sprites.push(
       <pixiSprite
-        key={`cur-${slot}-${piece.tileId}`}
+        key={`cur-${slotIndex}-${piece.tileId}`}
         texture={frames.pieces[piece.tileId]!}
         x={pos.x}
         y={pos.y}
@@ -593,19 +621,19 @@ const TrayLayer = memo(function TrayLayer({
         alpha={isDragging ? 0.5 : 1}
       />,
     );
-    const nid = next[slot];
+    const nid = next[slotIndex];
     if (nid === undefined) continue;
-    const npos = nextPos(slot);
+    const npos = nextPos(slotIndex);
     sprites.push(
       <pixiSprite
-        key={`next-${slot}`}
+        key={`next-${slotIndex}`}
         texture={frames.pieces[nid]!}
         x={npos.x}
         y={npos.y}
-        width={step}
-        height={step}
+        width={NEXT_TILE_CELLS * step}
+        height={NEXT_TILE_CELLS * step}
         anchor={PIECE_ORIGINS[nid]}
-        alpha={0.8}
+        alpha={1}
       />,
     );
   }

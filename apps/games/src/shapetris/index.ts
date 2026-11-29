@@ -25,9 +25,10 @@ import {
 } from "./model/board";
 import { PIECES, rotateCW, type PieceMatrix } from "./model/pieces";
 import { generateLevel, mulberry32, seedFromString } from "./model/level";
-import { addScore, levelScore } from "./model/scoring";
+import { BASE_LEVEL_SECONDS, levelSeconds } from "./model/timing";
+import { addScore, levelCoins, levelScore } from "./model/scoring";
 import type { ShapetrisApi, ShapetrisSnapshot, ShapetrisPhase, TrayPiece } from "./model/api-types";
-import { loadAtlas, type AtlasFrames } from "./ui/atlas";
+import { loadAtlas, type AtlasFrames, type ShapetrisTheme } from "./ui/atlas";
 import { CAMPAIGN_LEVEL_COUNT, loadCampaignLevel, type CampaignDifficulty } from "./lib/levels";
 import { ShapetrisRoot } from "./ui/ShapetrisRoot";
 
@@ -63,14 +64,12 @@ export interface ShapetrisOptions {
   tutorial?: boolean;
   /** Ders bitince/atlanınca (bayrak app tarafında yazılır). */
   onTutorialDone?: () => void;
+  /** Görsel tema (varsayılan "neon") — ANA-EKRAN FR-4.11. */
+  theme?: ShapetrisTheme;
 }
 
-/** Bölüm başına başlangıç süresi (sn) — başlangıç değeri, tune edilir. */
-const BASE_LEVEL_SECONDS = 120;
-/** Her 10 bölümde düşen süre adımı (sn). */
-const LEVEL_STEP_SECONDS = 10;
-/** Süre alt sınırı (sn). */
-const MIN_LEVEL_SECONDS = 30;
+/** Kademe adları — payload/kilitleme için (0/1/2). */
+const DIFFICULTY_NAMES = ["kolay", "orta", "zor"] as const;
 const TICK_MS = 100;
 
 export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
@@ -80,6 +79,7 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
   private readonly mode: ShapetrisMode;
   private readonly campaignDifficulty: CampaignDifficulty;
   private readonly tutorial: boolean;
+  private readonly theme: ShapetrisTheme;
   private readonly onTutorialDone?: () => void;
 
   private board!: Board;
@@ -111,6 +111,7 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
     this.levelIndex = options.startLevel ?? 0;
     this.tutorial = options.tutorial ?? false;
     this.onTutorialDone = options.onTutorialDone;
+    this.theme = options.theme ?? "neon";
   }
 
   // --- ShapetrisApi (UI köprüsü) ---
@@ -124,6 +125,7 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
       trayVersion: this.trayVersion,
       levelNo: this.levelIndex,
       mode: this.mode,
+      difficulty: this.difficulty,
       campaignComplete: this.campaignComplete,
       totalScore: this.totalScore,
       hintsUsed: this.hintsUsed,
@@ -184,7 +186,7 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
     await this.newLevel();
     let frames: AtlasFrames;
     try {
-      frames = await loadAtlas();
+      frames = await loadAtlas(this.theme);
     } catch {
       throw new Error("ASSET_LOAD_FAILED: grafikler yüklenemedi");
     }
@@ -201,6 +203,11 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
         onTutorialDone: this.onTutorialDone,
       }),
     );
+
+    // E2E köprüsü (yalnız dev): gerçek UI'da bot `getSnapshot`/`placePiece` sürer.
+    if (import.meta.env.DEV) {
+      (window as unknown as Record<string, unknown>).__shapetris = this;
+    }
   }
 
   async start(): Promise<void> {
@@ -225,6 +232,8 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
     this.container?.remove();
     this.container = null;
     this.uiListeners.clear();
+    const bridge = window as unknown as Record<string, unknown>;
+    if (bridge.__shapetris === this) delete bridge.__shapetris;
     super.exit();
   }
 
@@ -260,7 +269,7 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
   }
 
   private levelTime(): number {
-    return Math.max(MIN_LEVEL_SECONDS, BASE_LEVEL_SECONDS - Math.floor(this.levelIndex / 10) * LEVEL_STEP_SECONDS);
+    return levelSeconds(this.levelIndex, this.difficulty);
   }
 
   private pieceOf(piece: TrayPiece | undefined): PieceMatrix {
@@ -289,17 +298,30 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
             levelNo: this.levelIndex + 1,
             totalScore: this.totalScore,
             completed: done,
+            coins: levelCoins("campaign"),
           },
         });
       } else if (this.mode === "endless") {
         this.emit("levelCompleted", { levelId: `shapetris.sonsuz.${this.levelIndex}` });
         this.emit("saveRequested", {
-          payload: { mode: "endless", levelNo: this.levelIndex + 1, totalScore: this.totalScore },
+          payload: {
+            mode: "endless",
+            difficulty: DIFFICULTY_NAMES[this.difficulty],
+            levelNo: this.levelIndex + 1,
+            totalScore: this.totalScore,
+            coins: levelCoins("endless"),
+          },
         });
       } else {
         this.emit("levelCompleted", { levelId: `shapetris.gunluk.${this.dailyDate}` });
         this.emit("saveRequested", {
-          payload: { mode: "daily", date: this.dailyDate, totalScore: this.totalScore },
+          payload: {
+            mode: "daily",
+            date: this.dailyDate,
+            difficulty: DIFFICULTY_NAMES[this.difficulty],
+            totalScore: this.totalScore,
+            coins: levelCoins("daily"),
+          },
         });
       }
     }

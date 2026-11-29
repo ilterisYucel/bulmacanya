@@ -29,10 +29,14 @@ export interface Brick {
   x: number;
   y: number;
   used: boolean;
+  /** Rotor çöktü — düşüyor; tüm çarpışmalardan muaf. */
+  falling?: boolean;
+  /** Düşüş hızı (step/s). */
+  vy?: number;
 }
 
 /** Oyun modları (K12). */
-export type GameMode = "endless" | "campaign" | "time" | "daily";
+export type GameMode = "endless" | "time" | "daily";
 
 /** Zorluk kademeleri (K13). */
 export type Difficulty = "kolay" | "orta" | "zor";
@@ -41,7 +45,7 @@ export type Difficulty = "kolay" | "orta" | "zor";
 export type Phase = "air" | "swing" | "ground" | "over";
 
 /** Ölüm nedenleri (UC-5/UC-6). */
-export type DeathReason = "fall" | "breaker" | "out-of-rope" | "time";
+export type DeathReason = "fall" | "breaker" | "time";
 
 /** Denge parametreleri — tek kaynak `difficulty.ts` (§4.4). */
 export interface PhysicsParams {
@@ -53,10 +57,6 @@ export interface PhysicsParams {
   rotorTorque: number;
   /** 0..1 kırıcı üretim oranı */
   breakerRatio: number;
-  /** 0..1 rotor üretim oranı (Rev-3) */
-  rotorRatio: number;
-  /** kat başına ip (K6) */
-  ropeQuota: number;
   /** dikey kutu aralığı min (step) */
   gapMin: number;
   /** dikey kutu aralığı max (step) */
@@ -65,6 +65,8 @@ export interface PhysicsParams {
   landingMagnet: number;
   /** pasif sarkaç sönümü (1/s) */
   passiveDamping: number;
+  /** kaç omurga adımında bir yan dinlenme taşı (0 = yok) */
+  stoneEvery: number;
 }
 
 /** Responsive ölçüler (K19) — piksel. */
@@ -94,15 +96,12 @@ export interface GameState {
   rope: Rope | null;
   bricks: Brick[];
   floor: number;
-  ropesLeft: number;
   ropesUsedTotal: number;
   chain: number;
   coins: number;
   score: number;
   /** Zamana Karşı: kalan saniye; diğer modlarda null. */
   timeLeft: number | null;
-  /** Kampanya: hedef kat sayısı; diğer modlarda null. */
-  targetFloor: number | null;
   mode: GameMode;
   difficulty: Difficulty;
   params: PhysicsParams;
@@ -112,6 +111,15 @@ export interface GameState {
   nextBrickId: number;
   egg404: boolean;
   deathReason: DeathReason | null;
+  /** Rotor üzerinde durulan kutu + süre (çökme sayacı). */
+  standBrickId: number | null;
+  standTime: number;
+  /** Rotora asılı kalma süresi (çökme sayacı). */
+  hangTime: number;
+  /** Brick sekmesi sonrası kısa bekleme (çoklu flip önlenir). */
+  bounceCooldown: number;
+  /** Sertifika simülasyonu — floorUp tetiklenmez (iç kullanım). */
+  certMode?: boolean;
 }
 
 /** Tek girdi türü: dokunma (K18). `brickId: null` = boşluğa tap. */
@@ -122,10 +130,11 @@ export interface Input {
 
 /** Model olayları — UI FX/ses ve modül event'leri bunlardan türetilir. */
 export type GameEvent =
-  | { type: "attach"; brickId: number; chain: number; ropesLeft: number }
+  | { type: "attach"; brickId: number; chain: number }
   | { type: "release" }
   | { type: "land"; brickId: number }
   | { type: "ropeBreak"; brickId: number }
+  | { type: "crumble"; brickId: number }
   | { type: "coin" }
   | { type: "chest" }
   | { type: "floorUp"; floor: number }

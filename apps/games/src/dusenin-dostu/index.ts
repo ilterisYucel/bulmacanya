@@ -6,7 +6,6 @@
  *
  * - Döngü: rAF + 60Hz sabit adım (SC-3); `yavas-zaman` ipucu zaman ölçeğini 0.5 yapar.
  * - İpucu: hintRequested → hintHost.grant (modül maliyet BİLMEZ — K17).
- * - Kampanya: kat hedefi CAMPAIGN_FLOORS; yıldız = par ip sınırı (UC-6).
  */
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -15,7 +14,6 @@ import { ModuleLifecycle } from "../lib/module-lifecycle";
 import { createGame, step } from "./model/game";
 import { calculateLayout } from "./model/layout";
 import { attachRejection } from "./model/preview";
-import { starsFor } from "./model/scoring";
 import type {
   Difficulty,
   GameEvent,
@@ -29,37 +27,28 @@ import { loadAtlas } from "./ui/atlas";
 import type { DuseninAtlas } from "./ui/atlas";
 import { isHintValid, hintTarget } from "./model/hints";
 import type { DuseninDostuHintType } from "./model/hints";
-import {
-  CAMPAIGN_FLOORS,
-  CAMPAIGN_LEVELS,
-  CAMPAIGN_PAR,
-  TIME_MODE_SECONDS,
-  campaignSeed,
-  dailySeed,
-  dateKey,
-} from "./model/campaign";
+import { TIME_MODE_SECONDS, dailySeed, dateKey } from "./model/modes";
 
 export type { Difficulty, GameMode } from "./model/types";
 export type { DuseninDostuHintType } from "./model/hints";
-export { CAMPAIGN_FLOORS, CAMPAIGN_LEVELS, CAMPAIGN_PAR, TIME_MODE_SECONDS, dateKey };
+export { TIME_MODE_SECONDS, dateKey };
 
 export interface DuseninDostuHintHost {
   grant(hintType: DuseninDostuHintType): Promise<boolean>;
 }
 
 export interface DuseninDostuOptions {
+  /** Ana ayarlardan gelen global ses anahtarı (kapalıysa oyun sessiz). */
+  soundEnabled?: boolean;
   mode?: GameMode;
   difficulty?: Difficulty;
   seed?: number;
-  levelNo?: number;
   hintHost?: DuseninDostuHintHost;
   tutorial?: boolean;
   onTutorialDone?: () => void;
 }
 
-/** Kampanya: kademe başına bölüm ve bölüm başına kat hedefi (K14). */
-
-export type ModulePhase = "playing" | "victory" | "gameover";
+export type ModulePhase = "playing" | "gameover";
 
 export interface DuseninDostuSnapshot {
   state: GameState;
@@ -67,11 +56,7 @@ export interface DuseninDostuSnapshot {
   viewport: { width: number; height: number };
   mode: GameMode;
   difficulty: Difficulty;
-  levelNo: number;
   phase: ModulePhase;
-  stars: number | null;
-  par: number;
-  campaignFloors: number;
   muted: boolean;
   rejection: { reason: string; until: number } | null;
   hintBrickId: number | null;
@@ -85,7 +70,6 @@ export interface DuseninDostuApi {
   requestHint(hintType: DuseninDostuHintType): Promise<boolean>;
   takeEvents(): GameEvent[];
   restart(): void;
-  nextLevel(): void;
   quit(): void;
   setMuted(muted: boolean): void;
 }
@@ -96,15 +80,16 @@ export class DuseninDostuModule extends ModuleLifecycle implements DuseninDostuA
   private readonly hintHost?: DuseninDostuHintHost;
   private readonly tutorial: boolean;
   private readonly onTutorialDone?: () => void;
-  private levelNo: number;
   private seed: number;
 
   private game!: GameState;
   private metrics: LayoutMetrics | null = null;
   private viewport = { width: 0, height: 0 };
+  private canvasArea: HTMLElement | null = null;
+  private attached = false;
   private phase: ModulePhase = "playing";
-  private stars: number | null = null;
   private muted = false;
+  private readonly soundEnabled: boolean;
   private rejection: { reason: string; until: number } | null = null;
   private hintBrickId: number | null = null;
   private hintUntil = 0;
@@ -123,7 +108,7 @@ export class DuseninDostuModule extends ModuleLifecycle implements DuseninDostuA
     super("dusenin-dostu");
     this.mode = options.mode ?? "endless";
     this.difficulty = options.difficulty ?? "kolay";
-    this.levelNo = options.levelNo ?? 0;
+    this.soundEnabled = options.soundEnabled ?? true;
     this.hintHost = options.hintHost;
     this.tutorial = options.tutorial ?? false;
     this.onTutorialDone = options.onTutorialDone;
@@ -139,11 +124,7 @@ export class DuseninDostuModule extends ModuleLifecycle implements DuseninDostuA
       viewport: { ...this.viewport },
       mode: this.mode,
       difficulty: this.difficulty,
-      levelNo: this.levelNo,
       phase: this.phase,
-      stars: this.stars,
-      par: CAMPAIGN_PAR,
-      campaignFloors: CAMPAIGN_FLOORS,
       muted: this.muted,
       rejection: this.rejection,
       hintBrickId: this.hintBrickId,
@@ -206,14 +187,8 @@ export class DuseninDostuModule extends ModuleLifecycle implements DuseninDostuA
   restart(): void {
     this.newGame();
     this.phase = "playing";
-    this.stars = null;
     this.startLoopIfRunning();
     this.notify();
-  }
-
-  nextLevel(): void {
-    this.levelNo += 1;
-    this.restart();
   }
 
   quit(): void {
@@ -248,28 +223,28 @@ export class DuseninDostuModule extends ModuleLifecycle implements DuseninDostuA
       "position:fixed;inset:0;z-index:9999;background:#2E2438;touch-action:none;user-select:none;";
     document.body.appendChild(this.container);
 
-    this.viewport = {
-      width: this.container.clientWidth,
-      height: this.container.clientHeight,
-    };
-    this.metrics = calculateLayout({
-      width: this.viewport.width > 0 ? this.viewport.width : window.innerWidth,
-      height: this.viewport.height > 0 ? this.viewport.height : window.innerHeight,
-    });
+    // İlk oyun pencere boyutuyla kurulur (tahmin); GameScreen canvas alanı
+    // commit'inde attachCanvasArea kesin ölçüyle dünyayı yeniden kurar (FR-4.10).
+    // viewport 0 kalır: stage, canvas ölçülene kadar Application'ı mount ETMEZ.
+    this.metrics = calculateLayout({ width: window.innerWidth, height: window.innerHeight });
     this.newGame();
-
-    this.resizeObserver = new ResizeObserver(() => this.measureViewport());
-    this.resizeObserver.observe(this.container);
 
     this.root = createRoot(this.container);
     this.root.render(
       createElement(DuseninDostuStage, {
         api: this,
         atlas,
+        soundEnabled: this.soundEnabled,
         tutorial: this.tutorial,
         onTutorialDone: this.onTutorialDone,
       }),
     );
+
+    // E2E köprüsü (yalnız dev): gerçek UI'da bot `tap`/`getSnapshot` sürer.
+    const env = (import.meta as unknown as { env?: { DEV?: boolean } }).env;
+    if (env?.DEV) {
+      (window as unknown as Record<string, unknown>).__duseninDostu = this;
+    }
   }
 
   async start(): Promise<void> {
@@ -291,20 +266,21 @@ export class DuseninDostuModule extends ModuleLifecycle implements DuseninDostuA
     this.stopLoop();
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+    this.canvasArea = null;
+    this.attached = false;
     this.root?.unmount();
     this.root = null;
     this.container?.remove();
     this.container = null;
     this.uiListeners.clear();
+    const bridge = window as unknown as Record<string, unknown>;
+    if (bridge.__duseninDostu === this) delete bridge.__duseninDostu;
     super.exit();
   }
 
   // --- motor ---
 
   private computeSeed(): number {
-    if (this.mode === "campaign") {
-      return campaignSeed(this.difficulty, this.levelNo);
-    }
     if (this.mode === "daily") {
       return dailySeed(new Date());
     }
@@ -319,10 +295,9 @@ export class DuseninDostuModule extends ModuleLifecycle implements DuseninDostuA
     this.game = createGame({
       mode: this.mode,
       difficulty: this.difficulty,
-      seed: this.seed + this.levelNo * 7919,
+      seed: this.seed,
       worldWidth: layout.width / layout.step,
       worldHeight: layout.height / layout.step,
-      targetFloor: this.mode === "campaign" ? CAMPAIGN_FLOORS : null,
       timeLeft: this.mode === "time" ? TIME_MODE_SECONDS : null,
     });
     this.rejection = null;
@@ -332,11 +307,28 @@ export class DuseninDostuModule extends ModuleLifecycle implements DuseninDostuA
     this.eventQueue = [];
   }
 
+  /** GameScreen canvas alanını bağlar; ilk bağlamada dünyayı kesin ölçüyle kurar. */
+  attachCanvasArea(el: HTMLElement): void {
+    this.resizeObserver?.disconnect();
+    this.canvasArea = el;
+    this.viewport = { width: el.clientWidth, height: el.clientHeight };
+    if (this.viewport.width > 0 && this.viewport.height > 0) {
+      this.metrics = calculateLayout(this.viewport);
+    }
+    if (!this.attached) {
+      this.attached = true;
+      this.newGame();
+    }
+    this.notify();
+    this.resizeObserver = new ResizeObserver(() => this.measureViewport());
+    this.resizeObserver.observe(el);
+  }
+
   private measureViewport(): void {
-    if (this.container === null) return;
+    if (this.canvasArea === null) return;
     this.viewport = {
-      width: this.container.clientWidth,
-      height: this.container.clientHeight,
+      width: this.canvasArea.clientWidth,
+      height: this.canvasArea.clientHeight,
     };
     if (this.viewport.width > 0 && this.viewport.height > 0) {
       this.metrics = calculateLayout(this.viewport);
@@ -391,38 +383,11 @@ export class DuseninDostuModule extends ModuleLifecycle implements DuseninDostuA
       this.eventQueue.push(event);
       if (event.type === "floorUp") {
         this.emit("score", { score: this.game.score });
-        if (this.mode === "campaign" && event.floor >= CAMPAIGN_FLOORS) {
-          this.completeLevel();
-          return;
-        }
       } else if (event.type === "over") {
         this.finishGame();
         return;
       }
     }
-  }
-
-  private completeLevel(): void {
-    if (this.phase !== "playing") return;
-    this.phase = "victory";
-    this.stars = starsFor(this.game.ropesUsedTotal, CAMPAIGN_PAR);
-    this.stopLoop();
-    this.emit("score", { score: this.game.score });
-    this.emit("levelCompleted", {
-      levelId: `dusenin-dostu.campaign.${this.difficulty}.${this.levelNo}`,
-    });
-    this.emit("saveRequested", {
-      payload: {
-        mode: "campaign",
-        difficulty: this.difficulty,
-        levelNo: this.levelNo + 1,
-        floorNo: this.game.floor,
-        totalScore: this.game.score,
-        stars: this.stars,
-        completed: this.levelNo + 1 >= CAMPAIGN_LEVELS,
-      },
-    });
-    this.notify();
   }
 
   private finishGame(): void {
@@ -434,11 +399,9 @@ export class DuseninDostuModule extends ModuleLifecycle implements DuseninDostuA
       payload: {
         mode: this.mode,
         difficulty: this.difficulty,
-        levelNo: this.levelNo,
         floorNo: this.game.floor,
         totalScore: this.game.score,
         coins: this.game.coins,
-        completed: false,
       },
     });
     this.notify();
@@ -448,3 +411,5 @@ export class DuseninDostuModule extends ModuleLifecycle implements DuseninDostuA
     for (const fn of this.uiListeners) fn();
   }
 }
+
+export { CORE } from "./model/tuning";

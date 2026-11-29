@@ -13,6 +13,7 @@
  * Yan etkiler: YOK (saf fonksiyonlar).
  */
 import type { BrickKind, PhysicsParams, Rope, Vec2 } from "./types";
+import { CORE } from "./tuning";
 
 /** Deterministik PRNG — aynı seed aynı dizi (SC-3). */
 export function mulberry32(seed: number): () => number {
@@ -76,9 +77,10 @@ export function stepSwing(
     const max = params.rotorMaxOmega;
     r.omega = Math.max(-max, Math.min(max, r.omega));
   } else {
+    // 2026-11-29: brick çapası pasif sarkaç — düşük sönüm bayrağı (FR-13.12).
+    const damping = CORE.passiveAnchors ? CORE.brickDamping : params.passiveDamping;
     r.omega +=
-      ((params.gravity / Math.max(0.01, r.length)) * Math.cos(r.angle) -
-        params.passiveDamping * r.omega) *
+      ((params.gravity / Math.max(0.01, r.length)) * Math.cos(r.angle) - damping * r.omega) *
       dt;
   }
   r.angle += r.omega * dt;

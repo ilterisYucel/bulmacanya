@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { calculateLayout, ghostAnchorPos, phoneArea, snapPiece } from "./layout";
+import { calculateLayout, ghostAnchorPos, snapPiece } from "./layout";
 
-// SC-3: referans viewport'larda taşma/negatif koordinat yok (S14: telefon alanı)
+// SC-3: referans viewport'larda taşma/negatif koordinat yok (tam canvas alanı)
 const VIEWPORTS: Array<{ width: number; height: number }> = [
   { width: 390, height: 844 },
   { width: 844, height: 390 },
@@ -17,24 +17,33 @@ describe("shapetris layout (UC-7)", () => {
     const layout = calculateLayout({ width: 390, height: 844 });
     expect(layout.step).toBeCloseTo(390 / 12, 5);
     expect(layout.valid).toBe(true);
+    // Portre yerleşimi S17'den etkilenmez (banner + header payı korunur).
+    expect(layout.yStart).toBeCloseTo(390 * 0.15 + 2.5 * (390 / 12), 5);
   });
 
-  test("S14: phoneArea geniş ekranı 480px kolona sıkıştırır", () => {
-    expect(phoneArea({ width: 1920, height: 1080 })).toEqual({ width: 480, height: 1080 });
-    expect(phoneArea({ width: 844, height: 390 })).toEqual({ width: 480, height: 390 });
-    expect(phoneArea({ width: 390, height: 844 })).toEqual({ width: 390, height: 844 });
+  test("S17: peyzaj/kare — tahta tepede, dikey bütçe geniş, tepsiyle çakışma yok", () => {
+    const l = calculateLayout({ width: 1180, height: 833 });
+    expect(l.yStart).toBe(2);
+    expect(l.step).toBeCloseTo((833 - 14) / 15, 5);
+    expect(l.step).toBeGreaterThan((0.85 * 833) / 18); // eski bütçeden büyük
+    // 2 (top) + 12·step + 3·step + TRAY_GAP ≤ height
+    expect(l.yStart + 12 * l.step).toBeLessThanOrEqual(833 - 3 * l.step - 12 + 1e-6);
+
+    const sq = calculateLayout({ width: 1024, height: 1024 });
+    expect(sq.yStart).toBe(2);
+    expect(sq.step).toBeCloseTo((1024 - 14) / 15, 5);
+    expect(sq.yStart + 12 * sq.step).toBeLessThanOrEqual(1024 - 3 * sq.step - 12 + 1e-6);
   });
 
-  test("AK-7.3: tüm referans viewport'larda (telefon alanında) negatif koordinat ve taşma YOK", () => {
+  test("AK-7.3: tüm referans viewport'larda (tam alan) negatif koordinat ve taşma YOK", () => {
     for (const v of VIEWPORTS) {
-      const layout = calculateLayout(phoneArea(v));
+      const layout = calculateLayout(v);
       expect(layout.valid, JSON.stringify(v)).toBe(true);
       expect(layout.step).toBeGreaterThanOrEqual(8);
       for (const key of ["xStart", "yStart", "indent", "bannerSize", "headerStartX", "headerStartY"] as const) {
         expect(layout[key], `${JSON.stringify(v)} ${key}`).toBeGreaterThanOrEqual(0);
       }
-      const area = phoneArea(v);
-      expect(layout.xStart + 12 * layout.step).toBeLessThanOrEqual(area.width + 1e-6);
+      expect(layout.xStart + 12 * layout.step).toBeLessThanOrEqual(v.width + 1e-6);
     }
   });
 

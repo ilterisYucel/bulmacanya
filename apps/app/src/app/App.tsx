@@ -1,13 +1,19 @@
 import { IonApp, IonContent, IonPage } from "@ionic/react";
 import { useState } from "react";
-import { registerGame } from "../features/game-shell";
+import { coinHintHost, registerGame } from "../features/game-shell";
+import { useSettings } from "../features/settings";
+import type { GameId } from "../entities/game";
 import { HomePage } from "../pages/home";
 import { ShapetrisHub } from "../pages/shapetris-hub";
 import { Game7Hub } from "../pages/game7-hub";
 import { DuseninDostuHub } from "../pages/dusenin-dostu-hub";
+import { IsinciHub } from "../pages/isinci-hub";
+import { CilingirHub } from "../pages/cilingir-hub";
 import type { ShapetrisHintHost } from "@bulmacanya/games/shapetris";
 import type { Game7HintHost } from "@bulmacanya/games/game7";
 import type { DuseninDostuHintHost } from "@bulmacanya/games/dusenin-dostu";
+import { HINT_COSTS as ISINCI_HINT_COSTS } from "@bulmacanya/games/isinci/hints";
+import { ThemeProvider } from "./providers/ThemeProvider";
 
 // Faz 0: mock modül lazy kaydı — gerçek oyunlar Faz 1'de apps/games'ten gelir.
 registerGame("mock", async () => {
@@ -26,6 +32,8 @@ const game7HintHost: Game7HintHost = {
 const duseninDostuHintHost: DuseninDostuHintHost = {
   grant: async () => true,
 };
+// YolGezer ipuçları coin ile (Labirent sınıfı: tuzak 1 / rota 2).
+const isinciHintHost = coinHintHost(ISINCI_HINT_COSTS);
 
 // Faz 1: Shapetris — apps/games paketinden lazy yüklenir (FR-4.2).
 registerGame("shapetris", async () => {
@@ -45,29 +53,59 @@ registerGame("dusenin-dostu", async () => {
   return { default: new DuseninDostuModule({ hintHost: duseninDostuHintHost }) };
 });
 
+// YolGezer — apps/games paketinden lazy yüklenir (hub mod/kademe seçer).
+registerGame("isinci", async () => {
+  const { IsinciModule } = await import("@bulmacanya/games/isinci");
+  return { default: new IsinciModule({ hintHost: isinciHintHost }) };
+});
+
+// Çilingir — dönen harf halkaları; ipuçları coin ile.
+registerGame("cilingir", async () => {
+  const { CilingirModule } = await import("@bulmacanya/games/cilingir");
+  return { default: new CilingirModule() };
+});
+
+type View =
+  | "home"
+  | "shapetris-hub"
+  | "game7-hub"
+  | "dusenin-dostu-hub"
+  | "isinci-hub"
+  | "cilingir-hub";
+
+const HUB_VIEWS: Record<GameId, View> = {
+  shapetris: "shapetris-hub",
+  game7: "game7-hub",
+  "dusenin-dostu": "dusenin-dostu-hub",
+  isinci: "isinci-hub",
+  cilingir: "cilingir-hub",
+};
+
 export function App() {
-  const [view, setView] = useState<
-    "home" | "shapetris-hub" | "game7-hub" | "dusenin-dostu-hub"
-  >("home");
+  const [view, setView] = useState<View>("home");
+  const settings = useSettings();
+
   return (
-    <IonApp>
-      <IonPage>
-        <IonContent>
-          {view === "home" ? (
-            <HomePage
-              onPlayShapetris={() => setView("shapetris-hub")}
-              onPlayGame7={() => setView("game7-hub")}
-              onPlayDuseninDostu={() => setView("dusenin-dostu-hub")}
-            />
-          ) : view === "shapetris-hub" ? (
-            <ShapetrisHub onBack={() => setView("home")} />
-          ) : view === "game7-hub" ? (
-            <Game7Hub onBack={() => setView("home")} />
-          ) : (
-            <DuseninDostuHub onBack={() => setView("home")} />
-          )}
-        </IonContent>
-      </IonPage>
-    </IonApp>
+    <ThemeProvider mode={settings.theme}>
+      <IonApp>
+        <IonPage>
+          <IonContent>
+            {view === "home" ? (
+              <HomePage onPlay={(id) => setView(HUB_VIEWS[id])} />
+            ) : view === "shapetris-hub" ? (
+              <ShapetrisHub onBack={() => setView("home")} />
+            ) : view === "game7-hub" ? (
+              <Game7Hub onBack={() => setView("home")} />
+            ) : view === "dusenin-dostu-hub" ? (
+              <DuseninDostuHub onBack={() => setView("home")} />
+            ) : view === "isinci-hub" ? (
+              <IsinciHub onBack={() => setView("home")} />
+            ) : (
+              <CilingirHub onBack={() => setView("home")} />
+            )}
+          </IonContent>
+        </IonPage>
+      </IonApp>
+    </ThemeProvider>
   );
 }

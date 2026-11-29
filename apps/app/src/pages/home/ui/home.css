@@ -1,0 +1,165 @@
+/**
+ * Ana ekran stilleri (ANA-EKRAN FR-4.3). Tüm renk/ölçü değerleri
+ * @bulmacanya/ui token'larından gelir — inline hex YOK.
+ */
+
+.home-page {
+  max-width: var(--bc-layout-max);
+  margin: 0 auto;
+  padding: var(--bc-space-4);
+  padding-bottom: var(--bc-space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--bc-space-4);
+  color: var(--bc-color-text);
+}
+
+.home-page__title {
+  margin: 0;
+  font-size: var(--bc-font-size-xl);
+  letter-spacing: -0.02em;
+}
+
+/* --- header --- */
+.home-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--bc-space-3);
+}
+
+.home-header__identity {
+  display: flex;
+  align-items: center;
+  gap: var(--bc-space-2);
+}
+
+.home-header__level {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px var(--bc-space-3);
+  border-radius: 999px;
+  background: var(--bc-color-primary);
+  color: var(--bc-contrast-primary);
+}
+
+.home-header__level-label {
+  font-size: var(--bc-font-size-sm);
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.home-header__level-value {
+  font-size: var(--bc-font-size-lg);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--bc-space-2);
+}
+
+.home-header__coins {
+  display: flex;
+  align-items: center;
+  gap: var(--bc-space-1);
+  padding: var(--bc-space-1) var(--bc-space-3);
+  background: var(--bc-color-card);
+  border: 1px solid var(--bc-color-border);
+  border-radius: 999px;
+  color: var(--bc-color-primary);
+  font-weight: 600;
+}
+
+.home-header__coin-label {
+  color: var(--bc-color-text);
+  opacity: 0.7;
+  font-weight: 500;
+  font-size: var(--bc-font-size-sm);
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--bc-color-border);
+  background: var(--bc-color-card);
+  color: var(--bc-color-text);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  border-color: var(--bc-color-primary);
+  color: var(--bc-color-primary);
+}
+
+/* --- oyun grid'i: 1 / 2 / 3 sütun --- */
+.games__title {
+  margin: 0 0 var(--bc-space-3);
+  font-size: var(--bc-font-size-lg);
+}
+
+.games__empty {
+  opacity: 0.7;
+}
+
+.games__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--bc-space-3);
+}
+
+@media (min-width: 768px) {
+  .games__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .games__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bc-space-1);
+  padding: var(--bc-space-4);
+  text-align: left;
+  background: var(--bc-color-card);
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--bc-radius-md);
+  color: var(--bc-color-text);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.game-card:hover {
+  border-color: var(--bc-color-primary);
+  transform: translateY(-2px);
+}
+
+.game-card svg {
+  color: var(--bc-color-primary);
+}
+
+.game-card__title {
+  font-weight: 600;
+  font-size: var(--bc-font-size-md);
+}
+
+.game-card__description {
+  font-size: var(--bc-font-size-sm);
+  opacity: 0.7;
+}

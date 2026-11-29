@@ -61,13 +61,13 @@ describe("stepSwing", () => {
     expect(r.omega).toBeLessThan(0);
   });
 
-  test("pasif sarkaç sönümlenir ve aşağıda dengelenir", () => {
+  test("pasif sarkaç düşük sönümle aşağıda dengelenir (brickDamping)", () => {
     let r = { brickId: 1, length: 5, angle: 0, omega: 0 };
-    for (let i = 0; i < 60 * 60; i++) {
+    for (let i = 0; i < 60 * 300; i++) {
       r = stepSwing(r, "stone", DIFFICULTY_PARAMS.orta, 1 / 60);
     }
-    expect(Math.abs(r.omega)).toBeLessThan(0.1);
-    expect(Math.abs(r.angle - Math.PI / 2)).toBeLessThan(0.1);
+    expect(Math.abs(r.omega)).toBeLessThan(0.05);
+    expect(Math.abs(r.angle - Math.PI / 2)).toBeLessThan(0.05);
   });
 });
 

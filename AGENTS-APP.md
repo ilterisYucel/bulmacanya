@@ -12,6 +12,7 @@ Client app guidance for Bulmacanya. Read root [AGENTS.md](AGENTS.md) first. Prod
 - **FSD (Feature-Sliced Design)**: organize code in slices — `app/`, `pages/`, `widgets/`, `features/`, `entities/`, `shared/`; imports flow inward only (upper layers depend on lower, never vice versa).
 - **FSD lint = Steiger** (official linter): dev deps `steiger` + `@feature-sliced/steiger-plugin`, root `steiger.config.ts` with `fsd.configs.recommended`; runs as part of the lint stage (`npx steiger ./src`).
 - **FSD agent skill**: `.opencode/skills/feature-sliced-design` — load it when structuring new slices/deciding code placement.
+- **Design language**: [docs/DESIGN-LANGUAGE.md](docs/DESIGN-LANGUAGE.md) — token'lar, bileşen reçeteleri, yap/yapma listesi (yeni UI kararları buna göre).
 - **Atomic Design**: compose UI bottom-up — atoms → molecules → organisms → templates → pages.
 
 ## Game shell

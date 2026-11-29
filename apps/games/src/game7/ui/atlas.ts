@@ -3,6 +3,7 @@
  *
  * - 29 TR harf balonu + 3 arka plan (mod başına — bg-0/1/2, 2026-11-07
  *   K33 sapması: tek arka plan + tint yerine 3 ayrı görsel).
+ * - 2026-11-29: balonlar tek AI dokusuna programatik harf (K40); arka plan adları korunur.
  * - Yollar TEK kaynak (Purity 4); kullanıcı yeni grafik çizerse yalnız
  *   assets/ klasöründeki dosyalar değişir, kod aynı kalır (shapetris S10 ruhu).
  */

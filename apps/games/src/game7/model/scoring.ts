@@ -37,3 +37,8 @@ export function levelScore(
 export function addScore(total: number, gained: number): number {
   return total + gained;
 }
+
+/** Bölüm tamamlama coin ödülü (delta) — K37, başlangıç değeri. */
+export function levelCoins(): number {
+  return 1;
+}

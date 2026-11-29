@@ -2,13 +2,13 @@
 status: active
 space: games
 tags: [oyun, shapetris, entegrasyon, faz-1, gdd, spec]
-review_date: 2026-11-05
+review_date: 2026-11-29
 ---
 
 # FAZ-SHAPETRIS-ENTEGRASYONU — SPEC
 
 > **İş akışı aşaması:** 1/5 — SPEC (AGENTS.md "Geliştirme İş Akışı").
-> **Durum:** ONAY BEKLİYOR — implementasyon developer onayından sonra başlar.
+> **Durum:** 🟡 **Koşullu doğrulama (review 2. tur, 2026-11-29)** — §13/UC-15 (kademe seçimi + coin + dev-bypass + e2e) kanıtlı: e2e **10/10**, kapı 7/7, build yeşil. Doğrulama bloğu **§15**'te. Aşağıdaki §A/§B (2026-11-05) UC-1..14'ün tarihsel kaydıdır. Açık: S1 (AK-15.3 unit test), S2 (kampanya Orta/Zor tam çözüm), S3 (hint bağımlılığı), S5 (görev kutuları). `level.ts`/kampanya JSON'ları değişmedi.
 > **İlişkili:** [FAZ-0-SPEC](docs/FAZ-0-SPEC.md), [SPEC-SABLONU](docs/SPEC-SABLONU.md), [README §3.3 / §4.3 / §7.3.2](README.md), [AGENTS-GAMES](AGENTS-GAMES.md)
 > **Referans (eski oyun):** `/home/ilteris/Downloads/game3-cordova/www` (`game.js`, `challange.js`)
 > **Sprite sheet:** `/home/ilteris/Downloads/Gemini_Generated_Image_4nuunt4nuunt4nuu.png` (1024×1024 PNG)
@@ -61,7 +61,7 @@ review_date: 2026-11-05
 | K16 | Kampanya hazır JSON bölümlerinden okunur (2026-11-05) | `assets/levels/{kolay,orta,zor}/level0..99.json` — eski oyunun elde hazırlanmış 8×8 hedef matrisleri; generator yalnız sonsuz/günlük modlarda |
 | K17 | Akış: Home ikon kartı → Shapetris hub'ı → zorluk seçimi/Devam Et/günlük/sonsuz (2026-11-05) | Ayrı tanıtım sayfası YOK — hub birleşik (ekran az = kod az) |
 | K18 | İlk oyun dersi: 3 adımlı atlanabilir overlay, bir kez (2026-11-05) | Canlı tahtada: sürükle → bırak → satır/sütun temizliği; shell "tutorialDone" bayrağı tutar |
-| K19 | Zorluk ilerlemesi bağımsız + kilitli (2026-11-05) | Kolay her zaman açık; Orta kolay bitince, Zor orta bitince; her zorluğun ayrı checkpoint'i |
+| K19 | Zorluk ilerlemesi bağımsız + kilitli (2026-11-05) | Kolay her zaman açık; Orta kolay bitince, Zor orta bitince; her zorluğun ayrı checkpoint'i. **2026-11-29:** kampanya kademesi ayrıca süre/tepsi etkisi verir (K24); günlük kilidi `dailyCompleted`, sonsuz K20 |
 | K20 | Günlük = tarih tohumu; Sonsuz = sayaç tohumu (2026-11-05) | Günlük herkes için aynı puzzle (paylaşılabilir); sonsuz kişisel, sayaçla sonsuz; Sonsuz mod Zor bitince açılır |
 | K21 | Kayıt: shell `saveRequested` payload'ını localStorage'da tutar (2026-11-05) | Payload `{mode, difficulty, levelNo, totalScore, completed}`; backend FAZ-1'de aynı payload'ı alır — modül değişmez |
 | K22 | Bölüm parça politikası (K6) modül içi opsiyon olarak kalır (2026-11-05) | Zorluk seçimi = kampanya zorluğu; tepsi rastgelelik politikası bağımsız iç ayar (varsayılan 0) |
@@ -534,19 +534,19 @@ shell ──(hintType sonucu: coin/reklam onayı)──► modüle çağrı (yen
 | Kod | Gereksinim | Eşleşme |
 |:----|:-----------|:--------|
 | FR-7.1 | `step = min(0.85·uzunKenar/coef, kısaKenar/12)`; `coef = oran ≤ 3/2 ? 18 : 12` | AK-7.1 |
-| FR-7.2 | Oyun `phoneArea` telefon kolonunda (≤480px, yatay ortalı) her zaman dikey yerleşimle çizilir; tepsi alt panelde | AK-7.2 |
+| FR-7.2 | Oyun **tam canvas alanına** çizilir (2026-11-28 S14 revizyonu: telefon kolonu kaldırıldı); portre eski formülü korur; **peyzaj/kare (S17): tahta tepede (2px), dikey bütçe genişletilir**, tepsiyle çakışmaz; yatayda ortalı | AK-7.2 |
 | FR-7.3 | Viewport değişiminde yeniden hesap — taşma/sıfır step YOK | AK-7.3 |
 
 **Kabul Senaryoları (GWT):**
 1. **AK-7.1 — GIVEN** 390×844 (dikey) viewport **WHEN** layout hesaplanır **THEN** `orient = p` ve `step ≤ 390/12`'dir
-2. **AK-7.2 — GIVEN** 1920×1080 (masaüstü) viewport **WHEN** layout hesaplanır **THEN** oyun alanı 480×1080 kolona sıkışır (S14) ve tahta alana sığar
+2. **AK-7.2 — GIVEN** 1920×1080 (masaüstü) viewport **WHEN** layout hesaplanır **THEN** oyun alanı tam 1920×1080'dir, tahta tepededir (S17) ve tepsiyle çakışmadan alana sığar
 3. **AK-7.3 — GIVEN** 1024×1024 viewport **WHEN** layout hesaplanır **THEN** tüm bölgeler (tahta+tepsi+butonlar) canvas içinde kalır (negatif koordinat YOK)
 
 **Kabul Kriterleri:**
 | Kod | Kriter | Kanıt | Durum |
 |:----|:-------|:------|:------|
 | AK-7.1 | step/coef formülü | unit | ⬜ |
-| AK-7.2 | telefon alanı (S14) | unit | ⬜ |
+| AK-7.2 | tam canvas + tepe sabitleme (S14/S17) | unit | ⬜ |
 | AK-7.3 | taşma yok (çoklu viewport) | unit | ⬜ |
 
 **T Görev Listesi:**
@@ -1011,6 +1011,8 @@ shell ──(hintType sonucu: coin/reklam onayı)──► modüle çağrı (yen
 
 ## A. DOĞRULAMA (§A)
 
+> **Not (2026-11-29):** Bu §A/§B bloğu **2026-11-05** UC-1..14 değerlendirmesinin tarihsel kaydıdır ve bu turda yeniden koşulmadı. 2026-11-29 revizyonunun (UC-15: kademe seçimi + coin + dev-bypass + e2e) doğrulaması **§15**'tedir.
+
 ### A.1 Değişiklik Matrisi
 
 | # | Dosya | Değişiklik | Neden (SPEC ref) |
@@ -1021,7 +1023,7 @@ shell ──(hintType sonucu: coin/reklam onayı)──► modüle çağrı (yen
 | 4 | `apps/games/src/shapetris/model/pieces.ts` | 7 parça + çapa + rotasyon (eski ile birebir) | UC-3, AK-3.1, B2 |
 | 5 | `apps/games/src/shapetris/model/board.ts` | Tahta, applyPiece/canPlace (S11 kırmızı serbest), cleanRowsCols, checkVictory (yeşil dolu + kırmızı boş), ipuçları | UC-2/UC-4/UC-6 |
 | 6 | `apps/games/src/shapetris/model/level.ts` | Bölüm üretimi (eski loadLevel formülü, seed'li RNG) | UC-2, AK-2.2/2.4, B5 |
-| 7 | `apps/games/src/shapetris/model/layout.ts` | calculateLayout (eski step/indent matematiği, S14 tek oryantasyon) + phoneArea + snapPiece/ghostAnchorPos | UC-7, K12, B8 |
+| 7 | `apps/games/src/shapetris/model/layout.ts` | calculateLayout (eski step/indent matematiği, tam canvas alanı) + snapPiece/ghostAnchorPos | UC-7, K12, B8 |
 | 8 | `apps/games/src/shapetris/model/scoring.ts` | Bölüm skoru = max(1, 10−ipucu) + toplam | UC-5, K15 |
 | 9 | `apps/games/src/shapetris/model/module-state.ts` | IGameModule durum makinesi + event yayını | UC-1 |
 | 10 | `apps/games/src/shapetris/model/api-types.ts` | Modül↔UI köprüsü (ShapetrisApi/Snapshot) | UC-9 |
@@ -1101,8 +1103,11 @@ shell ──(hintType sonucu: coin/reklam onayı)──► modüle çağrı (yen
 | S11 | Kırmızı hücre serbest (K3 revizyonu) | 3. gözle kontrol: kırmızıya taş konamıyordu; eski oyun kırmızıya yerleştirmeye İZİN verir ve zaferde boş olmasını ister (satır/sütun temizlemeyle çözülür). `canPlace`'ten kırmızı reddi kaldırıldı; `checkVictory` = yeşil dolu + kırmızı boş — 2026-11-05 |
 | S12 | — (iptal) | Step üst sınırı fikri S14 ile yer değiştirdi (telefon alanı) |
 | S13 | Tepsi eski panel pozisyonlarına dönüş | S9 (tahtaya bitişik) geri alındı; parçalar ekran altı panel matematiğiyle (`alan yüksekliği − 2·step` / `− 1.5·step`) — eski oyun birebir — 2026-11-05 |
-| S14 | Telefon alanı + tek oryantasyon | Geniş ekranlar için `phoneArea` (≤480px kolon, yatay ortalı); `calculateLayout` tek dikey (p) yerleşime sadeleşti, l dalı kaldırıldı (kod sadeleşmesi — kullanıcı kararı) — 2026-11-05 |
+| S14 | Telefon alanı + tek oryantasyon | **2026-11-28 revizyonu:** telefon kolonu (`phoneArea`, ≤480px) KALDIRILDI; oyun tam canvas alanına çizilir. `calculateLayout` tek dikey (p) yerleşimi korunur; geniş ekran yerleşimi üzerinde ayrıca çalışılacak — 2026-11-05 (rev. 2026-11-28) |
 | S15 | Aktif parça boyutu 1 hücre | 4. gözle kontrol: aktif parçalar dinlenmede çok büyüktü. `CUR_TILE_CELLS = 1` (eski oyun 2 idi) — dinlenmede next ile aynı boy (step); sürüklemede ×2 büyüme KORUNDU (kullanıcı onayı). Üst bar tam pencere eninde (phoneArea'ya kırpılmaz) — 2026-11-05 |
+| S18 | "Sonraki" parçalar okunurluğu | 2026-11-28: next parçalar 1 hücre/0.8 alpha ile silikti — `NEXT_TILE_CELLS = 1.5` + alpha 1. |
+| S19 | Görsel tema klasörleri | 2026-11-28: `assets/tiles/neon/` (yeni neon seti) ve `assets/tiles/casual/` (eski akvaryum seti); `loadAtlas(theme)` tema seçer, hub'daki Casual/Neon segmenti `shapetris.theme`'e yazar (ANA-EKRAN FR-4.11). |
+| S17 | Peyzaj/kare dikey yerleşim | 2026-11-28: banner (reklam/başlık bandı) artık yok (HUD GameScreen'de). `width ≥ height` için `yStart = 2` (tepe sabit) ve dikey bütçe genişletildi: `step = min(width/12, (height−14)/15)` — tahta büyür, tepsiyle arasında 12px garanti. Portre formülü değişmedi. |
 | S16 | width+scale çakışması (gerçek bug) | 5. gözle kontrol: parçalar ilk çizimde/sürüklemede doğal boya (500px) dönüyordu. Pixi v8'de `width = scale.x · texture.orig.width`; `scale` prop ataması width/height boyutlandırmasını eziyordu. `scale` prop'u kaldırıldı — boyut YALNIZ width/height üzerinden (sürüklemede ×2, width'in kendisi ikiye katlanır); sprite key'e tileId eklendi — 2026-11-05 |
 | S17 | `import.meta.glob` yerine üretilmiş index | Bun test `import.meta.glob` desteklemiyor (Vite destekliyor); çift ortam uyumu için `scripts/gen-levels.mjs` 300 JSON'u statik import haritasına (`levels-index.gen.ts`) çevirir — 2026-11-05 |
 
@@ -1158,3 +1163,199 @@ FAZ-SHAPETRIS-ENTEGRASYONU tamamlandı: eski game3-cordova mekaniği birebir mod
 | G8 | Ders overlay'i ve günlük/sonsuz zafer akışları gözle doğrulanmadı | düşük | dev server gözle kontrolü |
 
 **review_date:** 2026-11-05
+
+---
+
+## 13. Revizyon — Sonsuz/Günlük kademe seçimi + coin bonusları + e2e (2026-11-29)
+
+> Ürün kuralı ([AGENTS-GAMES](../AGENTS-GAMES.md)): her oyun **3 mod × 3 kademe**; kademe kilidi **normalde vardır** (Kolay → Orta → Zor). Düşenin Dostu'ndaki kilitsiz durum dev testi bypass'ıdır; Shapetris'te kilit korunur (K19).
+> Not: K21 payload şeması bu revizyonla `coins` alanı kazanır (K25); K22'deki "zorluk = kampanya zorluğu" notu sonsuz/günlük için de geçerli kademe seçimine genişler (K23/K24).
+
+### 13.1 Kararlar
+
+| Kod | Karar | Sonuç |
+| :-- | :---- | :---- |
+| K23 | **Sonsuz ve Günlük kartlarına 3 kademe butonu.** Kilit per-mode: **Kampanya** mevcut kural (100/100); **Günlük** Kolay açık, Orta bir günlük Kolay tamamlanınca, Zor bir günlük Orta tamamlanınca (kalıcı `dailyCompleted` haritası; günde 1 deneme korunur); **Sonsuz** modu zaten Zor kampanyayla açılır (K20) → tüm kademeler seçilebilir (ek kilit yok) | Tek oyun içi kural: "Kolay bitmeden Orta yok"; modül yalnız `difficulty` alır |
+| K24 | **Kademe etkisi:** `difficulty 0/1/2` → tepsi parça çeşitliliği (mevcut `getNextTile`) + bölüm süresi `max(30, 120 − 10·⌊bölüm/10⌋ − 10·difficulty)`. Günlük hedefi **tüm kademelerde aynı** (tarih seed, levelNo 0) | Kademe = süre + parça çeşitliliği; günlük adil kalır |
+| K25 | **Coin:** tamamlanan bölüm başına **+1** (kampanya/sonsuz), **günlük +5**; payload'a `coins` (bölüm deltası) + sonsuz/günlükte `difficulty` (0/1/2); hub `creditCoins` ve `dailyCompleted[difficulty]` | Düşenin coin/chest oranının karşılığı; değerler başlangıç |
+| K26 | Coin/kademe değerleri **başlangıç**; play-test'te tune edilir | README "başlangıç" kuralı |
+| K27 | **E2E:** 9 kombinasyon; **Kampanya Kolay + Günlük/Sonsuz 3'er kademe tam çözülür** (12×12 border-aware exact-cover planlayıcı + parça bekleme + `requestBorderClear`; satır/sütun temizliğinde plan yeniden çizilir); kampanya Orta/Zor smoke; kilit akışı (`forceLocks`) assert edilir. Cüzdan: kampanya/sonsuz +1, günlük +5 doğrulanır | UI + coin hattı gerçek tarayıcıda; generated modlarda tam oynanış kanıtı |
+| K28 | **Dev lock bypass:** tüm mod/kademe kilitleri `features/game-shell#devLocksBypassed()` ile sarmalanır; dev'de açık, prod'da kural; `bc.dev.forceLocks=1` dev'de kuralı zorlar | Tek kod parçası — oyun başına ayrı tartışma yok |
+
+### 13.2 Gereksinimler (UC-15)
+
+| Kod | Gereksinim | Eşleşme |
+| :-- | :--------- | :------- |
+| FR-15.1 | Sonsuz ve Günlük kartlarında Kolay/Orta/Zor butonları; seçim `difficulty: 0/1/2` olarak modüle geçer | AK-15.1 |
+| FR-15.2 | Kademe kilidi: Kampanya mevcut (100/100); Günlük'te Kolay açık, Orta bir günlük Kolay bitince, Zor bir günlük Orta bitince; Sonsuz modu K20 kapısıyla açık → kademeler açık; kilitli buton disabled | AK-15.2 |
+| FR-15.3 | Seçilen kademe bölüm süresini + tepsi çeşitliliğini değiştirir (günlük hedefi aynı kalır) | AK-15.3 |
+| FR-15.4 | Bölüm tamamlanınca save payload'ında `coins` deltası (kampanya 1 / sonsuz 1 / günlük 5) | AK-15.4 |
+| FR-15.5 | Hub `saveRequested` → `creditCoins(payload.coins)`; delta olduğu için çift sayım yok | AK-15.5 |
+| FR-15.6 | E2E: Kampanya Kolay + Günlük/Sonsuz 3'er kademe tamamlanır (cüzdan +1/+5), kampanya Orta/Zor smoke; kilit akışı | AK-15.6 |
+
+### 13.3 Kabul Senaryoları (GWT)
+
+1. **AK-15.1 — GIVEN** hub **WHEN** sonsuz/günlük kartı render **THEN** 3 kademe butonu vardır; seçim snapshot `difficulty` ile eşleşir (e2e).
+2. **AK-15.2 — GIVEN** günlük ilerlemesi yok **WHEN** Günlük Orta/Zor seçilir **THEN** disabled; `shapetris.dailyCompleted={kolay:true}` **WHEN** Orta **THEN** açılır (e2e/localStorage). Kampanya kilidi mevcut K19 testiyle.
+3. **AK-15.3 — GIVEN** aynı bölüm **WHEN** difficulty 0→2 **THEN** süre 120→100 sn (bölüm 0) ve tepsi dizisi deterministik→rastgele olur (unit).
+4. **AK-15.4 — GIVEN** bölüm tamamlandı **WHEN** `saveRequested` **THEN** payload `coins` = 1 (kampanya/sonsuz) / 5 (günlük) (unit + e2e).
+5. **AK-15.5 — GIVEN** payload `coins` **WHEN** hub yazar **THEN** `bc.profile.coins` artar; aynı payload iki kez yazılmaz (delta) (unit).
+6. **AK-15.6 — GIVEN** `DD_E2E=1` **WHEN** 9 kombinasyon koşar **THEN** kampanya Kolay + günlük/sonsuz tüm kademeler tamamlanır (cüzdan +1/+5), kampanya Orta/Zor smoke geçer, hata yok (e2e).
+
+### 13.4 T Görevleri
+
+- [x] T-27 `scoring.ts#levelCoins` + test (GREEN önce RED) — `scoring.test.ts`
+- [x] T-28 `timing.ts#levelSeconds` + `index.ts#levelTime`/günlük seed + payload `coins` — `timing.test.ts` + e2e
+- [x] T-29 Hub: sonsuz/günlük kademe butonları (günlük `dailyCompleted` kilidi, sonsuz K20 kapısı) + `creditCoins`
+- [x] T-30 `window.__shapetris` DEV köprüsü + `e2e/shapetris.e2e.test.ts`
+- [x] T-31 Hub/checkpoint testleri (kilit + kredi) — `checkpoint.test.ts`
+- [x] T-32 `devLocksBypassed` entegrasyonu (hub kilitleri) + e2e kilit akışı
+
+### 13.5 Kapsam / riskler
+
+- Kampanya Orta/Zor bölüm 0 hedefleri O-tetromino ile döşenebilir değilse e2e **smoke** (tam çözüm ayrı iş).
+- **A-15.1 (onaylandı, 2026-11-29):** Günlük kademe kilidi "bir günlük Kolay tamamlandı → Orta, Orta → Zor" (`dailyCompleted`); dev'de otomatik açık. Ortak kural: prod'da kilit, dev'de bypass. Kampanya `completed` haritası kullanılmaz.
+- **Not (2026-11-29):** Üretim/kampanya kodu değişmez. E2E çözücüsü border-aware exact-cover + `requestBorderClear` kullanır; günlük/sonsuz tüm kademeler ve kampanya Kolay tam oynanır. Kampanya Orta/Zor smoke (sunset resimler; çözücü kısmi-parça + satır/sütun silme kombinasyonunu modellemez).
+- Sonsuz modu Zor kampanyayla açıldığı için içinde ek kademe kilidi yok; modül zaten `difficulty` alır.
+- Coin/kademe değerleri başlangıç — tune edilir.
+- E2E botu atık alanı dolduğunda oyunun kendi `requestBorderClear()` ipucunu kullanır (hub `grant=true` shortcut); bu bir oyuncu hamlesidir, skor ipucu cezası alır.
+
+### 13.6 Involved Files
+
+| Dosya | Rol / Değişiklik |
+| :---- | :-------------- |
+| `apps/games/src/shapetris/model/scoring.ts` | `levelCoins(mode)` |
+| `apps/games/src/shapetris/index.ts` | difficulty→süre/günlük hedef, payload `coins` |
+| `apps/app/src/pages/shapetris-hub/ui/ShapetrisHub.tsx` | sonsuz/günlük kademe butonları + kilit |
+| `apps/app/src/pages/shapetris-hub/lib/checkpoint.ts` | `creditCoins` + testler |
+| `apps/games/e2e/shapetris.e2e.test.ts` | 9 kombinasyon + kilit + border-aware çözücü + cüzdan |
+
+---
+
+## 15. Review — 2026-11-29 (§13 / UC-15 doğrulaması)
+
+> Reviewer: Qwen3.8 Flash (review tab) · kod değişikliği YAPILMADI, yalnız rapor. Bu blok §13 yüzeyini doğrular; yukarıdaki §A/§B (2026-11-05) UC-1..14'ün tarihsel kaydıdır.
+> Kanıt notu: reviewer oturumunda shell izni yok → sayılar build turu + ana agent koşumu (cache'siz, aynı oturum). `level.ts` diff'siz (grep ile doğrulandı).
+
+### 15.1 Değişiklik matrisi
+
+| # | Dosya#sembol | Değişiklik | SPEC ref |
+| :-- | :------ | :----------- | :--------- |
+| 1 | `apps/app/src/features/game-shell/model/dev-locks.ts#devLocksBypassed` (+`index.ts` export, `apps/app/test/dev-locks.test.ts`) | dev'de kilitler açık / prod'da kapalı; `bc.dev.forceLocks=1` override; saf `locksBypassed` | K28 |
+| 2 | `shapetris/model/scoring.ts#levelCoins` | kampanya 1 / sonsuz 1 / günlük 5 | K25 |
+| 3 | `shapetris/index.ts#levelTime` | `− difficulty×10` sn | K24 |
+| 4 | `shapetris/index.ts#afterBoardChange` | üç save payload'ına `coins`; sonsuz/günlüğe `difficulty` adı | K25 |
+| 5 | `shapetris/model/api-types.ts#ShapetrisSnapshot` + `index.ts#getSnapshot` | `difficulty: 0/1/2` alanı | K23 |
+| 6 | `shapetris/index.ts#init`/`#exit` | DEV-only `window.__shapetris` köprüsü + temizlik | K27 |
+| 7 | `shapetris-hub/ui/ShapetrisHub.tsx#dailyLocked`/`#endlessOpen` | Günlük + Sonsuz kademe butonları; kilitler `devLocksBypassed` ile sarmalı; kampanya butonları da `difficulty` geçiyor | K23/K28 |
+| 8 | `shapetris-hub/lib/checkpoint.ts#writeCheckpoint`/`#readDailyCompleted` | `creditCoins` + `dailyCompleted`; `ShapetrisCheckpoint.coins` | K23/K25 |
+| 9 | `apps/games/e2e/lib.ts` + `e2e/shapetris.e2e.test.ts` | ortak browser/launch; border-aware exact-cover çözücü + `requestBorderClear`; kilit ve cüzdan assertleri | K27 |
+| 10 | `AGENTS-GAMES.md` + bu SPEC §13 | dev-bypass / coin / 3×3 ürün kuralları | — |
+
+### 15.2 Test kanıtları
+
+| Kapsam | Komut | Sonuç |
+| :----- | :---- | :---- |
+| Şapetris modeli | `bun test src/shapetris` | ✅ 49 pass / 0 fail (`level.ts` değişmedi; +3 `timing.test.ts`) |
+| **Şapetris e2e** | `DD_E2E=1 bun test e2e/shapetris.e2e.test.ts` | ✅ **10/10**, 25 sn — Günlük×3 + Sonsuz×3 + Kampanya Kolay **tam çözüm** (cüzdan +5/+1), Kampanya Orta/Zor smoke, `forceLocks` kilit akışı |
+| App | `bun test` | ✅ 43 pass (`checkpoint.test.ts` 3, `dev-locks.test.ts` 2, profil 7, progress 4 + 2 kilit) |
+| App lint | `steiger ./src` | ✅ No problems (entity/slice hijyeni) |
+| Repo kapısı | `bun run check` (0 cache) · `nx build app` | ✅ 7/7 · build yeşil |
+
+### 15.3 Kabul kriteri kanıtları
+
+| AK | Özet | Kanıt | Durum |
+| :-- | :--- | :---- | :---- |
+| 15.1 | Günlük/Sonsuz kademe butonları → modüle `difficulty` | e2e 9 kombinasyonda `snapshot.difficulty` assert | 🟢 |
+| 15.2 | Kademe kilitleri (günlük `dailyCompleted`, sonsuz K20) + dev bypass | e2e `forceLocks=1` → Kampanya/Günlük Orta ve Sonsuz disabled; dev → hepsi açık | 🟢 |
+| 15.3 | Kademe → süre + tepsi etkisi | `levelTime`/`refillSlot` kod yolu; **doğrudan unit test yok** | 🟡 (S1) |
+| 15.4 | Bölümde `coins` delta (1/1/5) | `scoring.test.ts` (3) + e2e cüzdan assertleri | 🟢 |
+| 15.5 | Hub `creditCoins`, çift sayım yok | `checkpoint.test.ts` (`endless` 1+1 → 2) | 🟢 |
+| 15.6 | E2E 9 kombinasyon | e2e 10/10 (9 + kilit) | 🟢 |
+| 14.x (tarihsel) | günlük/sonsuz determinizmi, zafer akışı | eski §A.3 (2026-11-05) — bu turda yeniden koşum yok | 🟡 |
+
+### 15.4 Sapmalar
+
+| # | Sapma | Açıklama | Etki |
+| :-- | :---- | :------- | :--- |
+| S1 | AK-15.3 için doğrudan birim test yok | Süre farkı (`−10·difficulty`) ve tepsi dizisi (deterministik→rastgele) yalnız kod okumasıyla doğrulandı; e2e dolaylı kanıt | Düşük/orta — regresyona açık; `levelSeconds(difficulty, level)` saf yardımcısı çıkarılıp test edilmeli |
+| S2 | Kampanya Orta/Zor playability kanıtsız (smoke) | Çözücü yalnız tam-parça döşemeyi planlıyor; kısmi-parça + satır/sütun silme kombinasyonunu modellemiyor. Oyun kuralı oynanabilir (§13.5 notu) — kanıt boşluğu bot tarafında | Orta — UC-15'in iki kademesi e2e'de tamamlanmıyor |
+| S3 | E2e çözücüsü `requestBorderClear` ipucuna bağımlı | Atık alanı dolunca hint kullanıyor; hub `grant=true` shortcut. İpucu ekonomisi (FAZ-1) gelince e2e coin harcayacak/hint reddiyle karşılaşacak | Orta (ileride) — hint'siz atık stratejisi ya da e2e'de bütçe ayarı gerekir |
+| S4 | `dailyCompleted` yalnız yeni payload'larda yazılıyor | `difficulty` alanı olmayan eski günlük kayıtları kilidi açmaz; `completed` (kampanya) ile tutarsız görünür | Düşük — A-15.1 kararı uygulandı; eski kayıt migrate'i gerekmez (yeni alan) |
+| S5 | ~~§13.4 T-27..T-32 kutuları `[ ]`; §13.5 "O-döşenebilir" ifadesi~~ | **KAPANDI (2026-11-29):** T kutuları işaretlendi; ifade "O-tetromino ile döşenebilir" olarak netleştirildi | — |
+| S6 | Kampanya kademe butonları artık `difficulty` de geçiriyor | K19 "zorluk = kampanya zorluğu"na ek olarak süre/tepsi de kademeyle değişiyor — kampanya hissi değişti | Düşük — K24 ile tutarlı, ama kampanya için ayrı karar (A-15.1 gibi) istenebilir |
+
+### 15.5 Gözle kontrol
+
+- [x] `level.ts` **diff'siz** — üretim/kampanya koduna dokunulmadı (grep + build)
+- [x] Köprü DEV-gate'li (`if (import.meta.env.DEV)`) ve `exit`'te siliniyor
+- [x] `creditCoins` üç hub'ın save yolunda; `bc.profile.coins` tek kaynak entity'de
+- [x] Hub kilitleri tek helper'dan geçiyor (4 nokta), `import.meta.env` hub'larda doğrudan kullanılmıyor
+- [ ] Kademe sürelerinin (120/110/100 sn) hisseden farkı oynanarak görülmedi
+- [ ] Kampanya Orta/Zor ve dedektif/sabit akışları insan tarafından test edilmedi (S2)
+
+### 15.6 Özet
+
+§13 (UC-15) yüzeyi kanıtlı: kademe seçimi + kilitler + coin delta + cüzdan kredisi, e2e'de **10/10** (generated modların 6 kademesi + kampanya Kolay tam çözüldü), `check` 7/7 ve build yeşil. Önceki turun yanlış "çözülemez" alarmı kapandı; üretim/kampanya kodu değişmedi. Kalan boşluklar: AK-15.3'ün doğrudan unit testi (S1), kampanya Orta/Zor playability kanıtı (S2), ipucu-bağımlı e2e (S3) ve doküman hijyeni (S5/S6). Bu üçünün developer kararı sonrası **🟢** verilebilir; şimdilik **🟡 Koşullu doğrulama**. `review_date: 2026-11-29`.
+
+### 15.7 B — Test kapsamı (§13)
+
+| Durum | Koşul | Beklenen (THEN) | Test ref'i |
+| :---- | :---- | :-------------- | :--------- |
+| scoring | mod | campaign/sonsuz 1, günlük 5 | `K25: bölüm coin ödülü — günlük 5, diğerleri 1` |
+| hub save | kampanya completed | `completed[kolay]=true` + coins 1 | `kampanya: tamamlanma haritası + coin kredisi` |
+| hub save | günlük zafer | günlük kilit + `dailyCompleted` + coins 5 | `günlük: günlük kilit + dailyCompleted + +5 coin` |
+| hub save | sonsuz delta | checkpoint + coins 1 (iki save → 2) | `sonsuz: checkpoint + coin; delta çift sayılmaz` |
+| dev-locks | dev × force | dev+açık / force+kapalı / prod kapalı | `apps/app/test/dev-locks.test.ts` |
+| hub kilit | `forceLocks=1`, ilerleme yok | Kampanya Orta / Günlük Orta / Sonsuz disabled | e2e `kilit kuralı` |
+| hub kilit | dev, ilerleme yok | üçü de açık | e2e `kilit kuralı` |
+| oyun (e2e) | Günlük 3 kademe | bölüm 0 biter → cüzdan ≥5 | e2e `daily/*` (3 test) |
+| oyun (e2e) | Sonsuz 3 kademe | bölüm 0 biter → cüzdan ≥1 | e2e `endless/*` (3 test) |
+| oyun (e2e) | Kampanya Kolay | bölüm 0 biter → cüzdan ≥1 | e2e `campaign/Kolay` |
+| oyun (e2e) | Kampanya Orta/Zor | tahta mutasyonu + hata yok | e2e smoke (2 test) |
+| snapshot | her kademe | `mode` + `difficulty` seçimle aynı | e2e başlangıç assertleri |
+| **KAPSANMAYAN** | süre/tepsi kademe etkisi | doğrudan unit assert | ⬜ (S1) |
+| **KAPSANMAYAN** | kampanya Orta/Zor tam çözüm | victory + coin | ⬜ (S2) |
+| **KAPSANMAYAN** | hint'siz çözücü (ekonomi bağlanınca) | plan başarılı | ⬜ (S3) |
+| **KAPSANMAYAN** | ipucu `grant=false` akışı, lazy chunk bundle, exit runtime | — | ⬜ (eski §B.2 G3/G7/G8) |
+
+---
+
+## 16. Revizyon — Neon görünürlük (2026-11-29)
+
+> Kaynak: kullanıcı geri bildirimi — "Neon modunda tetrominolar küçük ekranlarda seçilmiyor". Karar: **hem büyütme hem kenar belirginleştirme** (kod + AI yeniden üretim).
+
+### 16.1 Kararlar
+
+| # | Karar | Gerekçe |
+| :-- | :---- | :------ |
+| K32 | Aktif tepsi token'ı **2 hücrede kalır** (2.5 denemesi geri alındı — sürüklemede 1.25 hücreye çıkıp yerleştirmeyi zorlaştırıyordu); "sonraki" `1.5 → 2` hücre | Token dokusu 4×4 grid taşır; 2 hücrede sürükleme ×2 = tam tahta hücresi. "Sonraki" küçük kaldığı için büyütüldü |
+| K33 | Dolu tahta hücrelerine 1 px yarı saydam beyaz kontur (Pixi Graphics) | Neon rim küçük ölçekte kayboluyor; kontur deterministik |
+| K34 | Neon `cell` / `*_on` / `*_off` / `bg` yeniden üretilir; **eski dosyalar silinmez**, `_old` sonekiyle korunur | Daha opak gövde + kalın parlak rim; geri dönüş kolay |
+| K35 | Next önizlemeleri kaide içinde `2.25`/`9.75`·step ve `H − 0.5`·step − 5 px; aktif tepsi parçalarına **blur'suz amber alt çizgi** | Aktif = next boyutunda; blur glow küçük ekranda silik gösteriyordu (2026-11-29 rev.) |
+
+### 16.2 FR / AK
+
+| FR | Kural | AK |
+| :-- | :---- | :-- |
+| FR-16.1 | Aktif tepsi token'ı 2 hücre (sürüklemede ×2); "sonraki" 2 hücre; hit-test aktif token sabitinden türetilir | AK-16.1 |
+| FR-16.2 | Dolu hücrelerin çevresinde 1 px beyaz kontur çizilir; boş/hücre dışı alanda çizilmez | AK-16.2 |
+| FR-16.3 | `cell.png` kalın parlak rim + opak gövde; `*_on` doygun/kalın rim; `*_off` seçilebilir silik rim; `bg` sade | AK-16.3 |
+| FR-16.4 | Eski asset'ler `*_old.png` olarak korunur; `tile_0..6` yeni `cell`'den yeniden compose edilir | AK-16.4 |
+| FR-16.5 | Next token'ları `x = 2.25 + 7.5·slot`, `y = H − 0.5·step − 5 px`; token kutusu kaide (`1..11`·step) içinde, tepsiyle kutu örtüşmesi yok | AK-16.5 |
+| FR-16.6 | Aktif tepsi parçalarına yumuşak beyaz glow (blur kopya); next'ler sade; sürüklemede glow kapalı | AK-16.6 |
+
+1. **AK-16.1 — GIVEN** aktif parça sürüklenir **WHEN** bırakılır **THEN** token tam tahta hücresi ölçeğindedir (×2); "sonraki" önizlemesi 2 hücre boyutundadır.
+2. **AK-16.2 — GIVEN** dolu hücre **WHEN** tahta çizilir **THEN** 1 px beyaz kontur görünür; boş hücrede yok (gözle).
+3. **AK-16.3 — GIVEN** yeni neon seti **WHEN** 30 px hücreye ölçeklenir **THEN** on/off ve parça kenarı ayırt edilir (gözle).
+4. **AK-16.4 — GIVEN** yeniden üretim **WHEN** biter **THEN** eski dosyalar `_old` sonekiyle durur (grep/ls).
+5. **AK-16.5 — GIVEN** next önizlemesi **WHEN** çizilir **THEN** token kaidenin içinde, tepsi parçalarıyla çakışmadan durur (gözle).
+6. **AK-16.6 — GIVEN** aktif parça **WHEN** tepside dinlenir **THEN** glow görünür; sürüklerken kapanır (gözle).
+
+### 16.3 T Görevleri
+
+- [x] T-33 `ShapetrisRoot.tsx`: aktif token 2 (eski) / `NEXT_TILE_CELLS` 2 + dolu hücre 1 px beyaz kontur (`pixiGraphics`)
+- [x] T-34 `sprites-prompts/shapetris.mjs` revizyonu + 8 görsel üretimi (`cell`, 6 karo, `bg`)
+- [x] T-35 `compose-tetromino.mjs` ile `tile_0..6` yenilendi (500×500); **15 eski dosya `_old.png` olarak korundu**
+- [x] T-36 Kapı: `check` 7/7, games **211 pass / 31 skip**, app 43, e2e **24/24**, `nx build app` yeşil — görsel onay developer'da
+- [x] T-37 Next konumları (`2.25 + 7.5·slot`, `H − 0.5·step − 5 px`) + aktif parça glow'u (`BlurFilter`) — shapetris 49 unit, e2e **10/10**

@@ -38,13 +38,14 @@ describe("hintTarget", () => {
     };
   }
 
-  test("oyuncunun üstündeki en yakın katı kutuyu seçer", () => {
+  test("oyuncunun üstündeki en yakın ROTORU seçer", () => {
     const s = manual({
       player: { x: 20, y: 40 },
       bricks: [
-        { id: 1, kind: "stone", x: 20, y: 60, used: false }, // altımda
-        { id: 2, kind: "stone", x: 21, y: 30, used: false }, // en yakın üst
-        { id: 3, kind: "stone", x: 22, y: 20, used: false },
+        { id: 1, kind: "rotor-cw", x: 20, y: 60, used: false }, // altımda
+        { id: 2, kind: "rotor-ccw", x: 21, y: 30, used: false }, // en yakın üst
+        { id: 3, kind: "rotor-cw", x: 22, y: 20, used: false },
+        { id: 4, kind: "stone", x: 20, y: 35, used: false }, // taş hedef değil
       ],
     });
     expect(hintTarget(s)?.id).toBe(2);
@@ -57,7 +58,7 @@ describe("hintTarget", () => {
         { id: 1, kind: "breaker", x: 20, y: 35, used: false },
         { id: 2, kind: "coin", x: 20, y: 34, used: false },
         { id: 3, kind: "chest", x: 20, y: 33, used: true },
-        { id: 4, kind: "stone", x: 20, y: 32, used: false },
+        { id: 4, kind: "rotor-cw", x: 20, y: 32, used: false },
       ],
     });
     expect(hintTarget(s)?.id).toBe(4);

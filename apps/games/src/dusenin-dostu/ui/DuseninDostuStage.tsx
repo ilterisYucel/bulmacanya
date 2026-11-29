@@ -6,13 +6,21 @@
  * - Girdi: TEK dokunma — kutuya tap ip atar, boşluğa tap bırakır/zıplatır (K1).
  * - DOM: HUD (kat/puan/coin/ip/zincir/süre), butonlar, modallar, ders — TÜRKÇE.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Application, extend, useApplication } from "@pixi/react";
 import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent } from "pixi.js";
 import { PixiRenderAdapter, createFxAtlas } from "@bulmacanya/game-fx-pixi";
 import { FxController } from "./fx";
 import { STR } from "./strings";
 import { assetUrl } from "./atlas";
+import { GameIcon } from "../../shared/Icon";
+import { CORE } from "../model/tuning";
+import {
+  GameScreen,
+  type CanvasAreaHost,
+  type GameAction,
+  type GameStat,
+} from "../../shared/GameScreen";
 import { previewLanding, sweepBreaks } from "../model/preview";
 import type { Brick, GameEvent } from "../model/types";
 import type { DuseninAtlas } from "./atlas";
@@ -35,28 +43,91 @@ const btnStyle: React.CSSProperties = {
 
 const iconStyle: React.CSSProperties = { width: 18, height: 18, verticalAlign: "middle" };
 
+
 export function DuseninDostuStage({
   api,
   atlas,
   tutorial = false,
   onTutorialDone,
+  soundEnabled = true,
 }: {
-  api: DuseninDostuApi;
+  api: DuseninDostuApi & CanvasAreaHost;
   atlas: DuseninAtlas;
   tutorial?: boolean;
   onTutorialDone?: () => void;
+  soundEnabled?: boolean;
 }) {
   const [snapshot, setSnapshot] = useState<DuseninDostuSnapshot>(() => api.getSnapshot());
   const [tutorialStep, setTutorialStep] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const fxRef = useRef<FxController | null>(null);
 
-  useEffect(() => api.subscribe(() => setSnapshot(api.getSnapshot())), [api]);
+  useEffect(() => {
+    const unsubscribe = api.subscribe(() => setSnapshot(api.getSnapshot()));
+    // İlk attach (canvas ölçümü) abonelikten önce gerçekleşebilir — durumu tazele.
+    setSnapshot(api.getSnapshot());
+    return unsubscribe;
+  }, [api]);
+
+  const attachCanvas = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (el) api.attachCanvasArea(el);
+    },
+    [api],
+  );
+
+  // Ana ayarlar ses kapalıysa oyun sessizdir (global mute, 2026-11-28).
+  const effectiveMuted = snapshot.muted || !soundEnabled;
+  useEffect(() => {
+    fxRef.current?.setMuted(effectiveMuted);
+  }, [effectiveMuted]);
 
   const layout = snapshot.layout;
   if (!layout) return null;
 
   const { state } = snapshot;
+  const timeActive = snapshot.mode === "time" && state.timeLeft !== null;
+
+  const stats: GameStat[] = [
+    { label: STR.floor, value: String(state.floor + 1), icon: "flag" },
+    { label: STR.score, value: String(state.score), icon: "star" },
+    { label: STR.coin, value: String(state.coins), icon: "hint" },
+    ...(state.chain > 0
+      ? [{ label: STR.chain, value: String(state.chain), icon: "refresh" as const }]
+      : []),
+    ...(timeActive
+      ? [{ label: STR.time, value: `${Math.ceil(state.timeLeft!)}s`, icon: "timer" as const }]
+      : []),
+  ];
+
+  const actions: GameAction[] = [
+    {
+      id: "hint",
+      icon: "hint",
+      label: STR.hint,
+      disabled: snapshot.phase !== "playing",
+      onClick: () => void api.requestHint("dusenin-dostu.rota-goster"),
+    },
+    ...(snapshot.difficulty !== "kolay"
+      ? [
+          {
+            id: "slow",
+            icon: "timer" as const,
+            label: STR.slow,
+            disabled: snapshot.phase !== "playing",
+            onClick: () => void api.requestHint("dusenin-dostu.yavas-zaman"),
+          },
+        ]
+      : []),
+    {
+      id: "mute",
+      icon: effectiveMuted ? ("sound-off" as const) : ("sound-on" as const),
+      label: STR.mute,
+      onClick: () => api.setMuted(!snapshot.muted),
+    },
+    { id: "restart", icon: "refresh", label: STR.restart, onClick: () => api.restart() },
+    { id: "exit", icon: "back", label: STR.back, onClick: () => api.quit() },
+  ];
 
   /** Dokunma → kutu hit test (48px hedef alanı — K18). */
   const onDown = (e: FederatedPointerEvent) => {
@@ -87,7 +158,6 @@ export function DuseninDostuStage({
   const reasonText: Record<string, string> = {
     fall: STR.reasonFall,
     breaker: STR.reasonBreaker,
-    "out-of-rope": STR.reasonRope,
     time: STR.reasonTime,
   };
 
@@ -96,7 +166,6 @@ export function DuseninDostuStage({
     snapshot.rejection !== null && snapshot.rejection.until > Date.now()
       ? ({
           range: STR.outOfRange,
-          "no-rope": STR.noRope,
           "immediate-break": STR.immediateBreak,
           "invalid-target": STR.invalidTarget,
         } as Record<string, string>)[snapshot.rejection.reason] ?? null
@@ -104,6 +173,15 @@ export function DuseninDostuStage({
 
   return (
     <div style={{ position: "absolute", inset: 0 }}>
+      <GameScreen
+        icon="climber"
+        title="Düşenin Dostu"
+        background="#2E2438"
+        canvasRef={attachCanvas}
+        stats={stats}
+        actions={actions}
+      >
+      {snapshot.viewport.width > 0 && (
       <Application
         width={layout.width}
         height={layout.height}
@@ -118,85 +196,15 @@ export function DuseninDostuStage({
           snapshot={snapshot}
           onDown={onDown}
           fxRef={fxRef}
+          muted={effectiveMuted}
           onEgg404={() => {
             setToast(STR.egg404Title);
             window.setTimeout(() => setToast(null), 3500);
           }}
         />
       </Application>
-
-      {/* HUD */}
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          minHeight: 52,
-          display: "flex",
-          gap: 8,
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "4px 8px",
-          boxSizing: "border-box",
-          color: "#eeeeec",
-          fontFamily: "system-ui, sans-serif",
-          fontWeight: 700,
-          fontSize: 14,
-          background: "rgba(0,0,0,0.35)",
-          flexWrap: "wrap",
-        }}
-      >
-        <span>
-          {STR.floor} {state.floor + 1} · {STR.score} {state.score}
-        </span>
-        <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          <img src={assetUrl("hudCoin")} alt="" style={iconStyle} /> {state.coins}
-          {snapshot.mode === "time" && state.timeLeft !== null && (
-            <> · {STR.time} {Math.ceil(state.timeLeft)}s</>
-          )}
-          {state.chain > 0 && (
-            <>
-              {" "}
-              · <img src={assetUrl("hudChain")} alt="" style={iconStyle} /> {STR.chain} {state.chain}
-            </>
-          )}
-        </span>
-        <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          <img src={assetUrl("hudIp")} alt="" style={iconStyle} />
-          {Array.from({ length: Math.min(5, state.ropesLeft) }, (_, i) => (
-            <img key={i} src={assetUrl("hudIp")} alt="" style={iconStyle} />
-          ))}
-          ×{state.ropesLeft}
-        </span>
-        <span style={{ display: "flex", gap: 6 }}>
-          <button
-            style={btnStyle}
-            disabled={snapshot.phase !== "playing"}
-            onClick={() => void api.requestHint("dusenin-dostu.rota-goster")}
-          >
-            {STR.hint}
-          </button>
-          {snapshot.difficulty !== "kolay" && (
-            <button
-              style={btnStyle}
-              disabled={snapshot.phase !== "playing"}
-              onClick={() => void api.requestHint("dusenin-dostu.yavas-zaman")}
-            >
-              {STR.slow}
-            </button>
-          )}
-          <button style={btnStyle} onClick={() => api.setMuted(!snapshot.muted)}>
-            {STR.mute}: {snapshot.muted ? "🔇" : "🔊"}
-          </button>
-          <button style={btnStyle} onClick={() => api.restart()}>
-            {STR.restart}
-          </button>
-          <button style={btnStyle} onClick={() => api.quit()}>
-            {STR.back}
-          </button>
-        </span>
-      </div>
+      )}
+      </GameScreen>
 
       {/* Atış reddi nedeni (Rev-5) */}
       {rejectionText !== null && (
@@ -243,27 +251,6 @@ export function DuseninDostuStage({
       )}
 
       {/* Modallar */}
-      {snapshot.phase === "victory" && (
-        <Modal>
-          <h2>{STR.victory}</h2>
-          <p style={{ fontSize: 24, color: "#f2b632" }}>
-            {"★".repeat(snapshot.stars ?? 0)}
-            <span style={{ color: "#555" }}>{"★".repeat(3 - (snapshot.stars ?? 0))}</span>
-          </p>
-          <p>
-            {STR.score}: {state.score} · {STR.floor}: {state.floor}
-          </p>
-          <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-            <button style={btnStyle} onClick={() => api.nextLevel()}>
-              {STR.next}
-            </button>
-            <button style={btnStyle} onClick={() => api.quit()}>
-              {STR.back}
-            </button>
-          </div>
-        </Modal>
-      )}
-
       {snapshot.phase === "gameover" && (
         <Modal>
           <h2>{STR.gameOver}</h2>
@@ -301,13 +288,15 @@ function StageInner({
   snapshot,
   onDown,
   fxRef,
+  muted,
   onEgg404,
 }: {
-  api: DuseninDostuApi;
+  api: DuseninDostuApi & CanvasAreaHost;
   atlas: DuseninAtlas;
   snapshot: DuseninDostuSnapshot;
   onDown: (e: FederatedPointerEvent) => void;
   fxRef: React.MutableRefObject<FxController | null>;
+  muted: boolean;
   onEgg404: () => void;
 }) {
   const appState = useApplication();
@@ -316,10 +305,18 @@ function StageInner({
   const { state } = snapshot;
   const step = layout.step;
 
+  // Rotor yalnız ip bağlıyken döner; kopunca son açıda park eder (2026-11-28).
+  const rotorAngles = useRef<Map<number, number>>(new Map());
+  const spinClock = useRef(0);
+  const nowMs = Date.now();
+  const spinDt = Math.min(100, Math.max(0, nowMs - spinClock.current)) / 1000;
+  spinClock.current = nowMs;
+
   // FX kurulumu + olay köprüsü (game-fx tüketimi — K16)
   useEffect(() => {
     const adapter = new PixiRenderAdapter(app.stage);
     const fx = new FxController(adapter, createFxAtlas(app.renderer), { x: 0, y: 0 });
+    fx.setMuted(muted); // ilk mount'ta global mute (efekt yarışına düşmesin)
     fxRef.current = fx;
     let raf = 0;
     let last = performance.now();
@@ -337,10 +334,6 @@ function StageInner({
       fxRef.current = null;
     };
   }, [app, fxRef, api]);
-
-  useEffect(() => {
-    fxRef.current?.setMuted(snapshot.muted);
-  }, [snapshot.muted, fxRef]);
 
   const applyEventFx = (fx: FxController, event: GameEvent): void => {
     // Kapanıştaki `state` bayat olabilir — olay anındaki snapshot kullanılır.
@@ -413,14 +406,21 @@ function StageInner({
                     ? atlas.rotorCcw
                     : atlas.brick;
         const size = b.kind === "coin" ? layout.brickSize * 0.8 : layout.brickSize;
-        // Rev-4: rotor kendi ekseninde döner — ok yönü canlı okunur.
-        const spin = Date.now() / 1000;
-        const rotation =
-          b.kind === "rotor-cw"
-            ? (spin * 1.5) % (Math.PI * 2)
-            : b.kind === "rotor-ccw"
-              ? (-spin * 1.5) % (Math.PI * 2)
-              : 0;
+        // Rotor yalnız bu rotor ip çapasıyken döner; aksi halde son açıda durur.
+        const dir = b.kind === "rotor-cw" ? 1 : b.kind === "rotor-ccw" ? -1 : 0;
+        const anchored = state.rope?.brickId === b.id;
+        let angle = rotorAngles.current.get(b.id) ?? 0;
+        if (anchored && dir !== 0) {
+          angle += dir * 1.5 * spinDt;
+          rotorAngles.current.set(b.id, angle);
+        }
+        const rotation = angle;
+        // Çökme uyarısı: limitin %60'ından sonra rotor kırmızımsı yanar.
+        const crumbleWarn =
+          CORE.rotorCrumble &&
+          dir !== 0 &&
+          ((state.rope?.brickId === b.id && state.hangTime > CORE.hangLimitSec * 0.6) ||
+            (state.standBrickId === b.id && state.standTime > CORE.standLimitSec * 0.6));
         return (
           <pixiSprite
             key={b.id}
@@ -431,7 +431,8 @@ function StageInner({
             width={size}
             height={size}
             rotation={rotation}
-            alpha={b.kind === "chest" && b.used ? 0.6 : 1}
+            tint={crumbleWarn ? 0xff8866 : 0xffffff}
+            alpha={b.falling ? 0.85 : b.kind === "chest" && b.used ? 0.6 : 1}
           />
         );
       })}

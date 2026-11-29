@@ -33,7 +33,7 @@ import { SlotBoard } from "./model/slots";
 import { BalloonField } from "./model/balloons";
 import { balloonSize, calculateLayout } from "./model/layout";
 import type { LayoutMetrics } from "./model/layout";
-import { addScore, applyHintPenalty, completionBonus, wordScore } from "./model/scoring";
+import { addScore, applyHintPenalty, completionBonus, levelCoins, wordScore } from "./model/scoring";
 import { TIER_LEVELS, tierParams } from "./model/progression";
 import type { TierParams } from "./model/progression";
 import type {
@@ -56,6 +56,8 @@ export interface Game7HintHost {
 }
 
 export interface Game7Options {
+  /** Ana ayarlardan gelen global ses anahtarı (kapalıysa oyun sessiz). */
+  soundEnabled?: boolean;
   mode?: Game7Mode;
   tier?: Tier;
   levelNo?: number;
@@ -118,6 +120,7 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
   private signal: (Signal | null)[] | null = null;
   private lastWord: string | null = null;
   private muted = false;
+  private readonly soundEnabled: boolean;
 
   private root: Root | null = null;
   private container: HTMLElement | null = null;
@@ -126,6 +129,8 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
   private resizeObserver: ResizeObserver | null = null;
   /** Gerçek görsel kutu — container'dan ölçülür (window.innerHeight DEĞİL). */
   private viewport = { width: 0, height: 0 };
+  private canvasArea: HTMLElement | null = null;
+  private attached = false;
 
   constructor(options: Game7Options = {}) {
     super("game7");
@@ -133,6 +138,7 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
     this.tier = options.tier ?? "kolay";
     this.hintHost = options.hintHost;
     this.rng = mulberry32(options.seed ?? Math.floor(Math.random() * 2 ** 31));
+    this.soundEnabled = options.soundEnabled ?? true;
     this.levelNo = options.levelNo ?? 0;
     this.tutorial = options.tutorial ?? false;
     this.onTutorialDone = options.onTutorialDone;
@@ -329,20 +335,23 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
     this.container.style.cssText =
       "position:fixed;inset:0;z-index:9999;background:#2E3436;touch-action:none;user-select:none;";
     document.body.appendChild(this.container);
-    // Gerçek görsel kutuyu ölç — window.innerHeight hub/safe-area farklarında
-    // yanıltabiliyor (2026-11-07); değişimlerde layout yenilenir.
-    this.measureViewport();
-    this.resizeObserver = new ResizeObserver(() => this.measureViewport());
-    this.resizeObserver.observe(this.container);
+    // Ölçüm hedefi GameScreen'in canvas alanıdır; ref commit'inde attachCanvasArea
+    // çağrılır (FR-4.10 — header artık canvas ile kesişmiyor).
     this.root = createRoot(this.container);
     this.root.render(
       createElement(Game7Stage, {
         api: this,
         atlas,
+        soundEnabled: this.soundEnabled,
         tutorial: this.tutorial,
         onTutorialDone: this.onTutorialDone,
       }),
     );
+
+    // E2E köprüsü (yalnız dev): gerçek UI'da bot `getSnapshot`/`dragStart` sürer.
+    if (import.meta.env.DEV) {
+      (window as unknown as Record<string, unknown>).__game7 = this;
+    }
   }
 
   async start(): Promise<void> {
@@ -364,11 +373,15 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
     this.stopTimer();
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+    this.canvasArea = null;
+    this.attached = false;
     this.root?.unmount();
     this.root = null;
     this.container?.remove();
     this.container = null;
     this.uiListeners.clear();
+    const bridge = window as unknown as Record<string, unknown>;
+    if (bridge.__game7 === this) delete bridge.__game7;
     super.exit();
   }
 
@@ -452,10 +465,14 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
 
     this.recomputeMetrics();
     const area = this.metrics!.balloonArea;
-    this.field = new BalloonField(this.pool, this.rng, {
-      width: area.width,
-      height: area.height,
-    });
+    // Çakışma önleme: balon yüksekliğinin %90'ı minimum merkez mesafesi.
+    const spacing = Math.round(balloonSize(this.metrics!).height * 0.9);
+    this.field = new BalloonField(
+      this.pool,
+      this.rng,
+      { width: area.width, height: area.height },
+      spacing,
+    );
     // Süre-dolumu restart düzeltmesi (2026-11-07): gameover/victory'de stopTimer
     // çağrılmıştı; bölüm yeniden kurulunca timer modül Running ise geri başlar.
     this.startTimerIfRunning();
@@ -468,14 +485,38 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
     this.metrics = calculateLayout({ width: w, height: h }, this.board.count);
   }
 
-  /** Container boyutunu ölçer + değişimlerde layout'u yeniler (shapetris deseni). */
+  /** GameScreen canvas alanını bağlar; ölçüm ve resize bu alan üzerinden yürür. */
+  attachCanvasArea(el: HTMLElement): void {
+    this.resizeObserver?.disconnect();
+    this.canvasArea = el;
+    this.measureViewport();
+    if (!this.attached) {
+      this.attached = true;
+      // İlk kurulumda balon sahası gerçek canvas ölçüsüyle oluşsun.
+      this.newLevel();
+      this.notify();
+    }
+    this.resizeObserver = new ResizeObserver(() => this.measureViewport());
+    this.resizeObserver.observe(el);
+  }
+
+  /** Canvas alanı boyutunu ölçer + değişimlerde layout/balon alanını yeniler. */
   private measureViewport(): void {
-    if (this.container === null) return;
+    if (this.canvasArea === null) return;
     this.viewport = {
-      width: this.container.clientWidth,
-      height: this.container.clientHeight,
+      width: this.canvasArea.clientWidth,
+      height: this.canvasArea.clientHeight,
     };
     this.recomputeMetrics();
+    if (this.metrics !== null) {
+      this.field?.setBounds(
+        {
+          width: this.metrics.balloonArea.width,
+          height: this.metrics.balloonArea.height,
+        },
+        Math.round(balloonSize(this.metrics).height * 0.9),
+      );
+    }
     this.notify();
   }
 
@@ -535,6 +576,7 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
         levelNo: this.levelNo + 1,
         totalScore: this.totalScore,
         completed: this.levelNo + 1 >= TIER_LEVELS,
+        coins: levelCoins(),
       },
     });
     this.notify();

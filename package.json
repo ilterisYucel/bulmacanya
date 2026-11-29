@@ -9,6 +9,7 @@
   "scripts": {
     "check": "bun run check:contracts && bun run lint && bun run typecheck && bun run test",
     "check:contracts": "bun test scripts/check-contracts.test.ts && bun run scripts/check-contracts.ts",
+    "dev": "nx dev app",
     "lint": "bunx nx run-many -t lint",
     "typecheck": "bunx nx run-many -t typecheck",
     "test": "bunx nx run-many -t test",

@@ -6,8 +6,8 @@
  * input dizisi → aynı sonuç (determinizm). Yan etki: YOK.
  *
  * Fazlar: air → (tap kutu) swing → (tap boşluk) air … air → (iniş) ground.
- * Ölüm: fall (ekran altı), breaker (oyuncu teması), out-of-rope (kota bitti +
- * yerde), time (Zamana Karşı süresi).
+ * Kule: G3 — her kat `planClimb` + bot sertifikası (`certifyClimb`) ile üretilir;
+ * oyuncunun üstündeki eski bölüm temizlenir. Ölüm: fall, breaker, time.
  */
 import type {
   Brick,
@@ -37,9 +37,11 @@ import {
   segIntersectsAabb,
   stepSwing,
 } from "./physics";
-import { initialSpawnCount, planFloor, spawnBricks } from "./tower";
+import { PLAN_ATTEMPTS, planClimb, type ClimbPlan } from "./tower";
+import { botInput } from "./bot";
 import { COIN_SCORE, FLOOR_SCORE } from "./scoring";
 import { attachRejection } from "./preview";
+import { CORE } from "./tuning";
 
 export interface CreateOptions {
   mode: GameMode;
@@ -47,49 +49,90 @@ export interface CreateOptions {
   seed: number;
   worldWidth: number;
   worldHeight: number;
-  targetFloor?: number | null;
   timeLeft?: number | null;
 }
 
-/** Yeni oyun kurar: ilk kule + oyuncu yukarıda havada. */
+/** Yeni oyun kurar: başlangıç platformu + bot-sertifikalı tırmanış zinciri. */
 export function createGame(opts: CreateOptions): GameState {
   const params = paramsFor(opts.difficulty, 0, opts.mode);
-  const spawn = spawnBricks({
-    rng: mulberry32(opts.seed),
-    nextId: 1,
-    worldWidth: opts.worldWidth,
-    worldHeight: opts.worldHeight,
-    params,
-    from: null,
-    count: initialSpawnCount(opts.worldHeight, params),
-  });
-  const top = spawn.bricks
-    .filter((b) => b.kind !== "coin" && b.kind !== "breaker")
-    .sort((a, b) => a.y - b.y)[0];
-  return {
-    player: { x: opts.worldWidth / 2, y: (top?.y ?? opts.worldHeight * 0.5) - 3 },
+  const base: Brick = {
+    id: 1,
+    kind: "stone",
+    x: opts.worldWidth / 2,
+    y: opts.worldHeight * 0.85,
+    used: false,
+  };
+  const state: GameState = {
+    player: { x: base.x, y: base.y - (BRICK_SIZE + PLAYER_SIZE) / 2 },
     velocity: { x: 0, y: 0 },
-    phase: "air",
+    phase: "ground",
     rope: null,
-    bricks: spawn.bricks,
+    bricks: [base],
     floor: 0,
-    ropesLeft: params.ropeQuota,
     ropesUsedTotal: 0,
     chain: 0,
     coins: 0,
     score: 0,
     timeLeft: opts.timeLeft ?? null,
-    targetFloor: opts.targetFloor ?? null,
     mode: opts.mode,
     difficulty: opts.difficulty,
     params,
     worldWidth: opts.worldWidth,
     worldHeight: opts.worldHeight,
     seed: opts.seed,
-    nextBrickId: spawn.nextId,
+    nextBrickId: 2,
     egg404: false,
     deathReason: null,
+    standBrickId: null,
+    standTime: 0,
+    hangTime: 0,
+    bounceCooldown: 0,
   };
+  const plan = extendClimb(state, opts.worldHeight / 3, opts.seed);
+  return { ...state, bricks: [...state.bricks, ...plan.bricks], nextBrickId: plan.nextId };
+}
+
+/** Bot sertifikası: `certMode` ile kat/ölüm/süre kapalı, yalnız tırmanış. */
+export function certifyClimb(state: GameState, targetY: number, maxSeconds = 60): boolean {
+  if (state.phase === "over") return false;
+  let s: GameState = { ...structuredClone(state), certMode: true, timeLeft: null };
+  const frames = Math.ceil(Math.max(1, maxSeconds) / FIXED_DT);
+  for (let i = 0; i < frames; i++) {
+    // Ölüm, hedefe aynı karede girse bile başarısızdır.
+    if (s.phase === "over") return false;
+    if (s.player.y < targetY) return true;
+    s = step(s, botInput(s), FIXED_DT).state;
+  }
+  return false;
+}
+
+/**
+ * Kat zinciri: ≤5 aday üret, bot hedefe ulaşanı kabul et (FR-13.21);
+ * hiçbiri geçmezse süsüz merdiven (FR-13.22 — inşaat gereği geçilebilir).
+ */
+function extendClimb(state: GameState, targetY: number, seed: number): ClimbPlan {
+  const anchorId = state.rope?.brickId ?? null;
+  const anchor =
+    anchorId === null ? null : (state.bricks.find((b) => b.id === anchorId) ?? null);
+  const base = {
+    player: state.player,
+    anchor,
+    params: state.params,
+    worldWidth: state.worldWidth,
+    targetY,
+    nextId: state.nextBrickId,
+  };
+  for (let attempt = 0; attempt < PLAN_ATTEMPTS; attempt++) {
+    const plan = planClimb({ ...base, seed: seed + attempt * 104729, decorations: true });
+    const trial = { ...state, bricks: [...state.bricks, ...plan.bricks] };
+    if (certifyClimb(trial, targetY)) return plan;
+  }
+  // Fallback (FR-13.22): süsüz 45° merdiven — yine de sertifikadan geçir.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const plan = planClimb({ ...base, seed: seed + 999983 + attempt * 7919, decorations: false });
+    if (certifyClimb({ ...state, bricks: [...state.bricks, ...plan.bricks] }, targetY)) return plan;
+  }
+  return planClimb({ ...base, seed: seed + 999983, decorations: false });
 }
 
 /** Bir mantık adımı — yeni state + olaylar döner (saf). */
@@ -124,7 +167,6 @@ function applyInput(s: GameState, input: Input | null, events: GameEvent[]): voi
     if (!brick) return;
     const airborne = s.phase === "swing" || s.phase === "air";
     if (airborne) s.chain += 1;
-    s.ropesLeft -= 1;
     s.ropesUsedTotal += 1;
     const dx = s.player.x - brick.x;
     const dy = s.player.y - brick.y;
@@ -137,7 +179,10 @@ function applyInput(s: GameState, input: Input | null, events: GameEvent[]): voi
       omega: initialSwingOmega(s.params, brick.kind, angle, length, s.velocity),
     };
     s.phase = "swing";
-    events.push({ type: "attach", brickId: brick.id, chain: s.chain, ropesLeft: s.ropesLeft });
+    s.hangTime = 0;
+    s.standBrickId = null;
+    s.standTime = 0;
+    events.push({ type: "attach", brickId: brick.id, chain: s.chain });
     return;
   }
 
@@ -145,6 +190,7 @@ function applyInput(s: GameState, input: Input | null, events: GameEvent[]): voi
     s.velocity = releaseVelocity(s.rope);
     s.rope = null;
     s.phase = "air";
+    s.hangTime = 0;
     events.push({ type: "release" });
   } else if (s.phase === "ground") {
     s.velocity = { x: 0, y: HOP_VELOCITY };
@@ -163,18 +209,21 @@ function advancePhysics(s: GameState, h: number, events: GameEvent[]): void {
     }
   }
 
+  updateFallingBricks(s, h);
+  if (s.bounceCooldown > 0) s.bounceCooldown = Math.max(0, s.bounceCooldown - h);
+
   if (s.phase === "swing") {
     swingStep(s, h, events);
   } else if (s.phase === "air") {
     airStep(s, h, events);
   } else if (s.phase === "ground") {
-    groundStep(s, events);
+    groundStep(s, h, events);
   }
 
   if (s.phase === "over") return;
   collectPickups(s, events);
 
-  if (s.player.y < s.worldHeight / 3) floorUp(s, events);
+  if (!s.certMode && s.player.y < s.worldHeight / 3) floorUp(s, events);
   if (s.player.y > s.worldHeight + 2) {
     die(s, "fall", events);
   }
@@ -199,16 +248,27 @@ function swingStep(s: GameState, h: number, events: GameEvent[]): void {
     s.phase = "air";
     return;
   }
+  // Rotora asılı kalma süresi → çökme (FR-13.11).
+  if (CORE.rotorCrumble && (anchor.kind === "rotor-cw" || anchor.kind === "rotor-ccw")) {
+    s.hangTime += h;
+    if (s.hangTime >= CORE.hangLimitSec) {
+      crumble(s, anchor, events);
+      return;
+    }
+  }
+
   const next = stepSwing(s.rope, anchor.kind, s.params, h);
   s.player = ropePosition(anchor, next);
   s.velocity = releaseVelocity(next);
   s.rope = next;
 
-  // 1) İp ↔ katı kutu → kopma.
+  // 1) İp ↔ ip kesici (kırıcı + taş; rotorlar ipi KESMEZ) → kopma.
   //    Oyuncunun BEDENİYLE temas eden kutu burada atlanır — o durum 2/3'te
-  //    (iniş/sekme/ölüm) çözülür; aksi halde her yan çarpışma ipi koparırdı.
+  //    (sekme/ölüm) çözülür; aksi halde her yan çarpışma ipi koparırdı.
   for (const b of s.bricks) {
-    if (!isSolidKind(b.kind) || b.id === anchor.id) continue;
+    if (b.falling || b.id === anchor.id) continue;
+    const cuts = b.kind === "breaker" || (CORE.brickRopeCut && b.kind === "stone");
+    if (!cuts) continue;
     if (overlaps(s.player, b)) continue;
     if (segIntersectsAabb(s.player, anchor, b.x, b.y, BRICK_SIZE / 2)) {
       events.push({ type: "ropeBreak", brickId: b.id });
@@ -218,31 +278,44 @@ function swingStep(s: GameState, h: number, events: GameEvent[]): void {
     }
   }
 
-  // 2–3) Oyuncu ↔ kutu
+  // 2) Kırıcıya gövde teması → ölüm (hazard korunur).
   if (s.phase === "swing") {
     for (const b of s.bricks) {
-      if (!isSolidKind(b.kind) || !overlaps(s.player, b)) continue;
-      if (b.kind === "breaker") {
-        die(s, "breaker", events);
-        return;
-      }
-      if (s.player.y <= b.y) {
-        // Üstten çarpış → kutuya in.
-        s.player = { x: s.player.x, y: b.y - (BRICK_SIZE + PLAYER_SIZE) / 2 };
-        s.velocity = { x: 0, y: 0 };
-        s.rope = null;
-        s.phase = "ground";
-        s.chain = 0;
-        events.push({ type: "land", brickId: b.id });
-      } else {
-        // Yan çarpış → ip kopmaz; fiziksel geri sekme (ω ters × 0.6).
-        const current = s.rope;
-        if (current !== null) {
-          const bounced = { ...current, omega: -current.omega * 0.6 };
-          s.rope = bounced;
-          s.velocity = releaseVelocity(bounced);
+      if (b.falling || b.kind !== "breaker" || !overlaps(s.player, b)) continue;
+      die(s, "breaker", events);
+      return;
+    }
+  }
+
+  // 3) Brick'e gövde çarpması → sürtünmesiz sekme + konum düzeltmesi (FR-13.13).
+  //    Açı uzayında oyuncu yüzeyin dışına itilir (ip boyu sabit) — içinden geçmez.
+  //    Kısa cooldown, çoklu flip/ping-pong'u önler.
+  if (CORE.brickBounce && s.phase === "swing" && s.bounceCooldown <= 0) {
+    for (const b of s.bricks) {
+      if (b.falling || b.kind !== "stone" || !overlaps(s.player, b)) continue;
+      const cur = s.rope;
+      if (cur !== null) {
+        const prevSign = Math.sign(cur.omega) || 1;
+        const half = (BRICK_SIZE + PLAYER_SIZE) / 2;
+        let angle = cur.angle;
+        // Geri kaydırma iterasyonu: her adımda penetrasyonu kapat.
+        for (let i = 0; i < 6; i++) {
+          const p = ropePosition(anchor, { ...cur, angle });
+          const need = half - Math.hypot(p.x - b.x, p.y - b.y);
+          if (need <= 1e-4) break;
+          const delta = Math.asin(Math.min(1, need / Math.max(0.01, cur.length)));
+          angle -= prevSign * delta;
         }
+        const bounced = {
+          ...cur,
+          angle,
+          omega: -cur.omega * CORE.bounceRestitution,
+        };
+        s.rope = bounced;
+        s.player = ropePosition(anchor, bounced);
+        s.velocity = releaseVelocity(bounced);
       }
+      s.bounceCooldown = 0.15;
       break;
     }
   }
@@ -257,9 +330,12 @@ function airStep(s: GameState, h: number, events: GameEvent[]): void {
 }
 
 function collideAir(s: GameState, prev: Vec2, events: GameEvent[]): void {
+  void prev; // konum yalnız katı inişte değişir (kama/stick YOK)
   const half = (BRICK_SIZE + PLAYER_SIZE) / 2;
+  let landing: { brickId: number; x: number; y: number } | null = null;
+
   for (const b of s.bricks) {
-    if (!isSolidKind(b.kind)) continue;
+    if (!isSolidKind(b.kind) || b.falling) continue;
     const dx = s.player.x - b.x;
     const dy = s.player.y - b.y;
     if (Math.abs(dx) >= half || Math.abs(dy) >= half) continue;
@@ -269,50 +345,95 @@ function collideAir(s: GameState, prev: Vec2, events: GameEvent[]): void {
       return;
     }
 
-    // İniş (çapraz giriş dahil): düşüyor + merkez kutu merkezinin üstünde.
-    if (s.velocity.y > 0 && s.player.y <= b.y) {
+    // Katı iniş: DÜŞÜYOR + oyuncu merkezi üst yüzeyin üzerinde + kutu merkezinin
+    // üstünde. Aksi halde çarpışma yoktur (yerçekimi kazanır — FR-13.14).
+    if (
+      s.velocity.y > 0 &&
+      s.player.y <= b.y &&
+      Math.abs(dx) <= BRICK_SIZE / 2 - 0.05
+    ) {
       const snapX =
         s.params.landingMagnet > 0 && Math.abs(dx) < s.params.landingMagnet
           ? b.x
           : s.player.x;
-      s.player = { x: snapX, y: b.y - (BRICK_SIZE + PLAYER_SIZE) / 2 };
-      s.velocity = { x: 0, y: 0 };
-      s.phase = "ground";
-      s.chain = 0;
-      events.push({ type: "land", brickId: b.id });
-      return;
+      const snapY = b.y - (BRICK_SIZE + PLAYER_SIZE) / 2;
+      if (landing === null || snapY > landing.y) {
+        landing = { brickId: b.id, x: snapX, y: snapY };
+      }
     }
+  }
 
-    // Yan temas: SÜRTÜNME — dikey hız korunur, sekme yok.
-    const penX = half - Math.abs(dx);
-    const penY = half - Math.abs(dy);
-    if (penX <= penY) {
-      s.player.x = b.x + (dx >= 0 ? half : -half);
-      s.velocity.x = 0;
-    } else if (dy > 0) {
-      // Alttan gelen kafa vuruşu (zıplarken).
-      s.player.y = b.y + half;
-      s.velocity.y = 0;
-    } else {
-      s.player.y = b.y - half;
-      s.velocity.y = 0;
-    }
+  if (landing !== null) {
+    s.player = { x: landing.x, y: landing.y };
+    s.velocity = { x: 0, y: 0 };
+    s.phase = "ground";
+    s.chain = 0;
+    events.push({ type: "land", brickId: landing.brickId });
   }
 }
 
-function groundStep(s: GameState, events: GameEvent[]): void {
-  const supported = s.bricks.some(
+function groundStep(s: GameState, h: number, events: GameEvent[]): void {
+  const support = s.bricks.find(
     (b) =>
+      !b.falling &&
       (b.kind === "stone" || b.kind === "rotor-cw" || b.kind === "rotor-ccw") &&
       Math.abs(s.player.x - b.x) < (BRICK_SIZE + PLAYER_SIZE) / 2 &&
       Math.abs(s.player.y + PLAYER_SIZE / 2 + BRICK_SIZE / 2 - b.y) < 0.25,
   );
-  if (!supported) {
+  if (support === undefined) {
     s.phase = "air";
     s.velocity = { x: 0, y: 0 };
+    s.standBrickId = null;
+    s.standTime = 0;
     return;
   }
-  if (s.ropesLeft <= 0) die(s, "out-of-rope", events);
+
+  // Rotor üzerinde durma süresi → çökme (FR-13.11).
+  if (CORE.rotorCrumble && (support.kind === "rotor-cw" || support.kind === "rotor-ccw")) {
+    if (s.standBrickId === support.id) {
+      s.standTime += h;
+    } else {
+      s.standBrickId = support.id;
+      s.standTime = 0;
+    }
+    if (s.standTime >= CORE.standLimitSec) {
+      crumble(s, support, events);
+      s.phase = "air";
+      s.velocity = { x: 0, y: 0 };
+      return;
+    }
+  } else {
+    s.standBrickId = null;
+    s.standTime = 0;
+  }
+
+}
+
+/** Çöken kutu: düşer, varsa ip kopar, oyuncu havada kalır. */
+function crumble(s: GameState, brick: Brick, events: GameEvent[]): void {
+  brick.falling = true;
+  brick.vy = 0;
+  if (s.rope?.brickId === brick.id) {
+    s.rope = null;
+    s.phase = "air";
+  }
+  s.hangTime = 0;
+  s.standBrickId = null;
+  s.standTime = 0;
+  events.push({ type: "crumble", brickId: brick.id });
+}
+
+/** Çöken kutular yerçekimiyle düşer; ekran altına çıkınca silinir. */
+function updateFallingBricks(s: GameState, h: number): void {
+  let any = false;
+  for (const b of s.bricks) {
+    if (!b.falling) continue;
+    any = true;
+    b.vy = (b.vy ?? 0) + s.params.gravity * 2 * h;
+    b.y += b.vy * h;
+  }
+  if (!any) return;
+  s.bricks = s.bricks.filter((b) => !b.falling || b.y < s.worldHeight + 3);
 }
 
 /**
@@ -324,7 +445,7 @@ function collectPickups(s: GameState, events: GameEvent[]): void {
   const half = (BRICK_SIZE + PLAYER_SIZE) / 2;
   const coinHalf = half + 0.5;
   for (const b of s.bricks) {
-    if (b.used) continue;
+    if (b.used || b.falling) continue;
     if (b.kind === "coin") {
       if (Math.abs(s.player.x - b.x) < coinHalf && Math.abs(s.player.y - b.y) < coinHalf) {
         b.used = true;
@@ -335,9 +456,8 @@ function collectPickups(s: GameState, events: GameEvent[]): void {
     } else if (b.kind === "chest") {
       if (Math.abs(s.player.x - b.x) < coinHalf && Math.abs(s.player.y - b.y) < coinHalf) {
         b.used = true;
-        s.ropesLeft += 1;
-        s.coins += 1;
-        s.score += COIN_SCORE;
+        s.coins += 5; // 2026-11-29: ip kaldırıldı — sandık büyük coin ödülü
+        s.score += COIN_SCORE * 5;
         events.push({ type: "chest" });
       }
     }
@@ -353,28 +473,24 @@ function overlaps(player: Vec2, brick: { x: number; y: number }): boolean {
 
 function floorUp(s: GameState, events: GameEvent[]): void {
   const shift = s.worldHeight / 3;
+  const anchorId = s.rope?.brickId ?? null;
   s.player.y += shift;
+  // Kayan dünya: üst 2/3 korunur; oyuncunun üstü temizlenir (çapa hariç).
   s.bricks = s.bricks
     .filter((b) => b.y <= s.worldHeight * 0.67)
-    .map((b) => ({ ...b, y: b.y + shift }));
-
-  // K29: kat, kota ile çözülebilir olana kadar yeniden üretilir (≤5 deneme).
-  const plan = planFloor({
-    bricks: s.bricks,
-    player: s.player,
-    seed: s.seed,
-    floor: s.floor,
-    worldWidth: s.worldWidth,
-    worldHeight: s.worldHeight,
-    params: s.params,
-  });
-  s.bricks.push(...plan.bricks);
-  s.nextBrickId = plan.nextId;
+    .map((b) => ({ ...b, y: b.y + shift }))
+    .filter((b) => b.y >= s.player.y - 1.0 || b.id === anchorId)
+    // Eski bölümün kırıcıları geçiş salınımında ölümcül olabilir — temizle.
+    .filter((b) => b.kind !== "breaker");
 
   s.floor += 1;
   s.score += FLOOR_SCORE;
   s.params = paramsFor(s.difficulty, s.floor, s.mode);
-  s.ropesLeft = s.params.ropeQuota;
+
+  const plan = extendClimb(s, s.worldHeight / 3, s.seed + s.floor * 7919);
+  s.bricks.push(...plan.bricks);
+  s.nextBrickId = plan.nextId;
+
   events.push({ type: "floorUp", floor: s.floor });
   if (s.floor === 404 && !s.egg404) {
     s.egg404 = true;

@@ -3,18 +3,27 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Bulmacanya oyun modülleri — FAZ-1: Shapetris. Shell kontratı IGameModule (packages/shared).",
+  "description": "Bulmacanya oyun mod\u00fclleri \u2014 FAZ-1: Shapetris. Shell kontrat\u0131 IGameModule (packages/shared).",
   "exports": {
     "./shapetris": "./src/shapetris/index.ts",
     "./game7": "./src/game7/index.ts",
     "./game7/progression": "./src/game7/model/progression.ts",
     "./dusenin-dostu": "./src/dusenin-dostu/index.ts",
-    "./dusenin-dostu/campaign": "./src/dusenin-dostu/model/campaign.ts"
+    "./isinci": "./src/isinci/index.ts",
+    "./isinci/hints": "./src/isinci/model/hints.ts",
+    "./cilingir": "./src/cilingir/index.ts",
+    "./cilingir/hints": "./src/cilingir/model/hints.ts"
   },
   "scripts": {
     "test": "bun test",
     "lint": "bun run scripts/check-purity.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "e2e:dusenin": "DD_E2E=1 bun test e2e/dusenin-dostu.e2e.test.ts",
+    "e2e:shapetris": "DD_E2E=1 bun test e2e/shapetris.e2e.test.ts",
+    "e2e:game7": "DD_E2E=1 bun test e2e/game7.e2e.test.ts",
+    "e2e:isinci": "DD_E2E=1 bun test e2e/isinci.e2e.test.ts",
+    "e2e:cilingir": "DD_E2E=1 bun test e2e/cilingir.e2e.test.ts",
+    "e2e": "DD_E2E=1 bun test e2e"
   },
   "nx": {
     "targets": {
@@ -45,6 +54,7 @@
     "@bulmacanya/game-fx": "workspace:*",
     "@bulmacanya/game-fx-pixi": "workspace:*",
     "@bulmacanya/shared": "workspace:*",
+    "@bulmacanya/ui": "workspace:*",
     "@pixi/react": "^8",
     "pixi.js": "^8.22.0",
     "react": "^19",
@@ -54,6 +64,7 @@
     "@types/bun": "^1.2.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "typescript": "^5.8.0"
+    "typescript": "^5.8.0",
+    "playwright-core": "1.65.1"
   }
 }

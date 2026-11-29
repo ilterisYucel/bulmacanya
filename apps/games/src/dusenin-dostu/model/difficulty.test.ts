@@ -6,8 +6,8 @@ import { describe, expect, test } from "bun:test";
 import { DIFFICULTY_PARAMS, FLOORS_PER_TIER, paramsFor } from "./difficulty";
 
 describe("paramsFor", () => {
-  test("kampanya/zaman/günlük modlarda taban sabit", () => {
-    for (const mode of ["campaign", "time", "daily"] as const) {
+  test("zaman/günlük modlarda taban sabit", () => {
+    for (const mode of ["time", "daily"] as const) {
       const p = paramsFor("orta", 37, mode);
       expect(p).toEqual(DIFFICULTY_PARAMS.orta);
     }
@@ -25,14 +25,15 @@ describe("paramsFor", () => {
     const mid = paramsFor("kolay", FLOORS_PER_TIER / 2, "endless");
     expect(mid.gravity).toBeGreaterThan(DIFFICULTY_PARAMS.kolay.gravity);
     expect(mid.gravity).toBeLessThan(DIFFICULTY_PARAMS.orta.gravity);
-    expect(mid.rotorRatio).toBeLessThan(DIFFICULTY_PARAMS.kolay.rotorRatio);
-    expect(mid.rotorRatio).toBeGreaterThan(DIFFICULTY_PARAMS.orta.rotorRatio);
+    expect(mid.gapMin).toBeGreaterThan(DIFFICULTY_PARAMS.kolay.gapMin);
+    expect(mid.gapMin).toBeLessThan(DIFFICULTY_PARAMS.orta.gapMin);
   });
 
-  test("Rev-3: Kolay rotor yoğunluğu + ip kotası", () => {
-    expect(DIFFICULTY_PARAMS.kolay.rotorRatio).toBe(0.5);
-    expect(DIFFICULTY_PARAMS.kolay.ropeQuota).toBe(4);
-    expect(DIFFICULTY_PARAMS.kolay.gapMin).toBe(2.5);
+  test("G3: Kolay aralık + taş sıklığı", () => {
+    expect(DIFFICULTY_PARAMS.kolay.gapMin).toBe(1.5);
+    expect(DIFFICULTY_PARAMS.kolay.gapMax).toBe(2.2);
+    expect(DIFFICULTY_PARAMS.kolay.stoneEvery).toBe(3);
+    expect(DIFFICULTY_PARAMS.zor.stoneEvery).toBe(7);
     expect(DIFFICULTY_PARAMS.zor.passiveDamping).toBeLessThan(
       DIFFICULTY_PARAMS.kolay.passiveDamping,
     );
@@ -41,6 +42,5 @@ describe("paramsFor", () => {
   test("zor tavanı aşılmaz", () => {
     const p = paramsFor("zor", 500, "endless");
     expect(p.gravity).toBe(DIFFICULTY_PARAMS.zor.gravity);
-    expect(p.ropeQuota).toBe(DIFFICULTY_PARAMS.zor.ropeQuota);
   });
 });

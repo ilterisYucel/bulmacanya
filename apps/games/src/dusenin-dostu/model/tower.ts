@@ -1,273 +1,149 @@
 /**
- * tower — seed'li kule üretimi + erişilebilirlik garantisi (UC-4, K14, FR-4.1/4.5).
+ * tower — deterministik, bot-sertifikalı tırmanış zinciri (G3, FR-13.20..13.23).
  *
- * Omurga: `from` kutusundan yukarı (y azalır) her adımda dikey aralık
- * [gapMin,gapMax], yatay sapma `maxDx = √((0.85·range)² − gap²)` ile sınırlı —
- * böylece her omurga kenarı ip menzilinde kalır (BFS garantisi, SC-7).
- * Süsler (kırıcı/coin) omurgayı kapatmayacak kadar yana konur.
+ * Formül (tüm modlar × zorluklar, seed'li):
+ * - Omurga **%100 rotor**. İlk çapa oyuncudan tam `s` uzaklıkta (yukarı eğimli),
+ *   sonraki her çapa 45° zigzag: `Δx = Δy = s` (duvara çarpınca yön döner).
+ * - `s ∈ [max(1.9, gapMin), gapMax]` → ip boyu hep `s` (≤ 3), ulaşım geometrik
+ *   olarak garanti; zorluk gap büyümesi + rotor ω + kırıcı yoğunluğu ile artar.
+ * - İlk çapa yönü mevcut ip çapasının tersine seçilir (floorUp'ta çakışma yok).
+ * - Taş/kırıcı/coin/sandık koridor DIŞINDA: en yakın rotordan en az `s+1.5`
+ *   yatay uzakta yan bantta — omurga ipini kesmez, tırmanışı zorunlu kılmaz.
  *
- * Yan etkiler: YOK (rng enjekte edilir).
+ * Geçilebilirlik `game.ts#certifyClimb` (bot, gerçek `step`) ile kat başına
+ * doğrulanır; bu dosya yalnız geometriyi üretir. Yan etkiler: YOK (saf).
  */
-import type { Brick, BrickKind, PhysicsParams, Vec2 } from "./types";
-import { BRICK_SIZE, ROPE_RANGE, isSolidKind } from "./types";
+import type { Brick, PhysicsParams, Vec2 } from "./types";
+import { BRICK_SIZE } from "./types";
 import { mulberry32 } from "./physics";
 
-/** Menzil güvenlik payı — BFS eşiği ile aynı (0.9 > 0.85). */
-const RANGE_FACTOR = 0.85;
-const BFS_FACTOR = 0.9;
-
-export interface SpawnOptions {
-  rng: () => number;
-  nextId: number;
-  worldWidth: number;
-  worldHeight: number;
-  params: PhysicsParams;
-  /** En yüksek (en küçük y) omurga kutusu; null = ilk üretim. */
-  from: Brick | null;
-  count?: number;
-}
-
-export interface SpawnResult {
-  bricks: Brick[];
-  nextId: number;
-}
-
-export function spawnBricks(opts: SpawnOptions): SpawnResult {
-  const count = opts.count ?? 3;
-  const bricks: Brick[] = [];
-  let id = opts.nextId;
-  const margin = BRICK_SIZE;
-  const clampX = (x: number): number =>
-    Math.min(opts.worldWidth - margin, Math.max(margin, x));
-
-  let prev: Brick =
-    opts.from ?? {
-      id: -1,
-      kind: "stone",
-      x: opts.worldWidth / 2,
-      y: opts.worldHeight * 0.85,
-      used: false,
-    };
-
-  for (let i = 0; i < count; i++) {
-    const gap = opts.params.gapMin + opts.rng() * (opts.params.gapMax - opts.params.gapMin);
-    const maxDx = Math.sqrt(
-      Math.max(0, (ROPE_RANGE * RANGE_FACTOR) ** 2 - gap ** 2),
-    );
-    const dx = (opts.rng() * 2 - 1) * maxDx;
-    const x = clampX(prev.x + dx);
-    const y = prev.y - gap;
-
-    // Rev-3 (2026-11-10): rotor yoğunluğu zorluk parametresinden (K13).
-    let kind: BrickKind = "stone";
-    if (opts.rng() < opts.params.rotorRatio) {
-      kind = opts.rng() < 0.5 ? "rotor-cw" : "rotor-ccw";
-    } else if (opts.rng() < 0.08) {
-      kind = "chest";
-    }
-    const brick: Brick = { id: id++, kind, x, y, used: false };
-    bricks.push(brick);
-
-    // Süs: kırıcı (omurga dışına yana) — K5/K13
-    if (opts.rng() < opts.params.breakerRatio) {
-      const side = opts.rng() < 0.5 ? -1 : 1;
-      bricks.push({
-        id: id++,
-        kind: "breaker",
-        x: clampX(x + side * (BRICK_SIZE + 1.2)),
-        y: y - gap / 2,
-        used: false,
-      });
-    }
-    // Süs: coin (çarpışmasız) — UC-5
-    if (opts.rng() < 0.5) {
-      bricks.push({
-        id: id++,
-        kind: "coin",
-        x: clampX(x + (opts.rng() * 2 - 1) * 2),
-        y: y - gap / 2,
-        used: false,
-      });
-    }
-    prev = brick;
-  }
-  return { bricks, nextId: id };
-}
-
-/**
- * Erişilebilirlik BFS'i (SC-7): en alçak kutudan en yükseğe, yalnız yukarı
- * kenarlar ve `ropeRange × 0.9` mesafe ile rota var mı? Coin/kırıcı düğüm değil.
- */
-export function verifyReachable(bricks: Brick[], ropeRange: number): boolean {
-  const solid = bricks.filter((b) => b.kind !== "coin" && b.kind !== "breaker");
-  if (solid.length < 2) return true;
-  const byY = [...solid].sort((a, b) => b.y - a.y);
-  const start = byY[0]!;
-  const target = byY[byY.length - 1]!;
-  const limit = ropeRange * BFS_FACTOR;
-  const seen = new Set<number>([start.id]);
-  const queue: Brick[] = [start];
-  while (queue.length > 0) {
-    const cur = queue.shift()!;
-    if (cur.id === target.id) return true;
-    for (const b of solid) {
-      if (seen.has(b.id) || b.y >= cur.y) continue;
-      if (Math.hypot(b.x - cur.x, b.y - cur.y) <= limit) {
-        seen.add(b.id);
-        queue.push(b);
-      }
-    }
-  }
-  return seen.has(target.id);
-}
-
-/**
- * Çözülebilirlik garantisi (K29, 2026-11-10): oyuncudan tetik bölgesine
- * (`y < goalY + ropeRange`) ulaşmak için gereken EN AZ İP sayısı (BFS).
- *
- * Model bilinçli olarak HAFİF bir bütçe tahminidir: kenar A→B, B daha yukarıda
- * ve mesafe ≤ ropeRange × 1.5 (salınım + bırakma kazancı) ise 1 ip sayılır.
- * İp kopma (görüş hattı) kuralı bu tahmine DAHİL DEĞİL — oynanışta anlık
- * reddedilir; burada amaç katın kota ile "makul" çözülebilirliğini garanti etmek.
- */
-export function minRopesToGoal(
-  bricks: Brick[],
-  ropeRange: number,
-  from: Vec2,
-  goalY: number,
-): number {
-  const solid = bricks.filter((b) => isSolidKind(b.kind));
-  if (from.y < goalY) return 0;
-  if (solid.length === 0) return Number.POSITIVE_INFINITY;
-  const boosted = ropeRange * 1.5;
-
-  const dist = new Map<number, number>();
-  const queue: Array<{ brick: Brick; cost: number }> = [];
-  for (const b of solid) {
-    if (Math.hypot(b.x - from.x, b.y - from.y) > ropeRange) continue;
-    dist.set(b.id, 1);
-    queue.push({ brick: b, cost: 1 });
-  }
-  while (queue.length > 0) {
-    queue.sort((a, b) => a.cost - b.cost);
-    const { brick, cost } = queue.shift()!;
-    // Hedef: tetik bölgesine bir salınım mesafesinde ulaşan kutu (K29).
-    if (brick.y < goalY + ropeRange) return cost;
-    for (const other of solid) {
-      if (other.y >= brick.y) continue;
-      const known = dist.get(other.id);
-      if (known !== undefined && known <= cost + 1) continue;
-      if (Math.hypot(other.x - brick.x, other.y - brick.y) > boosted) continue;
-      dist.set(other.id, cost + 1);
-      queue.push({ brick: other, cost: cost + 1 });
-    }
-  }
-  return Number.POSITIVE_INFINITY;
-}
-
-/** Kat planlama: kota ile çözülebilir kat üret — en fazla 5 deneme (K29). */
-export interface FloorPlanOptions {
-  bricks: Brick[];
-  player: Vec2;
-  seed: number;
-  floor: number;
-  worldWidth: number;
-  worldHeight: number;
-  params: PhysicsParams;
-}
-
-export interface FloorPlan {
-  /** Yeni doğan kutular (mevcut `bricks`'e eklenecek). */
-  bricks: Brick[];
-  nextId: number;
-  minRopes: number;
-  attempts: number;
-  guaranteed: boolean;
-}
-
+/** Kat başına en fazla üretim denemesi (bot sertifikası ile). */
 export const PLAN_ATTEMPTS = 5;
 
+/** Zincir adımı alt sınırı: oyuncu+kutu yarıçapları (1.5) + pay. */
+const MIN_STEP = 1.9;
+/** İlk çapanın yukarı eğim aralığı (rad, yataydan). */
+const FIRST_STEEP_MIN = 1.0;
+const FIRST_STEEP_MAX = 1.35;
+
+export interface PlanClimbOptions {
+  /** Zincirin başlayacağı konum (floorUp sonrası oyuncu). */
+  player: Vec2;
+  /** Mevcut ip çapası — ilk adım ters yöne seçilir; null = serbest. */
+  anchor: Brick | null;
+  params: PhysicsParams;
+  worldWidth: number;
+  targetY: number;
+  nextId: number;
+  seed: number;
+  decorations: boolean;
+}
+
+export interface ClimbPlan {
+  bricks: Brick[];
+  nextId: number;
+  /** Zincir adımı `s` (test/teşhis). */
+  step: number;
+}
+
+function clamp(x: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, x));
+}
+
+/** 45° rotor zigzag — deterministik; aynı seed aynı zincir. */
+export function planClimb(opts: PlanClimbOptions): ClimbPlan {
+  const { params, worldWidth: W, player, targetY } = opts;
+  const rng = mulberry32(opts.seed);
+  const sMin = Math.max(MIN_STEP, params.gapMin);
+  const sMax = Math.max(sMin + 0.05, params.gapMax);
+  const s = sMin + rng() * (sMax - sMin);
+
+  // Zincir salınım daireleri duvara değmesin.
+  const minX = s + BRICK_SIZE / 2 + 0.2;
+  const maxX = W - s - BRICK_SIZE / 2 - 0.2;
+  let x = clamp(player.x, minX, maxX);
+  let y = player.y;
+  let dir: 1 | -1 =
+    opts.anchor !== null
+      ? opts.anchor.x >= player.x
+        ? -1
+        : 1
+      : rng() < 0.5
+        ? 1
+        : -1;
+  let id = opts.nextId;
+  const anchors: Brick[] = [];
+
+  // Hedefin 2 adım üstüne kadar üret (floorUp'ta çapa hep hazır).
+  const count = Math.max(2, Math.ceil((player.y - targetY) / s) + 2);
+  for (let i = 0; i < count; i++) {
+    if (i === 0) {
+      const steep = FIRST_STEEP_MIN + rng() * (FIRST_STEEP_MAX - FIRST_STEEP_MIN);
+      let nx = x + dir * Math.cos(steep) * s;
+      if (nx < minX || nx > maxX) {
+        dir = dir > 0 ? -1 : 1;
+        nx = x + dir * Math.cos(steep) * s;
+      }
+      x = clamp(nx, minX, maxX);
+      y -= Math.sin(steep) * s;
+    } else {
+      let nx = x + dir * s;
+      if (nx < minX || nx > maxX) {
+        dir = dir > 0 ? -1 : 1;
+        nx = x + dir * s;
+      }
+      x = clamp(nx, minX, maxX);
+      y -= s;
+    }
+    // Rotor yönü geliş tarafına göre: oyuncu çapanın solundan gelir → cw.
+    anchors.push({ id: id++, kind: dir > 0 ? "rotor-cw" : "rotor-ccw", x, y, used: false });
+  }
+
+  const bricks: Brick[] = [...anchors];
+  if (opts.decorations) {
+    addDecorations(bricks, anchors, s, W, params, rng, () => id++);
+  }
+  return { bricks, nextId: id, step: s };
+}
+
 /**
- * Kat başına üretilecek omurga kutusu — dünya kaydırması (H/3) kadar dikey
- * mesafeyi kapatacak sayı (K29: kule her kat tetik bölgesine ulaşmalı).
+ * Yan süsler (FR-13.23): omurga dışında tek bir bant. Bant, hiçbir rotora
+ * `s + 1.5`'ten (oyuncu yarıçapı + kutu yarıçapı) yakın olmayacak şekilde
+ * seçilir; sığmıyorsa süs üretilmez.
  */
-export function floorSpawnCount(worldHeight: number, params: PhysicsParams): number {
-  const gapAvg = (params.gapMin + params.gapMax) / 2;
-  return Math.max(3, Math.ceil(worldHeight / 3 / gapAvg) + 1);
-}
-
-/** Başlangıç kulesi: tepe noktası tetik bölgesinin hemen altına gelsin. */
-export function initialSpawnCount(worldHeight: number, params: PhysicsParams): number {
-  const gapAvg = (params.gapMin + params.gapMax) / 2;
-  const startY = worldHeight * 0.85;
-  // Tepe, tetik eşiğinin bir ip menzili ALTINDA kalsın: oyun "tetiklenmiş" başlamaz.
-  const targetTop = worldHeight / 3 + 6;
-  return Math.max(5, Math.ceil((startY - targetTop) / gapAvg) + 1);
-}
-
-export function planFloor(opts: FloorPlanOptions): FloorPlan {
-  const goalY = opts.worldHeight / 3;
-  const top =
-    opts.bricks.filter((b) => isSolidKind(b.kind)).sort((a, b) => a.y - b.y)[0] ?? null;
-  let best: FloorPlan | null = null;
-  for (let attempt = 0; attempt < PLAN_ATTEMPTS; attempt++) {
-    const spawn = spawnBricks({
-      rng: mulberry32(opts.seed + opts.floor * 7 + attempt + 1),
-      nextId: opts.bricks.reduce((max, b) => Math.max(max, b.id), 0) + 1,
-      worldWidth: opts.worldWidth,
-      worldHeight: opts.worldHeight,
-      params: opts.params,
-      from: top,
-      count: floorSpawnCount(opts.worldHeight, opts.params),
-    });
-    const combined = [...opts.bricks, ...spawn.bricks];
-    const minRopes = minRopesToGoal(
-      combined,
-      ROPE_RANGE,
-      opts.player,
-      goalY,
-    );
-    const plan: FloorPlan = {
-      bricks: spawn.bricks,
-      nextId: spawn.nextId,
-      minRopes,
-      attempts: attempt + 1,
-      guaranteed: minRopes <= opts.params.ropeQuota,
-    };
-    if (best === null || plan.minRopes < best.minRopes) best = plan;
-    if (plan.guaranteed) return plan;
-  }
-
-  // Fallback (K29): doğal kule kotaya sığmıyorsa oyuncunun üstüne GARANTİLİ
-  // "çıkış merdiveni" bırak — ilk basamak ip menzilinde, sonrakiler ≤ 1.5×menzil.
-  const ladder: Brick[] = [];
-  let id = best!.nextId;
-  let y = opts.player.y;
-  for (let k = 0; k < opts.params.ropeQuota; k++) {
-    y -= k === 0 ? ROPE_RANGE * 0.9 : ROPE_RANGE * 1.4;
-    ladder.push({
-      id: id++,
-      kind: "stone",
-      x: Math.min(
-        opts.worldWidth - BRICK_SIZE,
-        Math.max(BRICK_SIZE, opts.player.x + (k % 2 === 0 ? 0.6 : -0.6)),
-      ),
-      y,
-      used: false,
-    });
-  }
-  const bricks = [...best!.bricks, ...ladder];
-  const minRopes = minRopesToGoal(
-    [...opts.bricks, ...bricks],
-    ROPE_RANGE,
-    opts.player,
-    goalY,
-  );
-  return {
-    bricks,
-    nextId: id,
-    minRopes,
-    attempts: PLAN_ATTEMPTS,
-    guaranteed: minRopes <= opts.params.ropeQuota,
+function addDecorations(
+  bricks: Brick[],
+  anchors: Brick[],
+  s: number,
+  worldWidth: number,
+  params: PhysicsParams,
+  rng: () => number,
+  nextId: () => number,
+): void {
+  const xMin = Math.min(...anchors.map((a) => a.x));
+  const xMax = Math.max(...anchors.map((a) => a.x));
+  const center = (xMin + xMax) / 2;
+  const safe = s + BRICK_SIZE;
+  const candidates = [xMax + s + 2, xMin - s - 2]
+    .map((x) => clamp(x, BRICK_SIZE, worldWidth - BRICK_SIZE))
+    .filter((x) => anchors.every((a) => Math.abs(a.x - x) >= safe));
+  if (candidates.length === 0) return;
+  const decoX =
+    candidates.find((x) => (x > center) === (center < worldWidth / 2)) ?? candidates[0]!;
+  const placed: Brick[] = [];
+  const tryPlace = (kind: Brick["kind"], y: number): void => {
+    if (placed.some((p) => Math.abs(p.x - decoX) < 1.6 && Math.abs(p.y - y) < 1.6)) return;
+    const brick: Brick = { id: nextId(), kind, x: decoX, y, used: false };
+    placed.push(brick);
+    bricks.push(brick);
   };
+
+  const stoneEvery = params.stoneEvery;
+  for (let i = 1; i < anchors.length; i++) {
+    const a = anchors[i]!;
+    if (stoneEvery > 0 && i % stoneEvery === 0) tryPlace("stone", a.y);
+    if (rng() < params.breakerRatio) tryPlace("breaker", a.y - s / 2);
+    if (rng() < 0.5) tryPlace("coin", a.y - s / 3);
+    if (rng() < 0.08) tryPlace("chest", a.y + s / 2);
+  }
 }

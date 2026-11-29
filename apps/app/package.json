@@ -48,6 +48,7 @@
   "dependencies": {
     "@bulmacanya/games": "workspace:*",
     "@bulmacanya/shared": "workspace:*",
+    "@bulmacanya/ui": "workspace:*",
     "@ionic/pwa-elements": "^3.2.0",
     "@ionic/react": "^8.4.0",
     "react": "^19.3.1",

@@ -3,7 +3,7 @@
  *
  * - `isHintValid`: ipucunun bu mod/faz/kademede kullanılabilirliği.
  * - `hintTarget`: rota ipucusunun vurgulayacağı kutu — oyuncunun üstünde,
- *   katı ve kullanılmamış, en yakın (en büyük y) hedef.
+ *   kullanılmamış, en yakın ROTOR (G3: tırmanış çapası yalnız rotor).
  *
  * Karar COIN/reklam değildir — onay `HintHost.grant` ile shell'de (K17).
  */
@@ -28,9 +28,7 @@ export function hintTarget(state: GameState): Brick | null {
     state.bricks
       .filter(
         (b) =>
-          b.kind !== "breaker" &&
-          b.kind !== "coin" &&
-          b.kind !== "chest" &&
+          (b.kind === "rotor-cw" || b.kind === "rotor-ccw") &&
           !b.used &&
           b.y < state.player.y,
       )

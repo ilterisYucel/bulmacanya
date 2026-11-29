@@ -2,7 +2,9 @@
  * layout — responsive yerleşim hesabı (UC-2, K27). SAF.
  *
  * Sözleşme:
- * - phoneArea ≤480px, yatay ortalanmış; TEK dikey oryantasyon (shapetris S14 deseni).
+ * - Balon sahası konteyner genişliğini doldurur; slot rayı sağ kenarda
+ *   (2026-11-28 K27 revizyonu — eski phoneArea ≤480 kapağı kaldırıldı).
+ * - TEK dikey oryantasyon korunur.
  * - Slot KUTUSU sabit boyuttadır — pencere yüksekliğinden türetilen `unit` ile;
  *   kelime uzunluğundan BAĞIMSIZDIR (2026-11-07 düzeltme: harf sayısı kutuyu
  *   büyütmez/küçültmez). Ray kompakt, oyun alanında dikey ortalanmış.
@@ -16,7 +18,7 @@ export interface Viewport {
 }
 
 export interface LayoutMetrics {
-  /** oyun alanı genişliği (≤480) */
+  /** oyun alanı genişliği (= konteyner genişliği) */
   areaWidth: number;
   /** geniş ekranda yatay ortalama ofseti */
   offsetX: number;
@@ -36,12 +38,12 @@ export interface LayoutMetrics {
 }
 
 const STEP_MIN = 8;
-const HUD_RESERVE = 56; // başlangıç değeri — tune edilir
-const MAX_AREA = 480; // phoneArea (shapetris S14)
+const HUD_RESERVE = 0; // header artık canvas dışında (GameScreen FR-4.10)
 
 export function calculateLayout(viewport: Viewport, slotCount: number): LayoutMetrics {
-  const areaWidth = Math.min(viewport.width, MAX_AREA);
-  const offsetX = (viewport.width - areaWidth) / 2;
+  // 2026-11-28 (K27 revizyonu): phoneArea kapağı YOK — balon sahası tam genişlik.
+  const areaWidth = viewport.width;
+  const offsetX = 0;
   const playHeight = viewport.height - HUD_RESERVE;
 
   // Sabit kutu birimi — pencere yüksekliğine bağlı (kelime uzunluğundan bağımsız).

@@ -12,8 +12,9 @@
 import type { Brick, GameState, Vec2 } from "./types";
 import { BRICK_SIZE, FIXED_DT, PLAYER_SIZE, ROPE_RANGE, isSolidKind } from "./types";
 import { initialSwingOmega, releaseVelocity, ropePosition, segIntersectsAabb, stepSwing } from "./physics";
+import { CORE } from "./tuning";
 
-export type AttachRejection = "range" | "no-rope" | "invalid-target" | "immediate-break";
+export type AttachRejection = "range" | "invalid-target" | "immediate-break";
 
 export interface LandingPreview {
   points: Vec2[];
@@ -38,10 +39,9 @@ export function attachRejection(
   }
   const dist = Math.hypot(brick.x - state.player.x, brick.y - state.player.y);
   if (dist > ROPE_RANGE) return "range";
-  if (state.ropesLeft <= 0) return "no-rope";
 
   // K4: atış anında kopacak ip atılmaz — ilk 0.4 sn süpürme simülasyonu.
-  // İp HERHANGİ katı kutuya değince koptuğu için tüm katılar taranır.
+  // 2026-11-28 (SPEC §13): ipi YALNIZ kırıcılar koparır; katılar taranmaz.
   const angle = Math.atan2(state.player.y - brick.y, state.player.x - brick.x);
   let rope = {
     brickId,
@@ -53,7 +53,9 @@ export function attachRejection(
     rope = stepSwing(rope, brick.kind, state.params, FIXED_DT);
     const p = ropePosition(brick, rope);
     for (const b of state.bricks) {
-      if (!isSolidKind(b.kind) || b.id === brickId) continue;
+      if (b.falling) continue;
+      const cuts = b.kind === "breaker" || (CORE.brickRopeCut && b.kind === "stone");
+      if (!cuts || b.id === brickId) continue;
       // Bedenle temas eden kutu ipi koparmaz (iniş/sekme kuralı) — atla.
       const half = (BRICK_SIZE + PLAYER_SIZE) / 2;
       if (Math.abs(p.x - b.x) < half && Math.abs(p.y - b.y) < half) continue;
@@ -82,8 +84,13 @@ export function previewLanding(state: GameState): LandingPreview {
     if (pos.y > state.worldHeight + 2 || pos.x < -5 || pos.x > state.worldWidth + 5) break;
     if (vel.y <= 0) continue; // yalnız düşerken iniş aranır
     for (const b of state.bricks) {
-      if (!isLandable(b)) continue;
-      if (Math.abs(pos.x - b.x) < half && Math.abs(pos.y - b.y) < half && pos.y <= b.y) {
+      if (!isLandable(b) || b.falling) continue;
+      if (
+        Math.abs(pos.x - b.x) < half &&
+        Math.abs(pos.y - b.y) < half &&
+        pos.y <= b.y &&
+        Math.abs(pos.x - b.x) <= BRICK_SIZE / 2 - 0.05
+      ) {
         return {
           points,
           landing: { x: pos.x, y: b.y - BRICK_SIZE / 2 - PLAYER_SIZE / 2 },
@@ -107,7 +114,9 @@ export function sweepBreaks(state: GameState, horizonSec = 1): number[] {
     rope = stepSwing(rope, brick.kind, state.params, FIXED_DT);
     const p = ropePosition(brick, rope);
     for (const b of state.bricks) {
-      if (!isSolidKind(b.kind) || b.id === brick.id) continue;
+      if (b.falling) continue;
+      const cuts = b.kind === "breaker" || (CORE.brickRopeCut && b.kind === "stone");
+      if (!cuts || b.id === brick.id) continue;
       if (segIntersectsAabb(p, brick, b.x, b.y, BRICK_SIZE / 2)) hits.add(b.id);
     }
   }

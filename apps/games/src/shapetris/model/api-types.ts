@@ -26,6 +26,8 @@ export interface ShapetrisSnapshot {
   trayVersion: number;
   levelNo: number;
   mode: ShapetrisMode;
+  /** Seçilen kademe (0/1/2) — sonsuz/günlük kademe seçimi (K23/K24). */
+  difficulty: 0 | 1 | 2;
   campaignComplete: boolean;
   totalScore: number;
   hintsUsed: number;

@@ -81,3 +81,68 @@ test("tick: DRAG ve SET balonlar hareket etmez; dt ≤ 0 no-op", () => {
   f.tick(0, 100, 10);
   expect(a!.y).toBe(yAfter);
 });
+
+// --- Çakışma önleme (2026-11-29) ---
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const SPACED_BOUNDS = { width: 320, height: 520 };
+const SPACING = 48;
+
+function spacedField(seed: number): BalloonField {
+  const pool: LetterPool = { letters: ["A", "B", "C", "D", "E"], distractorCount: 0 };
+  return new BalloonField(pool, mulberry32(seed), SPACED_BOUNDS, SPACING);
+}
+
+function pairs(f: BalloonField): Array<[number, number]> {
+  const bs = f.all();
+  const out: Array<[number, number]> = [];
+  for (let i = 0; i < bs.length; i++) {
+    for (let j = i + 1; j < bs.length; j++) {
+      out.push([
+        Math.hypot(bs[i]!.x - bs[j]!.x, bs[i]!.y - bs[j]!.y),
+        SPACING,
+      ]);
+    }
+  }
+  return out;
+}
+
+test("çakışma: ilk kurulumda hiçbir ikili spacing'den yakın değil", () => {
+  for (let seed = 1; seed <= 15; seed++) {
+    for (const [dist, spacing] of pairs(spacedField(seed))) {
+      expect(dist).toBeGreaterThanOrEqual(spacing);
+    }
+  }
+});
+
+test("çakışma: kenarlarda yarım balon yok (0.7·spacing içeride)", () => {
+  const f = spacedField(3);
+  const margin = SPACING * 0.7;
+  for (const b of f.all()) {
+    expect(b.x).toBeGreaterThanOrEqual(margin);
+    expect(b.x).toBeLessThanOrEqual(SPACED_BOUNDS.width - margin);
+    expect(b.y).toBeGreaterThanOrEqual(margin);
+    expect(b.y).toBeLessThanOrEqual(SPACED_BOUNDS.height - margin);
+  }
+});
+
+test("çakışma: respawn sonrası da çakışma yok", () => {
+  const f = spacedField(11);
+  const b = f.all()[0]!;
+  b.y = 5;
+  f.tick(1000, 100, 10); // tepeyi geçir → respawn
+  expect(b.y).toBeGreaterThanOrEqual(SPACED_BOUNDS.height);
+  for (const [dist, spacing] of pairs(f)) {
+    expect(dist).toBeGreaterThanOrEqual(spacing);
+  }
+});

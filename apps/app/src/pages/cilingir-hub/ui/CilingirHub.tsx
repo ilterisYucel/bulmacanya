@@ -1,0 +1,200 @@
+/**
+ * CilingirHub — Çilingir giriş ekranı: 3 mod (Anahtar/Bilmece/Turbo) × 3 kademe,
+ * Kolay→Orta→Zor kilidi + dev bypass, checkpoint "Devam Et", coin.
+ * Mod kartı kalıbı diğer hub'larla ortak (ANA-EKRAN FR-4.7).
+ */
+import {
+  IonAlert,
+  IonButton,
+  IonCard,
+  IonCardContent,
+  IonCardTitle,
+  IonContent,
+  IonPage,
+} from "@ionic/react";
+import { useState } from "react";
+import type { CilingirMode, CilingirTier } from "@bulmacanya/games/cilingir";
+import { HINT_COSTS } from "@bulmacanya/games/cilingir/hints";
+import {
+  levelsDone,
+  readProgress,
+  resumePoint,
+  tierUnlocked,
+  writeCheckpoint,
+} from "../lib/progress";
+import { GameHero, Icon } from "../../../shared/ui";
+import { coinHintHost, devLocksBypassed } from "../../../features/game-shell";
+
+const hintHost = coinHintHost(HINT_COSTS);
+
+const MODES: Array<{ id: CilingirMode; name: string; desc: string }> = [
+  {
+    id: "anahtar",
+    name: "Anahtar",
+    desc: "Hedef kelime açık — halkaları çevirip harfleri sırayla pencereye getir.",
+  },
+  {
+    id: "bilmece",
+    name: "Bilmece",
+    desc: "Kategori + uzunluk verilir, kelime gizli — geçerli kelimeyi sen bul.",
+  },
+  {
+    id: "turbo",
+    name: "Turbo",
+    desc: "90 saniye — hızlı çevir, kilidi süre bitmeden aç.",
+  },
+];
+
+const TIERS: Array<{ id: CilingirTier; name: string }> = [
+  { id: "kolay", name: "Kolay" },
+  { id: "orta", name: "Orta" },
+  { id: "zor", name: "Zor" },
+  { id: "uzman", name: "Uzman" },
+];
+
+const TIER_NAME: Record<CilingirTier, string> = {
+  kolay: "Kolay",
+  orta: "Orta",
+  zor: "Zor",
+  uzman: "Uzman",
+};
+
+function scrollToTop(): void {
+  window.scrollTo(0, 0);
+  const content = document.querySelector("ion-content") as unknown as {
+    scrollToTop?: (duration?: number) => Promise<void>;
+  } | null;
+  content?.scrollToTop?.(0);
+}
+
+async function launch(
+  mode: CilingirMode,
+  tier: CilingirTier,
+  levelNo: number,
+): Promise<void> {
+  const { CilingirModule } = await import("@bulmacanya/games/cilingir");
+  const module = new CilingirModule({ mode, tier, levelNo, hintHost });
+  module.on("saveRequested", (payload) => writeCheckpoint(payload.payload));
+  await module.init();
+  await module.start();
+}
+
+export function CilingirHub({ onBack }: { onBack: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [warn, setWarn] = useState<{
+    mode: CilingirMode;
+    tier: CilingirTier;
+    levelNo: number;
+  } | null>(null);
+  const progress = readProgress();
+  const devOpen = devLocksBypassed();
+
+  const runNow = async (
+    mode: CilingirMode,
+    tier: CilingirTier,
+    levelNo: number,
+  ) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      scrollToTop();
+      await launch(mode, tier, levelNo);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Uzman 7-8 harf küçük ekranda zor okunur — önce onay (UX beklentisi). */
+  const run = (mode: CilingirMode, tier: CilingirTier, levelNo: number) => {
+    if (tier === "uzman") {
+      setWarn({ mode, tier, levelNo });
+      return;
+    }
+    void runNow(mode, tier, levelNo);
+  };
+
+  const locked = (mode: CilingirMode, tier: CilingirTier): boolean =>
+    !devOpen && !tierUnlocked(mode, tier, progress);
+
+  return (
+    <IonPage>
+      <IonContent className="cilingir-hub">
+        <div className="bc-container">
+          <GameHero
+            icon="lock"
+            title="Çilingir"
+            description="İç içe harf halkalarını çevir, okuma penceresinde kelimeyi kilitle."
+            onBack={onBack}
+            onHowTo={() => run("anahtar", "kolay", 0)}
+          />
+
+          <div style={{ padding: "0 16px", display: "flex", flexDirection: "column", gap: 8 }}>
+            {MODES.map((m) => {
+              const rp = resumePoint(m.id);
+              const fresh = rp.tier === "kolay" && rp.levelNo === 0;
+              return (
+                <IonCard key={m.id}>
+                  <IonCardTitle style={{ padding: "8px 12px" }}>{m.name}</IonCardTitle>
+                  <IonCardContent>
+                    <p>{m.desc}</p>
+                    <IonButton
+                      expand="block"
+                      disabled={busy}
+                      onClick={() => run(m.id, rp.tier, rp.levelNo)}
+                    >
+                      {fresh
+                        ? "Başla"
+                        : `Devam Et (${TIER_NAME[rp.tier]} ${rp.levelNo + 1})`}
+                    </IonButton>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                      {TIERS.map((t) => {
+                        const isLocked = locked(m.id, t.id);
+                        return (
+                          <IonButton
+                            key={t.id}
+                            size="small"
+                            disabled={busy || isLocked}
+                            onClick={() => run(m.id, t.id, 0)}
+                          >
+                            {t.name}
+                            {isLocked ? <Icon name="lock" size={16} /> : ""}
+                          </IonButton>
+                        );
+                      })}
+                    </div>
+                    <p style={{ fontSize: 12, color: "#999999", marginTop: 6 }}>
+                      {TIERS.filter((t) => !locked(m.id, t.id))
+                        .map((t) => `${t.name} ${levelsDone(m.id, t.id, progress)}`)
+                        .join(" · ")}
+                    </p>
+                  </IonCardContent>
+                </IonCard>
+              );
+            })}
+          </div>
+
+          <IonAlert
+            isOpen={warn !== null}
+            onDidDismiss={() => setWarn(null)}
+            header="Uzman kademe"
+            message="7-8 harfli kelimeler küçük ekranlarda zor okunabilir. Devam etmek istiyor musun?"
+            buttons={[
+              { text: "Vazgeç", role: "cancel" },
+              {
+                text: "Devam",
+                role: "confirm",
+                handler: () => {
+                  const pending = warn;
+                  setWarn(null);
+                  if (pending !== null) {
+                    void runNow(pending.mode, pending.tier, pending.levelNo);
+                  }
+                },
+              },
+            ]}
+          />
+        </div>
+      </IonContent>
+    </IonPage>
+  );
+}

@@ -25,7 +25,7 @@ Agent tab'ları (`.opencode/opencode.json` + `.opencode/agents/reviewer.md`): **
 - **Gate:** `bun run check` (contracts + lint + typecheck + test) review öncesi temiz olmalıdır.
 - **Status yaşam döngüsü:** `✏️ Specified` → `✅ Approved` → `🟡 Geliştirmede` → `🟢 Doğrulanmış` (→ `⛔ Defer`).
 
-> The ponytail plugin (`.opencode`, project-scoped) applies **on top of** this workflow: it may simplify *how* a task is implemented, but it never overrides the SPEC → JSDoc → TEST (RED) → IMPL order, the review (§A/§B) update, or the acceptance gates.
+> The ponytail plugin (`opencode.json`, project-scoped) applies **on top of** this workflow: it may simplify *how* a task is implemented, but it never overrides the SPEC → JSDoc → TEST (RED) → IMPL order, the review (§A/§B) update, or the acceptance gates.
 
 Doc naming: SPEC postfix is `-SPEC.md`.
 

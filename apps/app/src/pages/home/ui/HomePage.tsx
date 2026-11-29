@@ -1,30 +1,23 @@
-import { IonCard, IonCardContent, IonCardTitle, IonTitle } from "@ionic/react";
+import type { GameId } from "../../../entities/game";
+import { useProfile } from "../../../entities/profile";
+import { listGames } from "../../../features/game-shell";
 import { t } from "../../../shared/lib";
+import { GamesGrid } from "./GamesGrid";
+import { HomeHeader } from "./HomeHeader";
+import "./home.css";
 
-export function HomePage({
-  onPlayShapetris,
-  onPlayGame7,
-  onPlayDuseninDostu,
-}: {
-  onPlayShapetris: () => void;
-  onPlayGame7: () => void;
-  onPlayDuseninDostu: () => void;
-}) {
+/**
+ * Ana ekran (ANA-EKRAN-SPEC): header (seviye rozeti + detay butonu + coin + ayarlar),
+ * responsive oyun grid'i. Profil detayları header'daki butondan modalda açılır.
+ */
+export function HomePage({ onPlay }: { onPlay: (id: GameId) => void }) {
+  const profile = useProfile();
+
   return (
     <div className="home-page">
-      <IonTitle>{t("home.title")}</IonTitle>
-      <IonCard onClick={onPlayShapetris} style={{ cursor: "pointer" }}>
-        <IonCardTitle style={{ padding: "8px 12px" }}>🧩 TetroVizyon</IonCardTitle>
-        <IonCardContent>Şekil tamamlama · Zeka &amp; dikkat</IonCardContent>
-      </IonCard>
-      <IonCard onClick={onPlayGame7} style={{ cursor: "pointer" }}>
-        <IonCardTitle style={{ padding: "8px 12px" }}>🎈 HarfGüder</IonCardTitle>
-        <IonCardContent>Kelime balonları · Zeka &amp; hafıza</IonCardContent>
-      </IonCard>
-      <IonCard onClick={onPlayDuseninDostu} style={{ cursor: "pointer" }}>
-        <IonCardTitle style={{ padding: "8px 12px" }}>🧗 Düşenin Dostu</IonCardTitle>
-        <IonCardContent>İp at, sallan, tırman · Refleks &amp; rota bulmacası</IonCardContent>
-      </IonCard>
+      <h1 className="home-page__title">{t("home.title")}</h1>
+      <HomeHeader profile={profile} />
+      <GamesGrid registered={listGames()} onPlay={onPlay} />
     </div>
   );
 }

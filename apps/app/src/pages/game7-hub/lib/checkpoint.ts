@@ -3,6 +3,7 @@
  * Desen: shapetris-hub/lib/checkpoint. Bozuk veride varsayılan (AK-7.5 edge).
  */
 import type { CheckpointPayload, Game7Mode, Tier } from "@bulmacanya/games/game7";
+import { creditCoins } from "../../../entities/profile";
 
 const CHECKPOINT_KEY = "game7.checkpoint";
 const PROGRESS_KEY = "game7.progress";
@@ -55,6 +56,7 @@ export function writeCheckpoint(raw: unknown): void {
   ) {
     return; // geçersiz payload — sessiz (kontrat dışı güven sınırı)
   }
+  if (typeof payload.coins === "number") creditCoins(payload.coins);
   try {
     localStorage.setItem(CHECKPOINT_KEY, JSON.stringify(payload));
     const progress = readProgress();

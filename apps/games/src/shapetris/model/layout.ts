@@ -1,11 +1,14 @@
 /**
  * layout — Shapetris responsive yerleşim hesabı (UC-7, K12, S14). SAF.
  *
- * S14 (2026-11-05): Oyun her zaman "telefon alanı"nda dikey (p) yerleşimle çizilir.
- * `phoneArea` geniş ekranları en fazla 480px'lik bir kolona sıkıştırır (yatayda
- * ortalanır — UI işi); `calculateLayout` eski p matematiğini korur (B8):
- * - step = min(kısaKenar / 12, 0.85 · uzunKenar / coef); coef = oran ≤ 3/2 ? 18 : 12
- * - tahta kısa eksene ortalanır (indent); banner (tepsi bandı) üstte.
+ * 2026-11-28 (S14 revizyonu): telefon kolonu (≤480px) kaldırıldı — oyun tam
+ * canvas alanına çizilir. `calculateLayout`:
+ * - PORTRE (width < height): eski p matematiği aynen korunur (B8):
+ *   step = min(kısaKenar / 12, 0.85 · uzunKenar / coef); coef = oran ≤ 3/2 ? 18 : 12
+ * - PEYZAJ/KARE (width ≥ height): S17 — banner (reklam/başlık bandı) kalktı;
+ *   tahta ekranın tepesine sabitlenir (TOP_ANCHOR) ve dikey bütçe genişletilir:
+ *   12·step + TOP_ANCHOR + 3·step (tepsi üstü) + TRAY_GAP ≤ height
+ * - tahta yatayda ortalanır (indent).
  *
  * Edge cases:
  * - `valid = false` — sıfır/negatif boyut veya step < 8px (oynanamaz — SC-3).
@@ -18,14 +21,6 @@ import { PIECE_ORIGINS } from "./pieces";
 export interface Viewport {
   width: number;
   height: number;
-}
-
-/** Geniş ekranlarda oyun alanının azami genişliği (telefon kolonu). */
-export const PHONE_AREA_MAX_WIDTH = 480;
-
-/** Oyun alanını telefon benzeri bir kolona sıkıştırır (genişlik tavanı, tam yükseklik). */
-export function phoneArea(v: Viewport): Viewport {
-  return { width: Math.min(v.width, PHONE_AREA_MAX_WIDTH), height: v.height };
 }
 
 export interface LayoutMetrics {
@@ -46,19 +41,31 @@ export interface LayoutMetrics {
   valid: boolean;
 }
 
+/** Peyzaj/karede tahtanın üst boşluğu (px) — S17. */
+const TOP_ANCHOR = 2;
+
+/** Tahta ile alt tepsi arası minimum boşluk (px) — S17. */
+const TRAY_GAP = 12;
+
 export function calculateLayout(v: Viewport): LayoutMetrics {
   const { width, height } = v;
   const ratio = width / height;
   const coef = ratio <= 3 / 2 ? 18 : 12;
   const ref = 0.85 * height;
   const ref1 = width / 12;
-  const step = Math.min(ref1, ref / coef);
+
+  const portrait = width < height;
+  // Portre: eski formül (banner payı korunur). Peyzaj/kare: S17 dikey bütçe.
+  const portraitStep = Math.min(ref1, ref / coef);
+  const landscapeStep = Math.max(0, (height - TOP_ANCHOR - TRAY_GAP) / 15);
+  const step = portrait ? portraitStep : Math.min(ref1, landscapeStep);
+
   const indent = (width - 12 * step) / 2;
   const bannerSize = width * 0.15;
   const xStart = indent;
-  const yStart = bannerSize + 2.5 * step;
+  const yStart = portrait ? bannerSize + 2.5 * step : TOP_ANCHOR;
   const headerStartX = indent;
-  const headerStartY = bannerSize + step;
+  const headerStartY = portrait ? bannerSize + step : TOP_ANCHOR;
   return {
     step,
     indent,

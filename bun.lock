@@ -17,6 +17,7 @@
       "dependencies": {
         "@bulmacanya/games": "workspace:*",
         "@bulmacanya/shared": "workspace:*",
+        "@bulmacanya/ui": "workspace:*",
         "@ionic/pwa-elements": "^3.2.0",
         "@ionic/react": "^8.4.0",
         "react": "^19.3.1",
@@ -58,6 +59,7 @@
         "@bulmacanya/game-fx": "workspace:*",
         "@bulmacanya/game-fx-pixi": "workspace:*",
         "@bulmacanya/shared": "workspace:*",
+        "@bulmacanya/ui": "workspace:*",
         "@pixi/react": "^8",
         "pixi.js": "^8.22.0",
         "react": "^19",
@@ -67,6 +69,7 @@
         "@types/bun": "^1.2.0",
         "@types/react": "^19",
         "@types/react-dom": "^19",
+        "playwright-core": "1.65.1",
         "typescript": "^5.8.0",
       },
     },
@@ -96,6 +99,14 @@
       "name": "@bulmacanya/shared",
       "version": "0.1.0",
       "devDependencies": {
+        "typescript": "^5.8.0",
+      },
+    },
+    "packages/ui": {
+      "name": "@bulmacanya/ui",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/bun": "^1.2.0",
         "typescript": "^5.8.0",
       },
     },
@@ -300,6 +311,8 @@
     "@bulmacanya/games": ["@bulmacanya/games@workspace:apps/games"],
 
     "@bulmacanya/shared": ["@bulmacanya/shared@workspace:packages/shared"],
+
+    "@bulmacanya/ui": ["@bulmacanya/ui@workspace:packages/ui"],
 
     "@capacitor/android": ["@capacitor/android@7.6.10", "", { "peerDependencies": { "@capacitor/core": "^7.6.0" } }, "sha512-94DBImYZyDA9RnO5ks3MI/j6rRFs1uK5DR2ft/rBIsvsltDT4w1CSuM8U7vKmKEGRmAfP6vH/woJkBF69fZa4A=="],
 
@@ -1200,6 +1213,8 @@
     "pino-std-serializers": ["pino-std-serializers@7.1.0", "", {}, "sha512-BndPH67/JxGExRgiX1dX0w1FvZck5Wa4aal9198SrRhZjH3GxKQUKIBnYJTdj2HDN3UQAS06HlfcSbQj2OHmaw=="],
 
     "pixi.js": ["pixi.js@8.22.0", "", { "dependencies": { "@pixi/colord": "^2.9.6", "@types/earcut": "^3.0.0", "@webgpu/types": "^0.1.69", "@xmldom/xmldom": "^0.8.15", "earcut": "^3.0.2", "eventemitter3": "^5.0.1", "gifuct-js": "^2.1.2", "ismobilejs": "^1.1.1", "parse-svg-path": "^0.2.0", "tiny-lru": "^11.4.7" } }, "sha512-QbTANHMZ751MIjLiLSUSM8a7LNMWwMIf0KbRCqlW+SPS9hNLfSVS+cl1O2SEp9g1K/wyLzj/OJHv+1TUfiPr/w=="],
+
+    "playwright-core": ["playwright-core@1.65.1", "", { "bin": { "playwright-core": "cli.js" } }, "sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw=="],
 
     "plist": ["plist@3.1.1", "", { "dependencies": { "@xmldom/xmldom": "^0.9.10", "base64-js": "^1.5.1", "xmlbuilder": "^15.1.1" } }, "sha512-ZIfcLJC+7E7FBFnDxm9MPmt7D+DidyQ26lewieO75AdhA2ayMtsJSES0iWzqJQbcVRSrTufQoy0DR94xHue0oA=="],
 

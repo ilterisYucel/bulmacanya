@@ -20,7 +20,6 @@ export interface DuseninAtlas {
   bgCave: Texture;
   bgMid: Texture;
   bgSky: Texture;
-  hudIp: Texture;
   hudCoin: Texture;
   hudChain: Texture;
 }
@@ -39,7 +38,6 @@ const FILES: Record<keyof DuseninAtlas, string> = {
   bgCave: "bg-cave.png",
   bgMid: "bg-mid.png",
   bgSky: "bg-sky.png",
-  hudIp: "hud-ip.png",
   hudCoin: "hud-coin.png",
   hudChain: "hud-chain.png",
 };

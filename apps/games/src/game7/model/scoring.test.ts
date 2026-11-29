@@ -6,6 +6,7 @@ import {
   addScore,
   applyHintPenalty,
   completionBonus,
+  levelCoins,
   levelScore,
   wordScore,
 } from "./scoring";
@@ -34,4 +35,8 @@ test("ipucu kesintisi: alt sınır 1; kalan negatifse bonus 0", () => {
 
 test("toplam birikir (shapetris emsali)", () => {
   expect(addScore(100, 30)).toBe(130);
+});
+
+test("K37: bölüm coin ödülü +1 (tüm modlar)", () => {
+  expect(levelCoins()).toBe(1);
 });

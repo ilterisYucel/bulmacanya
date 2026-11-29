@@ -53,15 +53,6 @@ describe("attachRejection", () => {
     expect(attachRejection(s, 1)).toBe("range");
   });
 
-  test("ip yoksa → no-rope", () => {
-    const s = manual({
-      player: { x: 20, y: 20 },
-      ropesLeft: 0,
-      bricks: [{ id: 1, kind: "stone", x: 20, y: 26, used: false }],
-    });
-    expect(attachRejection(s, 1)).toBe("no-rope");
-  });
-
   test("kırıcı/coin/sandık hedef → invalid-target", () => {
     const s = manual({
       player: { x: 20, y: 20 },
@@ -76,7 +67,7 @@ describe("attachRejection", () => {
     expect(attachRejection(s, 3)).toBe("invalid-target");
   });
 
-  test("yol üzerinde taş varsa → immediate-break (ip her katıya değer)", () => {
+  test("yol üzerinde taş varsa → immediate-break (brick = ip kesici)", () => {
     const s = manual({
       player: { x: 20, y: 20 },
       bricks: [

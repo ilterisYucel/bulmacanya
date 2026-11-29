@@ -2,13 +2,13 @@
 status: active
 space: games
 tags: [oyun, kelime, game7, entegrasyon, gdd, spec]
-review_date: 2026-11-07
+review_date: 2026-11-29
 ---
 
 # FAZ-GAME7-ENTEGRASYONU — SPEC
 
 > **İş akışı aşaması:** 1/5 — SPEC (AGENTS.md "Geliştirme İş Akışı").
-> **Durum:** ✅ IMPL TAMAM — KAPANIŞ yazıldı (§A/§B, 2026-11-07). Gözle kontrol turları kullanıcıda sürüyor.
+> **Durum:** 🟡 **Koşullu doğrulama (review 2. tur, 2026-11-29)** — §13 (UC-8: coin + dev-bypass + e2e) kanıtlı: e2e 4/4, kapı 7/7, build yeşil. §A/§B bloğu bu turda eklendi (başlık 2026-11-07'de "yazıldı" diyordu ama dosyada yoktu). Açık: S2 (dedektif/sabit tam çözüm yok), S4 (quit kaydı), S6 (görev kutuları). 🟢 bu kararlar verilince.
 > **İlişkili:** [SPEC-SABLONU](docs/SPEC-SABLONU.md), [README §2/§4.3/§7.3.2](README.md), [AGENTS-GAMES](AGENTS-GAMES.md), emsal: [FAZ-SHAPETRIS-ENTEGRASYONU-SPEC](docs/FAZ-SHAPETRIS-ENTEGRASYONU-SPEC.md), tool paketi: [FAZ-GAME-FX-SPEC](docs/FAZ-GAME-FX-SPEC.md)
 > **Referans (eski oyun):** `/home/ilteris/Downloads/game7-master/` (`static/main.js`, `static/main.html`, `cordova-config/config.xml`)
 
@@ -86,7 +86,7 @@ review_date: 2026-11-07
 | K24 | Restart (D6): aynı bölüm yeni seed ile yeniden kurulur; Sabit modda desen KORUNUR (bölümün parçası), balon dağılımı yenilenir; toplam skor korunur | UC-2/UC-4 | ✅ |
 | K25 | Tek aktif sürükleme (D7): bir balon DRAG'dayken diğer balonların sürüklemesi yok sayılır (shapetris "ilk parmak kazanır" emsali) | UC-2 | ✅ |
 | K26 | Süzülme düz dikey (D8); salınım/görsel zenginlik UC-5'e ertelenir | UC-2/UC-5 | ✅ |
-| K27 | Layout (D9): `model/layout.ts#calculateLayout(viewport) → LayoutMetrics` saf fonksiyon; slot kolonu + balon alanı + HUD rezervi; phoneArea ≤480px, tek dikey oryantasyon (shapetris S14 deseni) | UC-2 | ✅ |
+| K27 | Layout (D9): `model/layout.ts#calculateLayout(viewport) → LayoutMetrics` saf fonksiyon; slot kolonu + balon alanı + HUD rezervi; **balon sahası konteyner genişliğini doldurur, slot rayı sağ kenarda** (2026-11-28 revizyonu — eski phoneArea ≤480 kapağı kaldırıldı); tek dikey oryantasyon | UC-2 | ✅ |
 | K28 | Particle yaklaşımı: game7 tool YAZMAZ — `@bulmacanya/game-fx` (zero-dep çekirdek) + `@bulmacanya/game-fx-pixi` (adapter) TÜKETİR ([FAZ-GAME-FX-SPEC](docs/FAZ-GAME-FX-SPEC.md)). Pixi v8'de dominant particle kütüphanesi YOK (araştırma 2026-11-07); tam emitter ihtiyacında pixi-v8-particles (FAZ-GAME-FX-SPEC A1) | UC-5 | ✅ |
 | K29 | Juice efekt seti v1 (E1-E7): E1 balon patlaması (kazanç), E2 yanlış geri sekme, E3 snap pufu, E4 doğru harf ışıltısı, E5 kelime zaferi burst + ekran sarsıntısı, E6 Dedektif sinyal glow, E7 hak/can kaybı kırmızı flash. E8 sürükleme izi İLERİ İŞ | UC-5 | ✅ |
 | K30 | Particle grafikleri programatik üretilir — `@bulmacanya/game-fx` FxGeometri + `game-fx-pixi` FxAtlas (TEK TextureSource); elle çizim yalnız 29 harf balonu + arka plan (A4/P-6). Sonradan elle PNG'ler aynı atlas slotlarına takılır — kod DEĞİŞMEZ (shapetris S10 emsali) | UC-5/UC-6 | ✅ |
@@ -820,4 +820,216 @@ interface Game7Options {
 | T-25 | Home kartı + i18n + App.tsx registerGame kaydı | UC-7 | ⬜ |
 | T-26 | Ders overlay + `tutorialDone` bayrağı | UC-7 | ⬜ |
 
-**review_date:** 2026-11-07
+> **Not (2026-11-29):** T-1..T-26 2026-11-07 turunda uygulandı; bu tablo tarihsel kayıt olarak tek tek işaretlenmedi. §13'ün T-27..T-30'u işaretli.
+
+**review_date:** 2026-11-29
+
+---
+
+## 13. Revizyon — Coin bonusları + e2e (2026-11-29)
+
+> Zorluk seçimi ve kilitler zaten vardır (`isTierUnlocked`, `TIER_PARAMS`); bu revizyon yalnız **coin bonusu** ve **e2e** ekler. Ortak kural ([AGENTS-GAMES](../AGENTS-GAMES.md)): save payload'ında `coins` deltası + hub'da `creditCoins`.
+> Checkpoint şeması (`CheckpointPayload`) bu revizyonla `coins` alanı kazanır; eski kayıtlar alan yoksa 0 sayılır.
+
+### 13.1 Kararlar
+
+| Kod | Karar | Sonuç |
+| :-- | :---- | :---- |
+| K37 | **Coin:** tamamlanan bölüm başına **+1** (klasik/dedektif/sabit); payload `coins` deltası; hub `creditCoins` | Düşenin coin oranı; değer başlangıç |
+| K38 | **E2E:** klasik Kolay tam bölüm (hedef kelime AÇIK — K12) → cüzdan +1; dedektif/sabit Kolay **smoke** (modül + balon hamlesi); kilit akışı (`forceLocks` ↔ dev açık) | Tam oynanış klasikte; diğer modlar UI/wiring smoke + model testleri |
+| K39 | **Dev lock bypass:** mevcut tier/Uzman kilitleri `features/game-shell#devLocksBypassed()` ile sarmalanır; dev'de açık, prod'da kural; `bc.dev.forceLocks=1` dev'de kuralı zorlar | Tek kod parçası |
+
+### 13.2 Gereksinimler (UC-8)
+
+| Kod | Gereksinim | Eşleşme |
+| :-- | :--------- | :------- |
+| FR-8.1 | Bölüm tamamlanınca save payload'ında `coins: 1` deltası | AK-8.1 |
+| FR-8.2 | Hub `saveRequested` → `creditCoins(payload.coins)`; çift sayım yok | AK-8.2 |
+| FR-8.3 | E2E: klasik Kolay bölüm tamamlanır, cüzdan +1 assert edilir | AK-8.3 |
+| FR-8.4 | E2E: dedektif/sabit Kolay smoke (balon hamlesi); kilit akışı doğrulanır | AK-8.4 |
+| FR-8.5 | Coin değeri başlangıç; play-test'te tune | AK-8.5 |
+| FR-8.6 | Dev bypass: dev'de tüm tier kilitleri açık; `bc.dev.forceLocks=1` prod kuralını zorlar | AK-8.6 |
+
+### 13.3 Kabul Senaryoları (GWT)
+
+1. **AK-8.1 — GIVEN** bölüm tamamlandı **WHEN** `completeLevel` **THEN** payload `{mode,tier,levelNo,totalScore,completed,coins:1}` (unit).
+2. **AK-8.2 — GIVEN** payload `coins:1` **WHEN** hub yazar **THEN** `bc.profile.coins` +1; checkpoint alanı korunur (unit).
+3. **AK-8.3 — GIVEN** `DD_E2E=1` klasik Kolay **WHEN** bot hedef kelimeyi girer **THEN** victory + `bc.profile.coins` ≥ 1 (e2e).
+4. **AK-8.4 — GIVEN** dedektif/sabit Kolay **WHEN** balon hamlesi yapılır **THEN** modül çalışır, hata yok; kilitli tier'lar forceLocks'ta disabled, dev'de açık (e2e).
+5. **AK-8.5 — GIVEN** coin değeri **WHEN** okunur **THEN** tek kaynak `scoring.ts#levelCoins` (unit).
+6. **AK-8.6 — GIVEN** dev mod **WHEN** hub açılır **THEN** tier kilitleri açık; `bc.dev.forceLocks=1` **THEN** kilitler uygulanır (e2e).
+
+### 13.4 T Görevleri
+
+- [x] T-27 `scoring.ts#levelCoins` + test (önce RED) — `scoring.test.ts`
+- [x] T-28 `index.ts#completeLevel` payload `coins`
+- [x] T-29 Hub `writeCheckpoint` → `creditCoins` + testler (checkpoint `coins` alanı)
+- [x] T-30 `window.__game7` DEV köprüsü + `e2e/game7.e2e.test.ts`
+
+### 13.5 Kapsam / riskler
+
+- Dedektif/Sabit'te hak sınırı (2–3) sinyal-çözücüyü takarsa e2e smoke'a düşer; geçilebilirlik model testleriyle (`patterns`, `words`, `slots`) desteklenir.
+- Coin değeri başlangıç; ipucu kesintisi skordan düşmeye devam eder (K per scoring).
+- Tier kilitleri mevcut kuralda kalır (Kolay→Orta→Zor + Uzman koşulu).
+
+### 13.6 Involved Files
+
+| Dosya | Rol / Değişiklik |
+| :---- | :-------------- |
+| `apps/games/src/game7/model/scoring.ts` | `levelCoins()` |
+| `apps/games/src/game7/index.ts` | `completeLevel` payload `coins` |
+| `apps/games/src/game7/model/progression.ts` | `CheckpointPayload.coins` |
+| `apps/app/src/pages/game7-hub/lib/checkpoint.ts` | `creditCoins` + testler |
+| `apps/games/e2e/game7.e2e.test.ts` | 3 mod × kademe + cüzdan |
+
+---
+
+## A. DOĞRULAMA (§A)
+
+> Reviewer: Qwen3.8 Flash (review tab) · 2026-11-29 · kod değişikliği YAPILMADI, yalnız rapor.
+> **Başlık düzeltmesi:** dokümanın üst bilgisi "§A/§B 2026-11-07'de yazıldı" diyordu ama dosyada §A/§B bloğu **yoktu** — bu turda eklendi. UC-1..7 satırları 2026-11-07 değerlendirmesinin tarihsel kaydıdır; bu tur yalnız §13 (UC-8) yüzeyini bağımsız doğruladı.
+> Kanıt notu: reviewer oturumunda shell izni yok; sayılar build turu + ana agent koşumu (cache'siz).
+
+### A.1 Değişiklik matrisi (2026-11-29)
+
+| # | Dosya#sembol | Değişiklik | SPEC ref |
+| :-- | :------ | :----------- | :--------- |
+| 1 | `apps/app/src/features/game-shell/model/dev-locks.ts#devLocksBypassed` | ortak dev-kilit bypass'ı (+ test) | K39 |
+| 2 | `game7/model/scoring.ts#levelCoins` | bölüm başına +1 coin (tek kaynak) | K37 |
+| 3 | `game7/index.ts#completeLevel` | save payload'ına `coins` | K37 |
+| 4 | `game7/model/progression.ts#CheckpointPayload` | `coins?: number` (eski kayıtlar 0) | K37 |
+| 5 | `game7/index.ts#init`/`#exit` | DEV-only `window.__game7` köprüsü + temizlik | K38 |
+| 6 | `game7-hub/lib/checkpoint.ts#writeCheckpoint` | `creditCoins(payload.coins)` | K37 |
+| 7 | `game7-hub/ui/Game7Hub.tsx#tierLocked` | tier/Uzman kilitleri `devLocksBypassed` ile sarmalı | K39 |
+| 8 | `apps/games/e2e/game7.e2e.test.ts` + `e2e/lib.ts` | klasik tam çözüm + dedektif/sabit smoke + kilit akışı + cüzdan assert | K38 |
+| 9 | `AGENTS-GAMES.md`, bu SPEC §13 | coin + dev-bypass + 3×3 ürün kuralları | — |
+
+### A.2 Test kanıtları
+
+| Kapsam | Komut | Sonuç |
+| :----- | :---- | :---- |
+| HarfGüder modeli | `bun test src/game7` (kapı içinde) | ✅ 0 fail (scoring +1, mevcut 10 dosya) |
+| **HarfGüder e2e** | `DD_E2E=1 bun test e2e/game7.e2e.test.ts` | ✅ **4/4**, 6.4 sn — klasik/kolay bölüm tamam + cüzdan ≥1; dedektif/sabit smoke; `forceLocks` ↔ dev kilit |
+| App | `bun test` · `steiger ./src` | ✅ 43 pass · No problems |
+| Repo kapısı | `bun run check` (0 cache) · `nx build app` | ✅ 7/7 · build yeşil |
+
+### A.3 Kabul kriteri kanıtları
+
+| AK | Özet | Kanıt | Durum |
+| :-- | :--- | :---- | :---- |
+| 8.1 | Bölüm save'inde `coins` deltası | `scoring.test.ts` (`levelCoins`) + `checkpoint.test.ts` (kredi) + e2e cüzdan | 🟢 |
+| 8.2 | Hub `creditCoins`, çift sayım yok | `checkpoint.test.ts` (iki save → 2) | 🟢 |
+| 8.3 | E2E klasik Kolay tam bölüm + cüzdan +1 | e2e `klasik/kolay` (victory, wordsDone==wordsTarget, coin ≥1, pageerror yok) | 🟢 |
+| 8.4 | Dedektif/sabit smoke + kilit akışı | e2e `dedektif/sabit` smoke + `kilit kuralı` (forceLocks → Orta/Uzman disabled; dev → açık) | 🟢 |
+| 8.5 | Coin tek kaynak | `scoring.ts#levelCoins` + birim test | 🟢 |
+| 8.6 | Dev bypass | e2e kilit testi + `dev-locks.test.ts` | 🟢 |
+| 1.1–7.x (tarihsel) | kelime üretimi/slot/skor/ipucu/entegrasyon | 2026-11-07 kaydı; bu tur yeniden koşulmadı | 🟡 |
+
+### A.4 Sapmalar
+
+| # | Sapma | Açıklama | Etki |
+| :-- | :---- | :------- | :--- |
+| S1 | **§A/§B bloğu eksikti ama başlık "yazıldı" diyordu** | 2026-11-07 kapanış kaydı dokümana işlenmemiş; bu turda §A/§B eklendi, başlık düzeltildi | Orta (doküman) — geçmiş iddia kanıtsız görünüyordu |
+| S2 | Dedektif/Sabit **tam çözüm kanıtsız** (smoke) | Balon→slot→submit mekaniği klasikte kanıtlandı; diğer iki modda bölüm tamamlama e2e'de yok (çözücü/hint maliyeti). Model testleri üretime bakıyor, "çözülebilirlik" iddiası test edilmiyor | **Orta** — UC-8'in iki modda playability boşluğu (§13.5'te öngörülmüştü) |
+| S3 | Klasik e2e hedef kelimeyi snapshot'tan okuyor | K12 gereği hedef AÇIK; bu yüzden e2e "akış + coin" kanıtıdır, "bulmaca çözme" değil | Düşük — tasarım gereği, not edildi |
+| S4 | Coin yalnız `completeLevel`'de | Süre dolunca (klasik gameover) o bölümün coin'i yok; `quit()` de kaydetmiyor (repo konvansiyonu) | Düşük — ürün kararı istenirse save-on-quit |
+| S5 | `dev-locks` force dalı bun'da zayıf test ediliyor | `import.meta.env.DEV` bun'da tanımsız → false; gerçek override davranışı browser e2e'de kanıtlı | Önemsiz |
+| S6 | §13.4 T-27..T-30 ve §12 görev kutuları `[ ]` kaldı | Uygulandı ama build listeyi işaretlemedi | Düşük — doküman hijyeni |
+
+### A.5 Gözle kontrol maddeleri
+
+- [x] Köprü DEV-gate'li ve `exit`'te siliniyor (grep)
+- [x] `creditCoins` üç hub'ın save yolunda; `bc.profile` tek kaynak entity
+- [x] Hub kilitleri tek helper'dan; `import.meta.env` hub'larda doğrudan kullanılmıyor
+- [ ] Dedektif/Sabit tam oynanışı (insan) — S2
+- [ ] Kademe sürelerinin (90/60/45 sn) hissi, Uzman tier akışı, ipucu ekonomisi entegrasyonu
+
+### A.6 Genel durum özeti
+
+§13 (UC-8) yüzeyi kanıtlı: coin deltası + cüzdan kredisi + tier dev-bypass, e2e **4/4** (klasik tam bölüm + cüzdan +1, dedektif/sabit smoke, kilit akışı), kapı 7/7 ve build yeşil. İki gerçek boşluk: **S2** (dedektif/sabit playability e2e kanıtı) ve **S4** (tur sonu dışındaki kayıtlar); ayrıca S1 nedeniyle geçmiş kapanış kaydı dokümanda eksikti, şimdi tamam. Başlık durumu **🟡 Koşullu doğrulama** — S2 kapatılır ya da kabul edilir, S4 için ürün kararı verilirse 🟢. `review_date:` **2026-11-29**.
+
+## B. TEST KAPSAMI (§B)
+
+### B.1 Kapsam matrisi (bu tur)
+
+| Durum | Koşul | Beklenen (THEN) | Test ref'i |
+| :---- | :---- | :-------------- | :--------- |
+| scoring | `levelCoins()` | 1 (tüm modlar) | `K37: bölüm coin ödülü +1 (tüm modlar)` |
+| hub save | klasik bölüm save | checkpoint + progress + coins 1 | `bölüm save'i +1 coin ve ilerleme yazar` |
+| hub save | iki save + geçersiz payload | 2 coin; NaN/eksik alan kredi yazmaz | `delta çift sayılmaz; geçersiz payload kredi yazmaz` |
+| dev-locks | dev × force | 4 kombinasyon mantığı | `dev-locks.test.ts` |
+| e2e | klasik Kolay | victory, `wordsDone==wordsTarget`, coin ≥1, hata yok | `klasik/kolay: bölüm tamamlanır + cüzdan +1` |
+| e2e | dedektif Kolay | modül + balon hamlesi, hata yok | `Dedektif/kolay: smoke…` |
+| e2e | sabit Kolay | modül + balon hamlesi, hata yok | `Sabit Harf/kolay: smoke…` |
+| e2e | `forceLocks=1` / dev | Orta+Uzman disabled / hepsi açık | `kilit kuralı: forceLocks prod kuralını uygular…` |
+| üretim (tarihsel) | words/patterns/slots/balloons/layout | 2026-11-07 kaydı | `game7/model/*.test.ts` |
+| **KAPSANMAYAN** | dedektif/sabit tam bölüm | victory + coin | ⬜ (S2) |
+| **KAPSANMAYAN** | quit/restart sonrası kayıt | — | ⬜ (S4) |
+| **KAPSANMAYAN** | ipucu onay/red + yavaş zaman runtime | — | ⬜ (eski UC-5) |
+| **KAPSANMAYAN** | CI'da e2e (env kapısı) | otomatik koşum | ⬜ |
+
+### B.2 KAPSANMAYAN boşluklar
+
+| # | Boşluk | Risk | İleri iş |
+| :-- | :----- | :--- | :------- |
+| G1 | Dedektif/Sabit tam çözüm e2e'de yok | **Orta** | Sinyal-çözücü e2e (aday havuzu + signal filtresi) veya modelde çözülebilirlik testi |
+| G2 | Coin yalnız bölüm sonunda; quit/gameover-süresi kaydı tutmuyor | Düşük | Ürün kararı: save-on-quit + günlük deneme tüketimi |
+| G3 | §12/§13 görev kutuları işaretlenmedi; §13.5 T listesi `[ ]` | Düşük | Build turunda kapatma notu |
+| G4 | e2e varsayılan kapıda koşmuyor (`DD_E2E`) | Düşük/orta | CI: dev server + `playwright install chromium` + `bun run e2e` |
+
+**review_date:** 2026-11-29
+
+---
+
+## 14. Revizyon — Balon ve arka plan görselleri (2026-11-29)
+
+> Kaynak: kullanıcı isteği — "Fal.ai ile daha güzel balonlar ve arka planlar". K33 korunur: **dosya adları sabit**, kod yolu değişmez; eski dosyalar **silinmez**, `_old` sonekiyle korunur.
+
+### 14.1 Kararlar
+
+| # | Karar | Gerekçe |
+| :-- | :---- | :------ |
+| K40 | AI yalnız **tek nötr inci-beyaz balon dokusu** üretir (`balloon.png`); 29 TR harfi + `?` `tools/compose-letter-balloons.mjs` ile programatik basılır | 29 ayrı üretimde Ç/Ğ/İ/Ö/Ş/Ü bozulur, stil tutmaz; tint (sinyal/ipucu/kilit) açık taban ister |
+| K41 | Arka planlar `bg-0/1/2.jpeg` (klasik/dedektif/sabit); eski `bg-*_old.jpeg` korunur | Mevcut uzantı korunur; JPEG payload'ı küçük tutar |
+| K42 | Eski harf PNG'leri `*_old.png` olarak korunur | Kullanıcı talebi: silme yok |
+
+### 14.2 FR / AK
+
+| FR | Kural | AK |
+| :-- | :---- | :-- |
+| FR-14.1 | `balloon.png` tek kaynak; harf PNG'leri aynı adlarla üretilir (`A.png`…`İ.png`, `question.png`) | AK-14.1 |
+| FR-14.2 | `atlas.ts` arka plan uzantısı `.jpeg` (mevcut adlar); balon/harf yükleme yolu değişmez | AK-14.2 |
+| FR-14.3 | Eski asset'ler `_old` sonekiyle korunur | AK-14.3 |
+
+1. **AK-14.1 — GIVEN** `balloon.png` **WHEN** compose aracı koşar **THEN** 29 harf + `question.png` aynı canvas'ta, harfler ortada ve okunur.
+2. **AK-14.2 — GIVEN** hub → klasik **WHEN** oyun açılır **THEN** yeni balonlar ve `bg-0.jpeg` yüklenir; pageerror yok (e2e).
+3. **AK-14.3 — GIVEN** yeniden üretim **WHEN** biter **THEN** eski dosyalar `*_old.*` olarak durur (ls/grep).
+
+### 14.3 T Görevleri
+
+- [x] T-31 `tools/sprites-prompts/game7.mjs` + `sprites-spec.mjs` girdileri
+- [x] T-32 `tools/compose-letter-balloons.mjs` (DejaVu Sans Bold, TR alfabesi) — 30 dosya (`A`…`İ` + `question`)
+- [x] T-33 `atlas.ts` mevcut `.jpeg` adları korundu; balon/harf yolu değişmedi — e2e **4/4**
+- [x] T-34 **33 eski dosya `_old` sonekiyle korundu**; kapı `check` 7/7, app 43, build yeşil — görsel onay developer'da
+
+---
+
+## 15. Revizyon — Balon çakışma önleme (2026-11-29)
+
+> Kaynak: kullanıcı geri bildirimi — "bazı balonlar üretilirken birbirinin üzerine denk geliyor".
+
+| # | Karar | Gerekçe |
+| :-- | :---- | :------ |
+| K48 | `spawn`/`respawn` **red-detme**: ≤12 rastgele aday, ilk `uzaklık ≥ spacing` kabul; yoksa en az çakışan aday | Ucuz (≤12×14 mesafe), takılmaz; mevcut durumdan hep iyileşir |
+| K49 | `spacing = balon yüksekliği × 0.9` (modül `balloonSize`'dan geçer); kenar marjı `0.7·spacing` | Balonlar görsel olarak üst üste binmez, kenarda yarım kesilmez |
+| K50 | DRAG balonu kontrol dışı; `spacing=0` eski davranış (testler) | Sürüklenen balon geçici, arkasına doğan engellenmez |
+
+| FR | Kural | AK |
+| :-- | :---- | :-- |
+| FR-15.1 | İlk kurulumda hiçbir balon çifti `spacing`'den yakın değil | AK-15 |
+| FR-15.2 | Respawn konumu da çakışmasız; alt banttan yükselir | AK-15 |
+| FR-15.3 | `x/y ∈ [0.7·spacing, sınır − 0.7·spacing]` (spawn) | AK-15 |
+
+1. **AK-15 — GIVEN** 320×520 saha, 14 balon, `spacing=48`, 15 seed **WHEN** üretilir/respawn **THEN** tüm ikili mesafeler ≥ 48, kenar marjı korunur (`balloons.test.ts`).
+
+- [x] T-35 `BalloonField#place` + modül `spacing` bağlantısı + 3 test (toplam 8)

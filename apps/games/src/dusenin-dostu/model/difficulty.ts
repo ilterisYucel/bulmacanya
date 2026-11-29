@@ -14,36 +14,33 @@ export const DIFFICULTY_PARAMS: Record<Difficulty, PhysicsParams> = {
     rotorMaxOmega: 2.2,
     rotorTorque: 10,
     breakerRatio: 0,
-    rotorRatio: 0.5,
-    ropeQuota: 4,
-    gapMin: 2.5,
-    gapMax: 3.5,
+    gapMin: 1.5,
+    gapMax: 2.2,
     landingMagnet: 1.2,
     passiveDamping: 0.15,
+    stoneEvery: 3,
   },
   orta: {
     gravity: 8,
     rotorMaxOmega: 3,
     rotorTorque: 14,
     breakerRatio: 0.12,
-    rotorRatio: 0.33,
-    ropeQuota: 2,
-    gapMin: 4,
-    gapMax: 5,
+    gapMin: 1.8,
+    gapMax: 2.6,
     landingMagnet: 0.4,
     passiveDamping: 0.12,
+    stoneEvery: 5,
   },
   zor: {
     gravity: 10,
     rotorMaxOmega: 4,
     rotorTorque: 20,
     breakerRatio: 0.22,
-    rotorRatio: 0.33,
-    ropeQuota: 1,
-    gapMin: 5,
-    gapMax: 6,
+    gapMin: 2.2,
+    gapMax: 3.0,
     landingMagnet: 0,
     passiveDamping: 0.1,
+    stoneEvery: 7,
   },
 };
 
@@ -57,12 +54,11 @@ const NUMERIC_KEYS: Array<keyof PhysicsParams> = [
   "rotorMaxOmega",
   "rotorTorque",
   "breakerRatio",
-  "rotorRatio",
-  "ropeQuota",
   "gapMin",
   "gapMax",
   "landingMagnet",
   "passiveDamping",
+  "stoneEvery",
 ];
 
 function lerp(a: number, b: number, t: number): number {
@@ -90,7 +86,6 @@ export function paramsFor(
   for (const key of NUMERIC_KEYS) {
     out[key] = lerp(current[key], next[key], t);
   }
-  // Ayrık parametre tam sayı kalmalı (ip kotası yarım olmaz — K6).
-  out.ropeQuota = Math.round(out.ropeQuota);
+  out.stoneEvery = Math.max(0, Math.round(out.stoneEvery));
   return out as unknown as PhysicsParams;
 }

@@ -1,24 +1,10 @@
 /**
- * campaign — mod sabitleri + seed türetimi (UC-6, K14/K20). SAF; DOM/Pixi YOK.
+ * modes — mod sabitleri + seed türetimi. SAF; DOM/Pixi YOK.
  *
- * - Kampanya: rol seed = `campaignSeed(difficulty, levelNo)` — deterministik,
- *   paylaşılabilir (FR-6.3).
  * - Günlük: yerel gün anahtarı `dateKey` → `dailySeed` (FR-6.5).
- * Bu modül index.ts tarafından re-export edilir; hub da buradan okur (subpath).
+ * (2026-11-29: kampanya modu kaldırıldı — ip kotası iptal edildi.)
  */
-import type { Difficulty } from "./types";
-
-export const CAMPAIGN_LEVELS = 30;
-export const CAMPAIGN_FLOORS = 6;
-export const CAMPAIGN_PAR = 10;
 export const TIME_MODE_SECONDS = 60;
-
-const TIER_INDEX: Record<Difficulty, number> = { kolay: 0, orta: 1, zor: 2 };
-
-/** Kampanya rolünün deterministik seed'i. */
-export function campaignSeed(difficulty: Difficulty, levelNo: number): number {
-  return 1000 + TIER_INDEX[difficulty] * 1000 + levelNo;
-}
 
 /** Yerel gün anahtarı: YYYY-MM-DD. */
 export function dateKey(date: Date): string {
