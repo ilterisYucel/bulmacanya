@@ -21,8 +21,12 @@ import {
 } from "../lib/progress";
 import { GameHero, Icon } from "../../../shared/ui";
 import { t, type TrKey } from "../../../shared/lib";
-import { devLocksBypassed } from "../../../features/game-shell";
+import { coinHintHost, devLocksBypassed } from "../../../features/game-shell";
+import { HINT_COSTS } from "@bulmacanya/games/ezberci/hints";
 import { loadSettings } from "../../../features/settings";
+
+/** İpuçları coin ile (Hafıza sınıfı: gözetle 1 / sis 2 / süre 2 — §5.4). */
+const hintHost = coinHintHost(HINT_COSTS);
 
 const MODES: Array<{ id: EzberMode; name: string; desc: string }> = [
   {
@@ -73,6 +77,7 @@ async function launch(
     tier,
     levelNo,
     language: loadSettings().lang,
+    hintHost,
   });
   module.on("saveRequested", (payload) => writeCheckpoint(payload.payload));
   await module.init();

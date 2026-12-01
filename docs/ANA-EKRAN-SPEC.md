@@ -141,6 +141,7 @@ Grid breakpoint'leri: `<768px` 1 sütun, `768–1199px` 2, `≥1200px` 3. Tokenl
 - **FR-4.11** TetroVizyon hub'ında Geri butonunun altında **2 küçük ikon butonlu** tema seçici (Casual=`fish`, Neon=`bolt`); seçili olan tam opak/primary, diğeri %40 opak. Seçim `shapetris.theme`'e yazılır ve **bir sonraki oyun başlatmada** uygulanır (atlas `assets/tiles/<tema>/`).
 - **FR-4.10** Oyun ekranı kabuğu (`apps/games/src/shared/GameScreen`): yalnız oyun **canvas'ı koyu** (`--gs-bg`); **header, çerçeve dışı alan ve raylar app temasını izler** (light/dark bg, text, card, border token'ları). Header'da oyun ikonu + başlık + stat chip'leri + ikonlu eylem butonları; Eylem butonları **<1400px'te her zaman ikon-only** (yazılı halleri sığmıyor); ≥1400px'te sol istatistik rayı + sağ dikey eylem rayı açılır, header sadeleşir; **1400–1499px dar ray bandında** ray stat'larında yalnız etiket metni gizlenir — **ikon solda, değer sağda** (hizalama değişmez), ray eylemleri etiketli kalır; **≥1500px** tam etiketli; <768px header sarar — yatay taşma YOK.
 - **FR-4.9** Oyun oynanırken üç oyun da ortak `GameScreen` kabuğunu kullanır: çerçeve `--bc-layout-max` genişlikte ve ortalanmış; header üstte, oyun canvas'ı `[data-canvas-area]` içinde ve **header ile kesişmez**. Oyunlar canvas alanını ölçer (`ResizeObserver`) ve layout'u buna göre yeniler.
+- **FR-4.12** Bölüm sonu modalları TÜM oyunlarda ortak `apps/games/src/shared/LevelEndModal` bileşenini kullanır: **başarı** = altın çerçeve + zümrüt/amber üst şerit + yıldız rozet; **başarısızlık** = kırmızı çerçeve + close rozet; kart `#0f172a`, giriş 260ms `scale .92→1`, `prefers-reduced-motion`'da animasyonsuz. Modal **faz değişiminden 700 ms sonra** iner (`useEndDelay`) — sonuç önce sahnede görünür. Butonlar/içerik oyuna özgüdür (children).
 
 **Kabul Senaryoları (GWT):**
 
@@ -155,6 +156,7 @@ Grid breakpoint'leri: `<768px` 1 sütun, `768–1199px` 2, `≥1200px` 3. Tokenl
 9. **AK-4.9 — GIVEN** bir oyun başlatılır **WHEN** sahne açılır **THEN** çerçeve ≤ `--bc-layout-max` genişlikte ve ortalanmış, canvas alanı header'ın altından başlar (kesişme yok) — üç oyun için de (DOM).
 10. **AK-4.10 — GIVEN** oyun ekranı **WHEN** 800 / 1300 / 1450 / 1600px genişlikte açılır **THEN** <1400'de eylemler ikon-only ve header tek satır kalır; 1450'de ray stat'larında ikon solda + değer sağda (etiket gizli), ray eylemleri etiketli ve kesilme yok; 1600'de tam etiketli raylar görünür (DOM). **GIVEN** tema light/dark **WHEN** oyun açılır **THEN** header, ray zeminleri/metinleri temaya uyar, yalnız oyun canvas'ı koyu kalır (DOM).
 11. **AK-4.11 — GIVEN** TetroVizyon hub'ı **WHEN** tema ikonlarından Casual seçilir **THEN** `shapetris.theme=casual` yazılır, seçili ikon tam opak olur ve sonraki başlatmada `tiles/casual/` atlası yüklenir (DOM/network).
+12. **AK-4.12 — GIVEN** bölüm başarı/başarısızlıkla biter **WHEN** 700 ms geçer **THEN** sonuç modalı (başarı altın / başarısızlık kırmızı) görünür ve butonlar çalışır (DOM/gözle).
 
 **T Görev Listesi:**
 
@@ -168,7 +170,7 @@ Grid breakpoint'leri: `<768px` 1 sütun, `768–1199px` 2, `≥1200px` 3. Tokenl
 
 **Edge Cases:** Boş kayıt (hiç oyun yok) → "oyun yok" durumu; katalogda olup registry'de olmayan oyun → kart yok.
 
-**Involved Files:** `apps/app/src/pages/home/ui/HomePage.tsx`, `HomeHeader.tsx`, `ProfileModal.tsx`, `GamesGrid.tsx`, `home.css`, `shared/ui/GameHero.tsx`, `shared/ui/GameHero.css`, `pages/home/model/profile.ts`, `entities/game/**`, `features/settings/**`, `pages/*-hub/ui/*.tsx`, `apps/games/src/shared/GameScreen.tsx`, `game-screen.css`, `apps/games/src/*/ui/*Stage.tsx`, `apps/games/src/*/index.ts`
+**Involved Files:** `apps/app/src/pages/home/ui/HomePage.tsx`, `HomeHeader.tsx`, `ProfileModal.tsx`, `GamesGrid.tsx`, `home.css`, `shared/ui/GameHero.tsx`, `shared/ui/GameHero.css`, `pages/home/model/profile.ts`, `entities/game/**`, `features/settings/**`, `pages/*-hub/ui/*.tsx`, `apps/games/src/shared/GameScreen.tsx`, `game-screen.css`, `apps/games/src/shared/LevelEndModal.tsx`, `level-end.css`, `apps/games/src/*/ui/*Stage.tsx`, `apps/games/src/*/index.ts`
 
 ### 5.5 UC-5 — i18n anahtarları
 

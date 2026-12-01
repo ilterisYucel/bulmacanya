@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Application, extend } from "@pixi/react";
 import { Container, Graphics } from "pixi.js";
 import { GameScreen } from "../../shared/GameScreen";
+import { LevelEndModal, useEndDelay } from "../../shared/LevelEndModal";
 import {
   axisIPos,
   axisJPos,
@@ -222,6 +223,7 @@ export function IsinciStage({ api }: StageProps) {
   const holderRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [snapshot, setSnapshot] = useState<IsinciSnapshot>(() => api.getSnapshot());
+  const showEnd = useEndDelay(snapshot.phase);
   const [hintOpen, setHintOpen] = useState(false);
   const [hintMsg, setHintMsg] = useState<string | null>(null);
 
@@ -470,65 +472,43 @@ export function IsinciStage({ api }: StageProps) {
             </div>
           )}
 
-          {snapshot.phase === "victory" && (
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                display: "grid",
-                placeItems: "center",
-                background: "rgba(0,0,0,0.55)",
-              }}
+          {showEnd && snapshot.phase === "victory" && (
+            <LevelEndModal
+              kind="success"
+              title="Hedefe ulaştın!"
+              lines={[`Hamle: ${snapshot.moves} · Kazanç: +${snapshot.lastGain}`]}
             >
-              <div
+              <button
+                type="button"
                 style={{
-                  background: "#111827",
-                  border: "2px solid #38bdf8",
-                  borderRadius: 12,
-                  padding: 24,
-                  color: "#eeeeec",
-                  textAlign: "center",
-                  fontFamily: "system-ui, sans-serif",
+                  background: "#4f46e5",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: 8,
+                  padding: "8px 12px",
+                  fontWeight: 700,
+                  cursor: "pointer",
                 }}
+                onClick={() => api.nextLevel()}
               >
-                <h2>Hedefe ulaştın!</h2>
-                <p>
-                  Hamle: {snapshot.moves} · Kazanç: +{snapshot.lastGain}
-                </p>
-                <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                  <button
-                    type="button"
-                    style={{
-                      background: "#4f46e5",
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: 8,
-                      padding: "8px 12px",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                    onClick={() => api.nextLevel()}
-                  >
-                    Sonraki
-                  </button>
-                  <button
-                    type="button"
-                    style={{
-                      background: "transparent",
-                      color: "#eeeeec",
-                      border: "1px solid #eeeeec",
-                      borderRadius: 8,
-                      padding: "8px 12px",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                    onClick={() => api.exit()}
-                  >
-                    Çıkış
-                  </button>
-                </div>
-              </div>
-            </div>
+                Sonraki
+              </button>
+              <button
+                type="button"
+                style={{
+                  background: "transparent",
+                  color: "#eeeeec",
+                  border: "1px solid #eeeeec",
+                  borderRadius: 8,
+                  padding: "8px 12px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+                onClick={() => api.exit()}
+              >
+                Çıkış
+              </button>
+            </LevelEndModal>
           )}
         </div>
       </GameScreen>

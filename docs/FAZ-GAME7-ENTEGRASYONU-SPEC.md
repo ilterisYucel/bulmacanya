@@ -1033,3 +1033,40 @@ interface Game7Options {
 1. **AK-15 — GIVEN** 320×520 saha, 14 balon, `spacing=48`, 15 seed **WHEN** üretilir/respawn **THEN** tüm ikili mesafeler ≥ 48, kenar marjı korunur (`balloons.test.ts`).
 
 - [x] T-35 `BalloonField#place` + modül `spacing` bağlantısı + 3 test (toplam 8)
+
+---
+
+## 16. Revizyon — Balon parçacık efektleri (2026-12-01)
+
+> Kaynak: kullanıcı isteği — "eski grafiklere uygun yeşil renkte ve genelde içinden çıktığı balonu ortalamayan sönük efektler". Kapsam yalnız game7; `packages/game-fx` DEĞİŞMEZ (`BurstSpec`'e alpha/offset alanı eklenmez).
+> **Revizyon (2026-12-01, aynı gün):** kullanıcı yeşili reddetti → K51 balon dokusunun tonuna çevrildi; kullanıcının bildirdiği "efekt önceki balonda çıkıyor" bug'ı → K54 (gerçek slot konumu).
+
+### 16.1 Kararlar
+
+| # | Karar | Gerekçe |
+| :-- | :---- | :------ |
+| K51 | Balon kaynaklı efektler (E1 pop, E3 snap pufu, E4 ışıltı) `#E7E2D8` — `balloon.png` baskın gövde rengi (`FX_BALLOON`, piksel ölçümü); E2 hata tozu kırmızı, E5 konfeti beyaz KALIR | 2026-12-01 geri bildirimi: yeşil uyumsuz; efekt balon dokusunun kendi tonunda olmalı |
+| K52 | Pop ve ışıltı `popOrigin(x, y, slotIndex, size)` ile balon merkezinden kaydırılır: yukarı `0.35h`, slot indeksine göre sağa/sola `0.30w` (deterministik) | Balon efekt sırasında görünür kalır; parçacık "balondan taşar" hissi |
+| K53 | Sönüklük spec tuning: pop'tan opak `shard` dokusu çıkar (`dot`+`sparkle`), count/scale/ömür düşürülür | `BurstSpec`'te alpha alanı yok (FAZ-GAME-FX-SPEC) — paket değiştirmeden en yakın sönük etki |
+| K54 | E3/E4 konumu drop'un GERÇEK slotu (`dropIntoSlot` çağrısındaki `slotIndex` → `outcomeFx(outcome, slot)`); snapshot'tan "son dolu slot" tahmini (`nearestFilledSlot`) YOK | Snapshot drop anında bayat → ışıltı önceki balonda çıkıyordu (2026-12-01 bug) |
+
+### 16.2 FR / AK
+
+| FR | Kural | AK |
+| :-- | :---- | :-- |
+| FR-16.1 | E1/E3/E4 renk kaynağı `FX_BALLOON` (#E7E2D8) | AK-16 |
+| FR-16.2 | Pop/ışıltı başlangıcı balon merkezinden ≥ balon yarıçapının %25'i uzakta, deterministik | AK-16 |
+| FR-16.3 | Pop dokusunda opak `shard` YOK; sönük spec parametreleri (count/scale/ömür) | AK-16 |
+| FR-16.4 | E3/E4 yeni yerleşen balonun GERÇEK slotunda; `nearestFilledSlot` yok | AK-16 |
+
+1. **AK-16 — GIVEN** kelime kazanılır (pop) / doğru harf oturur (ışıltı) **WHEN** efekt ateşlenir **THEN** renk `#E7E2D8`, başlangıç tam yerleşen balonun slotunda ve balon merkezinden kaydırılmış (unit: `popOrigin` + `FX_BALLOON`; gözle: efekt önceki balonda DEĞİL); gözle: balon efekt sırasında görünür, efekt sönük.
+
+### 16.3 T Görevleri
+
+- [x] T-36 `fx.ts` — `popOrigin`, POP/SPARKLE/PUFF tuning, `pop(x, y)` imzası (renk parametresi düşer)
+- [x] T-37 `Game7Stage.tsx` — pop + ışıltı çağrıları `popOrigin` ile; `#f59e0b` parametresi kalkar
+- [x] T-38 `fx.test.ts` — renk sabiti + popOrigin testleri (RED → GREEN)
+- [ ] T-39 `bun run check` temiz (7/7) + gözle kontrol (16:9 + telefon) — **gözle kontrol developer'da**
+- [x] T-40 renk revizyonu: `FX_GREEN` → `FX_BALLOON` (#E7E2D8); pop/puff/sparkle
+- [x] T-41 konum düzeltmesi: `outcomeFx(outcome, slot)`; `nearestFilledSlot` silinir; E3/E4 gerçek slotta
+- [x] T-42 `fx.test.ts` renk testi güncellenir (RED → GREEN) — 3 pass + `bun run check` 7/7

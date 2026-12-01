@@ -15,7 +15,8 @@
     "./cilingir/hints": "./src/cilingir/model/hints.ts",
     "./desen-carki": "./src/desen-carki/index.ts",
     "./desen-carki/hints": "./src/desen-carki/model/hints.ts",
-    "./ezberci": "./src/ezberci/index.ts"
+    "./ezberci": "./src/ezberci/index.ts",
+    "./ezberci/hints": "./src/ezberci/model/hints.ts"
   },
   "scripts": {
     "test": "bun test",

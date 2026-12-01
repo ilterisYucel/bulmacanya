@@ -11,6 +11,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { Application, extend } from "@pixi/react";
 import { Graphics } from "pixi.js";
 import { GameScreen } from "../../shared/GameScreen";
+import { LevelEndModal, useEndDelay } from "../../shared/LevelEndModal";
 import {
   angleAt,
   calculateLayout,
@@ -370,6 +371,7 @@ export function DesenCarkiStage({ api }: StageProps) {
 
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [snapshot, setSnapshot] = useState<DesenSnapshot>(() => api.getSnapshot());
+  const showEnd = useEndDelay(snapshot.phase);
   const [selected, setSelected] = useState(0);
   const [dragging, setDragging] = useState<number | null>(null);
   const [hintOpen, setHintOpen] = useState(false);
@@ -722,28 +724,26 @@ export function DesenCarkiStage({ api }: StageProps) {
             </div>
           )}
 
-          {snapshot.phase === "victory" && (
-            <Modal>
-              <h2>Desen tamam!</h2>
-              <p>
-                {snapshot.moves} hamle · Kazanç +{snapshot.lastGain}
-              </p>
-              <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                <ActionButton label="Sonraki" onClick={() => api.nextLevel()} />
-                <ActionButton label="Çıkış" variant="ghost" onClick={() => api.exit()} />
-              </div>
-            </Modal>
+          {showEnd && snapshot.phase === "victory" && (
+            <LevelEndModal
+              kind="success"
+              title="Desen tamam!"
+              lines={[`${snapshot.moves} hamle · Kazanç +${snapshot.lastGain}`]}
+            >
+              <ActionButton label="Sonraki" onClick={() => api.nextLevel()} />
+              <ActionButton label="Çıkış" variant="ghost" onClick={() => api.exit()} />
+            </LevelEndModal>
           )}
 
-          {snapshot.phase === "gameover" && (
-            <Modal>
-              <h2>Süre doldu</h2>
-              <p>{snapshot.moves} hamle · Desen tamamlanamadı</p>
-              <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                <ActionButton label="Yeniden" onClick={() => api.restart()} />
-                <ActionButton label="Çıkış" variant="ghost" onClick={() => api.exit()} />
-              </div>
-            </Modal>
+          {showEnd && snapshot.phase === "gameover" && (
+            <LevelEndModal
+              kind="failure"
+              title="Süre doldu"
+              lines={[`${snapshot.moves} hamle · Desen tamamlanamadı`]}
+            >
+              <ActionButton label="Yeniden" onClick={() => api.restart()} />
+              <ActionButton label="Çıkış" variant="ghost" onClick={() => api.exit()} />
+            </LevelEndModal>
           )}
 
           {!layout.valid && show && (
@@ -858,31 +858,4 @@ function ActionButton({
   );
 }
 
-function Modal({ children }: { children: React.ReactNode }) {
-  return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        display: "grid",
-        placeItems: "center",
-        background: "rgba(0,0,0,0.55)",
-        zIndex: 10,
-      }}
-    >
-      <div
-        style={{
-          background: "#111827",
-          border: "2px solid #f59e0b",
-          borderRadius: 12,
-          padding: 24,
-          color: "#eeeeec",
-          textAlign: "center",
-          fontFamily: "system-ui, sans-serif",
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
+

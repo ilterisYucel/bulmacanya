@@ -9,6 +9,7 @@ review_date: 2026-12-01
 
 > **İş akışı aşaması:** 2/5 — sözleşme + test (SPEC onaylı 2026-12-01: isim **Ezberci**, 3 mod × 3 kademe, sis motoru `m` penceresi).
 > **Durum:** 🟡 Geliştirmede — build tamam (2026-12-01); reviewer turu bekliyor. Kapı: `bun run check` temiz; Ezberci e2e **14/14** (3 mod × 3 kademe + yanlış kilit + sürükleme + Fırtına + 360×640).
+> **Ek (2026-12-01):** §5.4 UC-4 ipucu ekonomisi eklendi (A2 kapandı) — Gözetle 1 · Sis Kalktı 2 · Süre Ekle 2 coin. Build tamam: `hints.test.ts` 3/3, e2e **18/18** (3 yeni ipucu testi), kapı 7/7; gözle kontrol developer'da.
 > **İlişkili:** [FAZ-CILINGIR-ENTEGRASYONU-SPEC.md](FAZ-CILINGIR-ENTEGRASYONU-SPEC.md) (kelime verisi/deseni), [README.md](../README.md) §7
 
 ## 1. Amaç ve Bağlam
@@ -159,6 +160,60 @@ review_date: 2026-12-01
 | AK-3.2 | Yanlış kilit +2, sürükleme | e2e | ⬜ |
 | AK-3.3 | Fırtına süre + otomatik pencere | e2e | ⬜ |
 
+### 5.4 UC-4 — İpucu Ekonomisi (2026-12-01)
+
+**Status:** ✅ Onaylı (2026-12-01)
+
+**Kapsam:** dahil: 3 ipucu (harf-goster, sis-kaldir, sure-ekle) + coin host bağlantısı + UI popover + i18n; hariç: reklam/günlük kota (FAZ-1 shell'i).
+
+**Kararlar:**
+
+| Kod | Karar | Sonuç |
+| :-- | :---- | :---- |
+| K51 | 3 ipucu: `harf-goster` **1** · `sis-kaldir` **2** (kelime başına 1 kez) · `sure-ekle` **2** (yalnız Fırtına); fiyatlar tek kaynak `HINT_COSTS` | `model/hints.ts` |
+| K52 | İpuçları **açma sayılmaz**: `opens`/totalOpens ve sis penceresi değişmez → skor cezası yok; bedel yalnız coin (game7/isinci tutarlılığı) | `requestHint` |
+| K53 | `harf-goster` iki aşamalı: satın al → kapalı yuvaya dokun → harf **3 sn** (süre UI'da, `clearPeek`) | game7 glow emsali |
+| K54 | `sis-kaldir`: tüm harfler **2 sn** aynı anda (pencere askıda); aynı kelimede ikinci alım reddedilir; yeni kelimede sıfırlanır | `sisUsedThisWord` |
+| K55 | `sure-ekle`: `timeLeft += 15` (tavan yok), yalnız `playing` + Fırtına | `requestHint` |
+| K56 | Shell öder: `EzberciHintHost { grant(type) }` + `coinHintHost(EZBER_HINT_COSTS)`; modül maliyet bilmez | isinci emsali |
+
+**Gereksinimler (FR-1.x uzantısı FR-4.x):**
+
+| Kod | Gereksinim | Eşleşme |
+|:----|:-----------|:--------|
+| FR-4.1 | `requestHint` coin onayı sonrası uygular; onay yoksa yan etki YOK | AK-4.1 |
+| FR-4.2 | İpuçları `opens`/pencere/skoru DEĞİŞTİRMEZ | AK-4.2 |
+| FR-4.3 | Kullanılabilirlik: gözetle (kapalı yuva var), sis (kelimede kullanılmadı + kapalı yuva var), süre (Fırtına + playing) | AK-4.3 |
+| FR-4.4 | Yeni kelime/bölümde peek/flash/sis-bayrağı sıfırlanır | AK-4.3 |
+
+**Kabul Senaryoları (GWT):**
+
+1. **AK-4.1 — GIVEN** coin yeterli **WHEN** `harf-goster` alınıp kapalı yuvaya dokunulur **THEN** harf görünür (`peekIndex`), `opens` aynı kalır; GIVEN coin yetersiz **WHEN** istenir **THEN** false, hiçbir durum değişmez.
+2. **AK-4.2 — GIVEN** ipucu kullanıldı **WHEN** snapshot incelenir **THEN** `wordOpens`/`totalOpens`/pencere değişmemiştir.
+3. **AK-4.3 — GIVEN** aynı kelimede sis-kaldır kullanıldı **WHEN** tekrar istenir **THEN** reddedilir; yeni kelimede tekrar kullanılabilir; Fırtına dışında süre-ekle kapalıdır; **GIVEN** Fırtına **WHEN** süre-ekle **THEN** `timeLeft` +15.
+
+**Kabul Kriterleri:**
+
+| Kod | Kriter | Kanıt | Durum |
+|:----|:-------|:------|:------|
+| AK-4.1 | Peek akışı + coin düşüşü + ret yolu | e2e `ipucu/gözetle` (grant + coin 5→4) | 🟢 |
+| AK-4.2 | Skor/açma dokunulmazlığı | e2e (`opens`/`totalOpens` değişmez) | 🟢 |
+| AK-4.3 | Limitler + Fırtına +15 + kelime sıfırlama | e2e `ipucu/sis` + `ipucu/süre`; `hints.test.ts` matrisi | 🟢 |
+
+**Edge Cases:**
+
+| Durum | Davranış |
+|:------|:---------|
+| Yetersiz coin | `grant=false` → ipucu uygulanmaz, UI "coin yetersiz" mesajı (isinci deseni) |
+| Peek sırasında açık yuvaya dokunma | Yok sayılır (açık yuva gözetlenmez) |
+| Peek/flash aktifken yeni kelime | Peek/flash/sis-bayrağı sıfırlanır |
+| Sis-kaldır ikinci alım (aynı kelime) | `hintAvailable=false` → buton kapalı + modül reddi (çift savunma) |
+| Fırtına dışında süre-ekle | `hintAvailable=false` → buton kapalı + modül reddi |
+
+**Involved Files:** `model/hints.ts` · `model/api-types.ts` · `index.ts` · `ui/EzberciStage.tsx` · `packages/shared` (EZBER_STRINGS) · `apps/app/src/app/App.tsx` · `apps/games/e2e/ezberci.e2e.test.ts` · README.
+
+---
+
 ## 6. Yaşam Döngüsü ve Hata Kategorileri
 
 | Durum | Davranış |
@@ -194,16 +249,26 @@ review_date: 2026-12-01
 | # | Konu | Durum |
 | :-- | :--- | :---- |
 | A1 | `minopens` tabanlı kademe filtresi | Küratörlü liste küçük olduğu için ertelendi (içerik büyüyünce) |
-| A2 | İpucu ekonomisi | v1'de ipucu yok; coin global birikim |
+| A2 | İpucu ekonomisi | **KAPANDI (2026-12-01)** — §5.4 UC-4: Gözetle 1 / Sis Kalktı 2 / Süre Ekle 2 coin |
 | A3 | Çoklu kelime havuzu (uzman) | İleri iş |
 | A4 | Fırtına tempo/süre tuning | Playtest sonrası |
 
 ## 10. İleri İş (bu pakette YAPILMAZ — referans)
 
 1. İçerik genişletme + `minopens` filtresi.
-2. İpucu (harf açmadan göster), çoklu havuz modu.
+2. ~~İpucu (harf açmadan göster)~~ → §5.4 UC-4 (2026-12-01); çoklu havuz modu.
 3. Ses/haptik.
 
 ## 11. T Görev Özeti
 
 T-1 `model/words.ts` + test · T-2 `model/fog.ts` + test · T-3 `model/scoring.ts` + test · T-4 `model/api-types.ts` · T-5 `ui/EzberciStage.tsx` · T-6 `index.ts` modül · T-7 hub + progress + test · T-8 entegrasyon · T-9 e2e · T-10 `bun run check` + reviewer.
+
+**§5.4 ipucu görevleri (2026-12-01):**
+
+- [x] T-11 `model/hints.ts` (EzberHintType + HINT_COSTS + closedTiles/hintAvailable) + `hints.test.ts` (RED→GREEN) — 3 pass
+- [x] T-12 `api-types.ts` (peekIndex/flash/peekArmed/hintAvailable + API metotları) + `index.ts` (hintHost, requestHint, peekTile/clearPeek/clearFlash)
+- [x] T-13 modül davranışı e2e (bridge: grant/ret/limit/sıfırlama — repo deseni: modül testi yok, akış e2e'de)
+- [x] T-14 `ui/EzberciStage.tsx` — ipucu aksiyonu + popover + peek/flash render + armed mesajı
+- [x] T-15 shared `EZBER_STRINGS` 3 dil (7 anahtar)
+- [x] T-16 coinHintHost bağlantısı **hub'da** (isinci deseni — hub modülü doğrudan kurar; `ezberci/hints` subpath export) + App.tsx + README changelog (Sürüm 0.15)
+- [x] T-17 e2e smoke (peek + coin + sis limit + Fırtına süre) — **18/18** + `bun run check` 7/7

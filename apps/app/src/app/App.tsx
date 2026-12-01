@@ -14,7 +14,9 @@ import { EzberciHub } from "../pages/ezberci-hub";
 import type { ShapetrisHintHost } from "@bulmacanya/games/shapetris";
 import type { Game7HintHost } from "@bulmacanya/games/game7";
 import type { DuseninDostuHintHost } from "@bulmacanya/games/dusenin-dostu";
+import type { EzberHintHost } from "@bulmacanya/games/ezberci";
 import { HINT_COSTS as ISINCI_HINT_COSTS } from "@bulmacanya/games/isinci/hints";
+import { HINT_COSTS as EZBER_HINT_COSTS } from "@bulmacanya/games/ezberci/hints";
 import { ThemeProvider } from "./providers/ThemeProvider";
 
 // Faz 0: mock modül lazy kaydı — gerçek oyunlar Faz 1'de apps/games'ten gelir.
@@ -36,6 +38,8 @@ const duseninDostuHintHost: DuseninDostuHintHost = {
 };
 // YolGezer ipuçları coin ile (Labirent sınıfı: tuzak 1 / rota 2).
 const isinciHintHost = coinHintHost(ISINCI_HINT_COSTS);
+// Ezberci ipuçları coin ile (Hafıza: gözetle 1 / sis 2 / süre 2).
+const ezberciHintHost: EzberHintHost = coinHintHost(EZBER_HINT_COSTS);
 
 // Faz 1: Shapetris — apps/games paketinden lazy yüklenir (FR-4.2).
 registerGame("shapetris", async () => {
@@ -73,10 +77,10 @@ registerGame("desen-carki", async () => {
   return { default: new DesenCarkiModule() };
 });
 
-// Ezberci — sisli harf penceresinden kelime kurma.
+// Ezberci — sisli harf penceresinden kelime kurma; ipuçları coin ile.
 registerGame("ezberci", async () => {
   const { EzberciModule } = await import("@bulmacanya/games/ezberci");
-  return { default: new EzberciModule() };
+  return { default: new EzberciModule({ hintHost: ezberciHintHost }) };
 });
 
 type View =

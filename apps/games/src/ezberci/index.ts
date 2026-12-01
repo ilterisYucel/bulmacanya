@@ -5,6 +5,8 @@
  * - Modlar: sıralı (board sıralı), karışık (harfler karışık), fırtına
  *   (sıralı board + 2.5 sn'de bir otomatik pencere + 90 sn bölüm süresi).
  * - Bölüm = 5 kelime; doğru kilit → sonraki kelime; yanlış kilit → +2 açma.
+ * - İpuçları (§5.4 K51-K56): shell coin onayı sonrası; açma saymaz. Gözetle
+ *   (3 sn, hedef yuva seçilir) · Sis Kalktı (2 sn, kelime başına 1) · Süre Ekle (Fırtına +15 sn).
  */
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -22,6 +24,7 @@ import {
 } from "./model/words";
 import { openTile } from "./model/fog";
 import { FIRTINA_WORD_SCORE, wordScore } from "./model/scoring";
+import { hintAvailable, type EzberHintType } from "./model/hints";
 import type {
   EzberApi,
   EzberCheckpointPayload,
@@ -31,6 +34,8 @@ import type {
 export type { EzberMode, EzberTier } from "./model/words";
 export { TIER_RULES, WORDS_PER_LEVEL } from "./model/words";
 export type { EzberCheckpointPayload, EzberSnapshot } from "./model/api-types";
+export type { EzberHintType } from "./model/hints";
+export { HINT_COSTS } from "./model/hints";
 
 /** Fırtına bölüm süresi (sn) — SözKilit Turbo ile aynı. */
 export const FIRTINA_TOTAL_SECONDS = 90;
@@ -39,12 +44,18 @@ export const FIRTINA_ADVANCE_MS = 2500;
 const TICK_MS = 250;
 const BRIDGE_KEY = "__ezberci";
 
+/** Shell ipucu onayı — modül maliyet bilmez (K56). */
+export interface EzberHintHost {
+  grant(hintType: EzberHintType): Promise<boolean>;
+}
+
 export interface EzberOptions {
   mode?: EzberMode;
   language?: Language;
   tier?: EzberTier;
   levelNo?: number;
   seed?: number;
+  hintHost?: EzberHintHost;
 }
 
 export class EzberciModule extends ModuleLifecycle implements EzberApi {
@@ -69,6 +80,11 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
   private feedback: string | null = null;
   private feedbackKind: "ok" | "warn" | null = null;
   private advanceCursor = 0;
+  private readonly hintHost: EzberHintHost | undefined;
+  private peekIndex: number | null = null;
+  private peekArmed = false;
+  private flash = false;
+  private sisUsedThisWord = false;
 
   private root: Root | null = null;
   private container: HTMLElement | null = null;
@@ -83,6 +99,7 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
     this.tier = options.tier ?? "kolay";
     this.levelNo = options.levelNo ?? 0;
     this.baseSeed = options.seed ?? Math.floor(Math.random() * 2 ** 31);
+    this.hintHost = options.hintHost;
   }
 
   private get windowM(): number {
@@ -114,6 +131,16 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
       timeLeft: this.timeLeft,
       feedback: this.feedback,
       feedbackKind: this.feedbackKind,
+      peekIndex: this.peekIndex,
+      peekArmed: this.peekArmed,
+      flash: this.flash,
+      hintAvailable: hintAvailable({
+        phase: this.phase,
+        mode: this.mode,
+        open: this.open,
+        length: board.length,
+        sisUsed: this.sisUsedThisWord,
+      }),
       solutionWords: [...this.words],
       target: this.words[this.wordIndex] ?? "",
     };
@@ -179,6 +206,50 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
     this.wrongLocks += 1;
     this.feedback = EZBER_STRINGS[this.language].wrongLock;
     this.feedbackKind = "warn";
+    this.notify();
+  }
+
+  async requestHint(type: EzberHintType): Promise<boolean> {
+    if (!this.getSnapshot().hintAvailable[type]) return false;
+    this.emit("hintRequested", { hintType: type });
+    const granted = this.hintHost ? await this.hintHost.grant(type) : false;
+    if (!granted || this.phase !== "playing") return false;
+    switch (type) {
+      case "harf-goster":
+        this.peekArmed = true;
+        break;
+      case "sis-kaldir":
+        this.sisUsedThisWord = true;
+        this.flash = true;
+        break;
+      case "sure-ekle":
+        if (this.timeLeft !== null) this.timeLeft += 15;
+        break;
+    }
+    this.clearFeedback();
+    this.notify();
+    return true;
+  }
+
+  peekTile(index: number): void {
+    if (!this.peekArmed || this.phase !== "playing") return;
+    const board = this.boards[this.wordIndex];
+    if (!board || index < 0 || index >= board.length) return;
+    if (this.open.includes(index)) return;
+    this.peekArmed = false;
+    this.peekIndex = index;
+    this.notify();
+  }
+
+  clearPeek(): void {
+    if (this.peekIndex === null) return;
+    this.peekIndex = null;
+    this.notify();
+  }
+
+  clearFlash(): void {
+    if (!this.flash) return;
+    this.flash = false;
     this.notify();
   }
 
@@ -254,6 +325,7 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
     this.answer = Array(this.boards[0]?.length ?? 0).fill(null);
     this.timeLeft = this.mode === "firtina" ? FIRTINA_TOTAL_SECONDS : null;
     this.advanceCursor = 0;
+    this.resetHints();
     this.clearFeedback();
     this.stopTimers();
     this.startTimersIfRunning();
@@ -266,6 +338,15 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
     this.open = [];
     this.answer = Array(this.boards[this.wordIndex]?.length ?? 0).fill(null);
     this.advanceCursor = 0;
+    this.resetHints();
+  }
+
+  /** Yeni kelime/bölüm — peek/flash/sis bayrakları sıfırlanır (K54). */
+  private resetHints(): void {
+    this.peekIndex = null;
+    this.peekArmed = false;
+    this.flash = false;
+    this.sisUsedThisWord = false;
   }
 
   private finish(): void {

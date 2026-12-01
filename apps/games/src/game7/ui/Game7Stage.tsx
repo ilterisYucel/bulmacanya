@@ -11,7 +11,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Application, extend, useApplication } from "@pixi/react";
 import { Container, Rectangle, Sprite, type FederatedPointerEvent } from "pixi.js";
 import { PixiRenderAdapter, createFxAtlas } from "@bulmacanya/game-fx-pixi";
-import { FxController, signalColor } from "./fx";
+import { FxController, popOrigin, signalColor } from "./fx";
+import { LevelEndModal, useEndDelay } from "../../shared/LevelEndModal";
 import { hudConfig, submitEnabled } from "./hud-select";
 import { CATEGORY_LABELS } from "@bulmacanya/shared";
 import { STR } from "./strings";
@@ -59,6 +60,7 @@ const btnStyle: React.CSSProperties = {
 
 export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone, soundEnabled = true }: StageProps) {
   const [snapshot, setSnapshot] = useState<Game7Snapshot>(() => api.getSnapshot());
+  const showEnd = useEndDelay(snapshot.phase);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [candidate, setCandidate] = useState<number | null>(null);
   const [flash, setFlash] = useState(false);
@@ -167,13 +169,16 @@ export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone, sound
     setCandidate(null);
     const outcome = api.dropIntoSlot(id, slot);
     fxRef.current?.unlockAudio();
-    void outcomeFx(outcome);
+    void outcomeFx(outcome, slot);
   };
 
   const fxRef = useRef<FxController | null>(null);
 
-  /** Drop sonucu → efekt (E2/E3/E4/E1) + kırmızı flash (E7). */
-  const outcomeFx = (outcome: ReturnType<Game7Api["dropIntoSlot"]>) => {
+  /**
+   * Drop sonucu → efekt (E2/E3/E4/E1) + kırmızı flash (E7).
+   * K54: E3/E4 konumu drop'un GERÇEK slotu — snapshot drop anında bayattır.
+   */
+  const outcomeFx = (outcome: ReturnType<Game7Api["dropIntoSlot"]>, slot: number | null) => {
     const fx = fxRef.current;
     if (!fx || !layout) return;
     const slotCenter = (i: number) => ({
@@ -182,15 +187,18 @@ export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone, sound
     });
     switch (outcome.kind) {
       case "snapped": {
-        if (snapshot.mode === "klasik") {
-          const idx = nearestFilledSlot();
-          if (idx >= 0) fx.sparkle(slotCenter(idx).x, slotCenter(idx).y);
-        } else {
-          fx.snapPuff(layout.slotX, layout.slotTop);
+        if (slot !== null) {
+          const p = popOrigin(slotCenter(slot).x, slotCenter(slot).y, slot, bSize);
+          if (snapshot.mode === "klasik") {
+            fx.sparkle(p.x, p.y);
+          } else {
+            fx.snapPuff(p.x, p.y);
+          }
         }
         if (outcome.popped) {
           for (let i = 0; i < layout.slotCount; i++) {
-            fx.pop(slotCenter(i).x, slotCenter(i).y, "#f59e0b");
+            const p = popOrigin(slotCenter(i).x, slotCenter(i).y, i, bSize);
+            fx.pop(p.x, p.y);
           }
         }
         break;
@@ -203,14 +211,6 @@ export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone, sound
       default:
         break;
     }
-  };
-
-  /** snapshot'tan son dolan slot (E4 konumu) — yaklaşık: son dolu slot indeksi. */
-  const nearestFilledSlot = (): number => {
-    for (let i = snapshot.slots.length - 1; i >= 0; i--) {
-      if (snapshot.slots[i] !== null) return i;
-    }
-    return -1;
   };
 
   // Faz değişim efektleri (E5/E7) — victory → burst+sarsıntı, gameover → boop+sarsıntı
@@ -414,40 +414,38 @@ export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone, sound
         />
       )}
 
-      {/* Modallar */}
-      {snapshot.phase === "victory" && (
-        <Modal>
-          <h2>{STR.levelDone}</h2>
-          <p>
-            {STR.score}: {snapshot.totalScore}
-          </p>
+      {/* Bölüm sonu modalları — faz değişiminden 700 ms sonra */}
+      {showEnd && snapshot.phase === "victory" && (
+        <LevelEndModal
+          kind="success"
+          title={STR.levelDone}
+          lines={[`${STR.score}: ${snapshot.totalScore}`]}
+        >
           <button style={btnStyle} onClick={() => api.nextLevel()}>
             {STR.next}
           </button>
-        </Modal>
+        </LevelEndModal>
       )}
 
-      {snapshot.phase === "gameover" && (
-        <Modal>
-          <h2>{STR.gameOver}</h2>
-          <p>
-            {STR.score}: {snapshot.totalScore}
-          </p>
-          {snapshot.lastWord && <p>«{snapshot.lastWord}»</p>}
-          <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-            {rescueType && (
-              <button
-                style={{ ...btnStyle, background: "#b45309" }}
-                onClick={() => void api.requestHint(rescueType)}
-              >
-                {snapshot.mode === "klasik" ? STR.rescueTime : snapshot.mode === "dedektif" ? STR.rescueRight : STR.rescueLife}
-              </button>
-            )}
-            <button style={btnStyle} onClick={() => api.restart()}>
-              {STR.restart}
+      {showEnd && snapshot.phase === "gameover" && (
+        <LevelEndModal
+          kind="failure"
+          title={STR.gameOver}
+          subtitle={snapshot.lastWord ? `«${snapshot.lastWord}»` : undefined}
+          lines={[`${STR.score}: ${snapshot.totalScore}`]}
+        >
+          {rescueType && (
+            <button
+              style={{ ...btnStyle, background: "#b45309" }}
+              onClick={() => void api.requestHint(rescueType)}
+            >
+              {snapshot.mode === "klasik" ? STR.rescueTime : snapshot.mode === "dedektif" ? STR.rescueRight : STR.rescueLife}
             </button>
-          </div>
-        </Modal>
+          )}
+          <button style={btnStyle} onClick={() => api.restart()}>
+            {STR.restart}
+          </button>
+        </LevelEndModal>
       )}
 
       {tutorial && tutorialStep >= 0 && snapshot.phase === "playing" && (
@@ -678,30 +676,4 @@ function TutorialOverlay({
   );
 }
 
-function Modal({ children }: { children: React.ReactNode }) {
-  return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        display: "grid",
-        placeItems: "center",
-        background: "rgba(0,0,0,0.55)",
-      }}
-    >
-      <div
-        style={{
-          background: "#2E3436",
-          border: "2px solid #4f46e5",
-          borderRadius: 12,
-          padding: 24,
-          color: "#eeeeec",
-          textAlign: "center",
-          fontFamily: "system-ui, sans-serif",
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
+

@@ -5,6 +5,9 @@
  * - `FxController`: game-fx burst'leri (E1/E3/E4/E5) + ses (FxAudio) + Shake (E5/E7);
  *   burst'ler tek-şat: onComplete'te havuzdan düşer (sızıntı yok — AK-5.9).
  * - Audio: ilk kullanıcı dokunuşunda `unlock()` (mobil — FR-3.2); mute HUD'dan gelir.
+ * - §16 (K51-K54): balon efektleri (E1/E3/E4) `FX_BALLOON` (balloon.png tonu);
+ *   pop/ışıltı `popOrigin` ile balon merkezinden kaydırılır (balon görünür kalır — AK-16);
+ *   E3/E4 gerçek slotta tetiklenir (snapshot tahmini YOK — K54); sönük spec'ler.
  */
 import {
   FxAudio,
@@ -30,16 +33,37 @@ export function signalColor(signal: Signal): string {
   }
 }
 
-/** E1 balon patlaması (kazanç) */
+/**
+ * Balon efektlerinin rengi (K51) — `balloon.png` baskın gövde tonu (piksel ölçümü).
+ * E2 hata tozu kırmızı, E5 zafer konfeti beyaz KALIR (anlamsal renkler).
+ */
+export const FX_BALLOON = "#E7E2D8";
+
+/**
+ * Balon efekt başlangıcı (K52): parçacıklar balonu örtmesin diye yukarı (`0.35h`)
+ * ve slot indeksine göre sağa/sola (`0.30w`) kaydırılır. Deterministik; kayma
+ * balon yarıçapının %25'inden büyüktür (AK-16).
+ */
+export function popOrigin(
+  x: number,
+  y: number,
+  slotIndex: number,
+  size: { width: number; height: number },
+): { x: number; y: number } {
+  const dir = slotIndex % 2 === 0 ? -1 : 1;
+  return { x: x + dir * size.width * 0.3, y: y - size.height * 0.35 };
+}
+
+/** E1 balon patlaması (kazanç) — sönük: opak shard YOK, düşük count/scale (K53) */
 const POP_SPEC: BurstSpec = {
-  count: 12,
+  count: 8,
   speed: [60, 180],
   angle: [0, Math.PI * 2],
   gravity: 200,
   drag: 0.9,
-  lifeMs: [300, 600],
-  fadeOutMs: 150,
-  scale: [0.5, 1],
+  lifeMs: [250, 450],
+  fadeOutMs: 130,
+  scale: [0.3, 0.65],
 };
 
 /** E2 yanlış yerleştirme tozu */
@@ -54,28 +78,28 @@ const DUST_SPEC: BurstSpec = {
   scale: [0.5, 0.9],
 };
 
-/** E3 snap pufu */
+/** E3 snap pufu — sönük + balon tonu (K51/K53) */
 const PUFF_SPEC: BurstSpec = {
-  count: 4,
+  count: 3,
   speed: [10, 40],
   angle: [0, Math.PI * 2],
   gravity: 0,
   drag: 0.95,
   lifeMs: [180, 280],
   fadeOutMs: 100,
-  scale: [0.6, 1],
+  scale: [0.45, 0.75],
 };
 
-/** E4 doğru harf ışıltısı */
+/** E4 doğru harf ışıltısı — sönük + balon tonu (K51/K53) */
 const SPARKLE_SPEC: BurstSpec = {
-  count: 6,
+  count: 5,
   speed: [10, 40],
   angle: [0, Math.PI * 2],
   gravity: -20,
   drag: 0.95,
   lifeMs: [250, 400],
   fadeOutMs: 120,
-  scale: [0.4, 0.8],
+  scale: [0.3, 0.6],
 };
 
 /** E5 kelime zaferi burst (konfeti) */
@@ -127,9 +151,9 @@ export class FxController {
     this.audio.setMuted(muted);
   }
 
-  /** E1 — kelime kazancında balon patlaması. */
-  pop(x: number, y: number, color: string): void {
-    this.fire(POP_SPEC, [this.atlas.shard, this.atlas.sparkle], x, y, color);
+  /** E1 — kelime kazancında balon patlaması (balon tonu, sönük — K51/K53). */
+  pop(x: number, y: number): void {
+    this.fire(POP_SPEC, [this.atlas.dot, this.atlas.sparkle], x, y, FX_BALLOON);
     this.play("pop");
   }
 
@@ -139,15 +163,15 @@ export class FxController {
     this.play("boop");
   }
 
-  /** E3 — snap pufu. */
+  /** E3 — snap pufu (balon tonu — K51). */
   snapPuff(x: number, y: number): void {
-    this.fire(PUFF_SPEC, [this.atlas.ring, this.atlas.dot], x, y, "#ffffff");
+    this.fire(PUFF_SPEC, [this.atlas.ring, this.atlas.dot], x, y, FX_BALLOON);
     this.play("tick");
   }
 
-  /** E4 — Klasik doğru harf ışıltısı. */
+  /** E4 — Klasik doğru harf ışıltısı (balon tonu — K51). */
   sparkle(x: number, y: number): void {
-    this.fire(SPARKLE_SPEC, [this.atlas.sparkle], x, y, "#fde047");
+    this.fire(SPARKLE_SPEC, [this.atlas.sparkle], x, y, FX_BALLOON);
     this.play("tick");
   }
 

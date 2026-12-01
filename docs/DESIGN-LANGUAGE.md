@@ -2,7 +2,7 @@
 status: active
 space: architecture
 tags: [design, ui, arayuz, token, dil, standart]
-review_date: 2026-11-28
+review_date: 2026-12-01
 ---
 
 # Bulmacanya — DESIGN LANGUAGE (v0.1)
@@ -43,6 +43,12 @@ review_date: 2026-11-28
 - **Tema seçici:** 2 küçük ikon butonu; **seçili tam opak/primary, diğeri %40**.
   Sekme/segment yerine ikon tercih edilir (ikincil seçimler için).
 - **Modal:** dar kart (`min(92%,480px)`), renkli ikon kutulu başlık, kart bölümler.
+- **Bölüm sonu modalı (tüm oyunlar, 2026-12-01):** tek bileşen
+  `apps/games/src/shared/LevelEndModal` — **başarı** altın çerçeve + zümrüt/amber
+  üst şerit + yıldız rozet; **başarısızlık** kırmızı çerçeve + close rozet; kart
+  `#0f172a`, giriş 260ms `scale .92→1`, `prefers-reduced-motion`'da animasyonsuz.
+  Modal faz değişiminden **700 ms sonra** iner (`useEndDelay`) — kullanıcı önce
+  oyun sonucunu (patlama/son tahta/ölüm) görür, sonra sonuç kartı gelir.
 - **Seviye rozeti:** küçük "Seviye" etiketi + büyük sayı; primary pill.
 - **Raylar (≥1500):** sol bilgi/stat, sağ aksiyon; 1400–1499'da statlar ikon+değer
   (etiket gizli), aksiyonlar etiketli; <1400'de her şey header'da ikon-only.

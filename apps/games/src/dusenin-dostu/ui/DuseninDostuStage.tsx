@@ -21,6 +21,7 @@ import {
   type GameAction,
   type GameStat,
 } from "../../shared/GameScreen";
+import { LevelEndModal, useEndDelay } from "../../shared/LevelEndModal";
 import { previewLanding, sweepBreaks } from "../model/preview";
 import type { Brick, GameEvent } from "../model/types";
 import type { DuseninAtlas } from "./atlas";
@@ -58,6 +59,7 @@ export function DuseninDostuStage({
   soundEnabled?: boolean;
 }) {
   const [snapshot, setSnapshot] = useState<DuseninDostuSnapshot>(() => api.getSnapshot());
+  const showEnd = useEndDelay(snapshot.phase);
   const [tutorialStep, setTutorialStep] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const fxRef = useRef<FxController | null>(null);
@@ -250,23 +252,21 @@ export function DuseninDostuStage({
         </div>
       )}
 
-      {/* Modallar */}
-      {snapshot.phase === "gameover" && (
-        <Modal>
-          <h2>{STR.gameOver}</h2>
-          <p>{reasonText[state.deathReason ?? "fall"] ?? STR.reasonFall}</p>
-          <p>
-            {STR.score}: {state.score} · {STR.floor}: {state.floor}
-          </p>
-          <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-            <button style={btnStyle} onClick={() => api.restart()}>
-              {STR.restart}
-            </button>
-            <button style={btnStyle} onClick={() => api.quit()}>
-              {STR.back}
-            </button>
-          </div>
-        </Modal>
+      {/* Bölüm sonu modalı — faz değişiminden 700 ms sonra */}
+      {showEnd && snapshot.phase === "gameover" && (
+        <LevelEndModal
+          kind="failure"
+          title={STR.gameOver}
+          subtitle={reasonText[state.deathReason ?? "fall"] ?? STR.reasonFall}
+          lines={[`${STR.score}: ${state.score} · ${STR.floor}: ${state.floor}`]}
+        >
+          <button style={btnStyle} onClick={() => api.restart()}>
+            {STR.restart}
+          </button>
+          <button style={btnStyle} onClick={() => api.quit()}>
+            {STR.back}
+          </button>
+        </LevelEndModal>
       )}
 
       {tutorial && tutorialStep >= 0 && snapshot.phase === "playing" && (
@@ -589,32 +589,4 @@ function TutorialOverlay({
   );
 }
 
-function Modal({ children }: { children: React.ReactNode }) {
-  return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        display: "grid",
-        placeItems: "center",
-        background: "rgba(0,0,0,0.55)",
-        zIndex: 10,
-      }}
-    >
-      <div
-        style={{
-          background: "#2E2438",
-          border: "2px solid #7c3aed",
-          borderRadius: 12,
-          padding: 24,
-          color: "#eeeeec",
-          textAlign: "center",
-          fontFamily: "system-ui, sans-serif",
-          maxWidth: 300,
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
+

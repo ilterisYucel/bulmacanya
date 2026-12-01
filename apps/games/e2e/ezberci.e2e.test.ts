@@ -29,6 +29,10 @@ interface Snap {
   windowM: number;
   timeLeft: number | null;
   feedback: string | null;
+  peekIndex: number | null;
+  peekArmed: boolean;
+  flash: boolean;
+  hintAvailable: Record<"harf-goster" | "sis-kaldir" | "sure-ekle", boolean>;
   solutionWords: string[];
   target: string;
 }
@@ -37,6 +41,8 @@ interface Bridge {
   placeLetter(slot: number, letter: string): void;
   clearSlot(slot: number): void;
   lock(): void;
+  requestHint(type: "harf-goster" | "sis-kaldir" | "sure-ekle"): Promise<boolean>;
+  peekTile(index: number): void;
 }
 
 const snap = (page: Page): Promise<Snap> =>
@@ -263,6 +269,79 @@ describe.skipIf(!RUN)("Ezberci e2e — 3 mod × 3 kademe", () => {
 
     const end = await solveLevel(page);
     expect(end.phase).toBe("victory");
+    expect(await coins(page)).toBe(1);
+  }, 60000);
+
+  /** Coin seed'li yeni sayfa (§5.4 ipucu testleri). */
+  const newPageWithCoins = async (amount: number): Promise<Page> => {
+    const context = await browser.newContext();
+    contexts.push(context);
+    const page = await context.newPage();
+    await page.addInitScript(
+      ({ coins }) => localStorage.setItem("bc.profile", JSON.stringify({ coins })),
+      { coins: amount },
+    );
+    await page.goto(BASE, { waitUntil: "networkidle" });
+    await page.locator(".game-card", { hasText: "Ezberci" }).click();
+    return page;
+  };
+
+  test("ipucu/gözetle: coin düşer, peek görünür, açma saymaz", async () => {
+    const page = await newPageWithCoins(5);
+    await launch(page, "Sıralı", "Kolay");
+    const before = await snap(page);
+    expect(await coins(page)).toBe(5);
+
+    const tile = [0, 1, 2, 3, 4].find((i) => !before.open.includes(i) && i < before.wordLength)!;
+    const granted = await page.evaluate(
+      (i) =>
+        (window as unknown as { __ezberci: Bridge }).__ezberci.requestHint("harf-goster"),
+      tile,
+    );
+    expect(granted).toBe(true);
+    expect((await snap(page)).peekArmed).toBe(true);
+
+    await page.evaluate(
+      (i) => (window as unknown as { __ezberci: Bridge }).__ezberci.peekTile(i),
+      tile,
+    );
+    const after = await snap(page);
+    expect(after.peekIndex).toBe(tile);
+    expect(after.opens).toBe(before.opens); // K52: ipucu açma saymaz
+    expect(after.totalOpens).toBe(before.totalOpens);
+    expect(await coins(page)).toBe(4);
+  }, 60000);
+
+  test("ipucu/sis: kelime başına 1 kez; süre-ekle yalnız Fırtına", async () => {
+    const page = await newPageWithCoins(10);
+    await launch(page, "Sıralı", "Kolay");
+    const granted = await page.evaluate(() =>
+      (window as unknown as { __ezberci: Bridge }).__ezberci.requestHint("sis-kaldir"),
+    );
+    expect(granted).toBe(true);
+    const sis = await snap(page);
+    expect(sis.flash).toBe(true);
+    expect(sis.hintAvailable["sis-kaldir"]).toBe(false);
+    const again = await page.evaluate(() =>
+      (window as unknown as { __ezberci: Bridge }).__ezberci.requestHint("sis-kaldir"),
+    );
+    expect(again).toBe(false);
+    const time = await page.evaluate(() =>
+      (window as unknown as { __ezberci: Bridge }).__ezberci.requestHint("sure-ekle"),
+    );
+    expect(time).toBe(false); // Fırtına değil
+  }, 60000);
+
+  test("ipucu/süre: Fırtına'da +15 sn", async () => {
+    const page = await newPageWithCoins(3);
+    await launch(page, "Fırtına", "Orta");
+    const before = await snap(page);
+    const granted = await page.evaluate(() =>
+      (window as unknown as { __ezberci: Bridge }).__ezberci.requestHint("sure-ekle"),
+    );
+    expect(granted).toBe(true);
+    const after = await snap(page);
+    expect(after.timeLeft!).toBeGreaterThan(before.timeLeft! + 10);
     expect(await coins(page)).toBe(1);
   }, 60000);
 

@@ -5,10 +5,13 @@
  * - Cevap: L yuva; alfabe tepsisinden sürükle-bırak (dokun-seç/dokun-yerleştir de var).
  * - Kilitle: doğruysa kelime geçer; yanlışsa +2 açma.
  * - Fırtına: süre chip'i; pencere otomatik kayar.
+ * - İpucu (§5.4 K53/K54): popover → coin onayı; Gözetle 3 sn + Sis 2 sn süresi UI'da.
  */
 import { useEffect, useRef, useState } from "react";
 import { ALPHABETS, EZBER_STRINGS } from "@bulmacanya/shared";
 import { GameScreen } from "../../shared/GameScreen";
+import { LevelEndModal, useEndDelay } from "../../shared/LevelEndModal";
+import { HINT_COSTS, type EzberHintType } from "../model/hints";
 import type { EzberApi, EzberSnapshot } from "../model/api-types";
 
 const BG = "#0b0f1a";
@@ -20,11 +23,16 @@ export function EzberciStage({ api }: { api: EzberApi }) {
   const suppressClickRef = useRef(false);
   const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [hintOpen, setHintOpen] = useState(false);
+  const [hintMsg, setHintMsg] = useState<string | null>(null);
 
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [snapshot, setSnapshot] = useState<EzberSnapshot>(() => api.getSnapshot());
 
   useEffect(() => api.subscribe(() => setSnapshot(api.getSnapshot())), [api]);
+
+  // Bölüm sonu modalı faz değişiminden 700 ms sonra iner (sonuç önce görünsün).
+  const showEnd = useEndDelay(snapshot.phase);
 
   useEffect(() => {
     const el = holderRef.current;
@@ -41,6 +49,20 @@ export function EzberciStage({ api }: { api: EzberApi }) {
   useEffect(() => {
     setSelected(null);
   }, [snapshot.wordIndex]);
+
+  // Gözetleme (harf-goster) 3 sn görünür — süre yönetimi UI'da (K53).
+  useEffect(() => {
+    if (snapshot.peekIndex === null) return;
+    const id = setTimeout(() => api.clearPeek(), 3000);
+    return () => clearTimeout(id);
+  }, [api, snapshot.peekIndex]);
+
+  // Sis Kalktı 2 sn görünür (K54).
+  useEffect(() => {
+    if (!snapshot.flash) return;
+    const id = setTimeout(() => api.clearFlash(), 2000);
+    return () => clearTimeout(id);
+  }, [api, snapshot.flash]);
 
   /** Sürükleme: dinleyiciler pointerdown'da senkron bağlanır (yarış yok). */
   const startDrag = (e: React.PointerEvent, letter: string) => {
@@ -94,6 +116,16 @@ export function EzberciStage({ api }: { api: EzberApi }) {
   const trayMaxW = Math.min(availW, 10 * trayTile + 9 * trayGap);
 
   const UI = EZBER_STRINGS[snapshot.language];
+
+  /** İpucu al — coin onayı modülde; ret → kısa mesaj (isinci deseni). */
+  const useHint = async (type: EzberHintType) => {
+    setHintOpen(false);
+    const ok = await api.requestHint(type);
+    if (ok) return;
+    setHintMsg(UI.noCoins);
+    setTimeout(() => setHintMsg(null), 2500);
+  };
+
   const stats = [
     { label: UI.level, value: String(snapshot.levelNo + 1), icon: "flag" as const },
     {
@@ -126,6 +158,13 @@ export function EzberciStage({ api }: { api: EzberApi }) {
         stats={stats}
         actions={[
           {
+            id: "hint",
+            icon: "hint",
+            label: UI.hint,
+            disabled: snapshot.phase !== "playing",
+            onClick: () => setHintOpen((open) => !open),
+          },
+          {
             id: "restart",
             icon: "refresh",
             label: "Yeniden",
@@ -149,24 +188,42 @@ export function EzberciStage({ api }: { api: EzberApi }) {
             fontFamily: "system-ui, sans-serif",
           }}
         >
-          {/* Board: kelime kutuları */}
+          {/* Board: kelime kutuları (+ gözetleme / sis ipucu görünümü) */}
           <div style={{ display: "flex", gap: 8 }}>
             {snapshot.board.map((letter, i) => {
               const open = openSet.has(i);
+              const peeked = snapshot.peekIndex === i;
+              const revealed = open || peeked || snapshot.flash;
               return (
                 <button
                   key={i}
                   type="button"
                   aria-label={`${UI.letters} ${i + 1}`}
                   data-ezberci-tile={i}
-                  onClick={() => api.openTile(i)}
+                  onClick={() => {
+                    if (snapshot.peekArmed) {
+                      api.peekTile(i); // açık yuva modülde yok sayılır
+                      return;
+                    }
+                    api.openTile(i);
+                  }}
                   style={{
                     width: tile,
                     height: tile,
                     borderRadius: 10,
-                    border: open ? "2px solid #fbbf24" : "2px dashed #475569",
-                    background: open ? "#facc15" : "#0f172a",
-                    color: open ? "#111827" : "transparent",
+                    border: open
+                      ? "2px solid #fbbf24"
+                      : peeked
+                        ? "2px solid #22d3ee"
+                        : "2px dashed #475569",
+                    background: open
+                      ? "#facc15"
+                      : peeked
+                        ? "#164e63"
+                        : snapshot.flash
+                          ? "#1e3a5f"
+                          : "#0f172a",
+                    color: open ? "#111827" : peeked ? "#e5e7eb" : snapshot.flash ? "#93c5fd" : "transparent",
                     fontSize: tile * 0.5,
                     fontWeight: 800,
                     cursor: "pointer",
@@ -175,11 +232,17 @@ export function EzberciStage({ api }: { api: EzberApi }) {
                     transition: "background 120ms, color 120ms",
                   }}
                 >
-                  {open ? letter : "•"}
+                  {revealed ? letter : "•"}
                 </button>
               );
             })}
           </div>
+
+          {snapshot.peekArmed && (
+            <div style={{ fontSize: 13, fontWeight: 700, color: "#22d3ee" }}>
+              {UI.peekArmed}
+            </div>
+          )}
 
           {/* Cevap yuvaları + kilitle */}
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -296,28 +359,93 @@ export function EzberciStage({ api }: { api: EzberApi }) {
             ))}
           </div>
 
-          {snapshot.phase === "victory" && (
-            <Modal>
-              <h2>Bölüm tamam!</h2>
-              <p>
-                {snapshot.wordCount} · {UI.score} {snapshot.score}
-              </p>
-              <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                <ActionButton label={UI.next} onClick={() => api.nextLevel()} />
-                <ActionButton label={UI.exit} variant="ghost" onClick={() => api.exit()} />
-              </div>
-            </Modal>
+          {/* İpucu popover (isinci deseni — fiyatlar HINT_COSTS tek kaynak) */}
+          {hintOpen && (
+            <div
+              style={{
+                position: "absolute",
+                left: "50%",
+                bottom: 24,
+                transform: "translateX(-50%)",
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
+                background: "#111827",
+                border: "1px solid #38bdf8",
+                borderRadius: 12,
+                padding: 12,
+                color: "#e5e7eb",
+                fontFamily: "system-ui, sans-serif",
+                zIndex: 6,
+                minWidth: 240,
+              }}
+            >
+              <strong>{UI.hint}</strong>
+              <HintButton
+                label={`${UI.hintPeek} · ${HINT_COSTS["harf-goster"]} coin`}
+                disabled={!snapshot.hintAvailable["harf-goster"]}
+                onClick={() => void useHint("harf-goster")}
+              />
+              <HintButton
+                label={`${UI.hintFlash} · ${HINT_COSTS["sis-kaldir"]} coin`}
+                disabled={!snapshot.hintAvailable["sis-kaldir"]}
+                onClick={() => void useHint("sis-kaldir")}
+              />
+              <HintButton
+                label={`${UI.hintTime} · ${HINT_COSTS["sure-ekle"]} coin`}
+                disabled={!snapshot.hintAvailable["sure-ekle"]}
+                onClick={() => void useHint("sure-ekle")}
+              />
+              <button
+                type="button"
+                style={{ ...hintBtn, background: "transparent", border: "1px solid #6b7280" }}
+                onClick={() => setHintOpen(false)}
+              >
+                {UI.close}
+              </button>
+            </div>
           )}
 
-          {snapshot.phase === "gameover" && (
-            <Modal>
-              <h2>{UI.timeup}</h2>
-              <p>{UI.score} {snapshot.score}</p>
-              <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                <ActionButton label={UI.restart} onClick={() => api.restart()} />
-                <ActionButton label={UI.exit} variant="ghost" onClick={() => api.exit()} />
-              </div>
-            </Modal>
+          {hintMsg && (
+            <div
+              style={{
+                position: "absolute",
+                left: "50%",
+                bottom: 16,
+                transform: "translateX(-50%)",
+                background: "rgba(17,24,39,0.95)",
+                border: "1px solid #ef4444",
+                borderRadius: 8,
+                padding: "8px 12px",
+                color: "#fca5a5",
+                fontFamily: "system-ui, sans-serif",
+                zIndex: 7,
+              }}
+            >
+              {hintMsg}
+            </div>
+          )}
+
+          {showEnd && snapshot.phase === "victory" && (
+            <LevelEndModal
+              kind="success"
+              title={UI.won}
+              lines={[`${snapshot.wordCount} kelime · ${UI.score}: ${snapshot.score}`]}
+            >
+              <ActionButton label={UI.next} onClick={() => api.nextLevel()} />
+              <ActionButton label={UI.exit} variant="ghost" onClick={() => api.exit()} />
+            </LevelEndModal>
+          )}
+
+          {showEnd && snapshot.phase === "gameover" && (
+            <LevelEndModal
+              kind="failure"
+              title={UI.timeup}
+              lines={[`${UI.score}: ${snapshot.score}`]}
+            >
+              <ActionButton label={UI.restart} onClick={() => api.restart()} />
+              <ActionButton label={UI.exit} variant="ghost" onClick={() => api.exit()} />
+            </LevelEndModal>
           )}
 
           {dragPos && (
@@ -350,6 +478,42 @@ export function EzberciStage({ api }: { api: EzberApi }) {
   );
 }
 
+const hintBtn: React.CSSProperties = {
+  background: "#4f46e5",
+  color: "#ffffff",
+  border: "none",
+  borderRadius: 8,
+  padding: "8px 12px",
+  fontWeight: 700,
+  cursor: "pointer",
+};
+
+function HintButton({
+  label,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      style={{
+        ...hintBtn,
+        background: disabled ? "#374151" : "#4f46e5",
+        cursor: disabled ? "not-allowed" : "pointer",
+        opacity: disabled ? 0.6 : 1,
+      }}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {label}
+    </button>
+  );
+}
+
 function ActionButton({
   label,
   onClick,
@@ -378,31 +542,4 @@ function ActionButton({
   );
 }
 
-function Modal({ children }: { children: React.ReactNode }) {
-  return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        display: "grid",
-        placeItems: "center",
-        background: "rgba(0,0,0,0.55)",
-        zIndex: 50,
-      }}
-    >
-      <div
-        style={{
-          background: "#111827",
-          border: "2px solid #f59e0b",
-          borderRadius: 12,
-          padding: 24,
-          color: "#eeeeec",
-          textAlign: "center",
-          fontFamily: "system-ui, sans-serif",
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
+

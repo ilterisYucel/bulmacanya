@@ -14,6 +14,7 @@ import { Application, extend } from "@pixi/react";
 import { Graphics, Text, type TextStyleOptions } from "pixi.js";
 import { CATEGORY_LABELS, CILINGIR_STRINGS } from "@bulmacanya/shared";
 import { GameScreen } from "../../shared/GameScreen";
+import { LevelEndModal, useEndDelay } from "../../shared/LevelEndModal";
 import {
   angleAt,
   calculateLayout,
@@ -257,6 +258,7 @@ export function CilingirStage({ api }: StageProps) {
 
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [snapshot, setSnapshot] = useState<CilingirSnapshot>(() => api.getSnapshot());
+  const showEnd = useEndDelay(snapshot.phase);
   const [selected, setSelected] = useState(0);
   const [dragging, setDragging] = useState<number | null>(null);
   const [hintOpen, setHintOpen] = useState(false);
@@ -743,37 +745,31 @@ export function CilingirStage({ api }: StageProps) {
             </div>
           )}
 
-          {snapshot.phase === "victory" && (
-            <Modal>
-              <h2>{S.won}</h2>
-              <p>
-                {snapshot.lastWord ?? snapshot.word} · {snapshot.moves} {S.moves} ·
-                {S.gain} +{snapshot.lastGain}
-              </p>
-              <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                <ActionButton label={S.next} onClick={() => api.nextLevel()} />
-                <ActionButton
-                  label="Çıkış"
-                  variant="ghost"
-                  onClick={() => api.exit()}
-                />
-              </div>
-            </Modal>
+          {showEnd && snapshot.phase === "victory" && (
+            <LevelEndModal
+              kind="success"
+              title={S.won}
+              subtitle={snapshot.lastWord ?? snapshot.word ?? undefined}
+              lines={[`${snapshot.moves} ${S.moves} · ${S.gain} +${snapshot.lastGain}`]}
+            >
+              <ActionButton label={S.next} onClick={() => api.nextLevel()} />
+              <ActionButton
+                label="Çıkış"
+                variant="ghost"
+                onClick={() => api.exit()}
+              />
+            </LevelEndModal>
           )}
 
-          {snapshot.phase === "gameover" && (
-            <Modal>
-              <h2>{S.timeup}</h2>
-              <p>{snapshot.word ?? ""}</p>
-              <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                <ActionButton label={S.restart} onClick={() => api.restart()} />
-                <ActionButton
-                  label="Çıkış"
-                  variant="ghost"
-                  onClick={() => api.exit()}
-                />
-              </div>
-            </Modal>
+          {showEnd && snapshot.phase === "gameover" && (
+            <LevelEndModal kind="failure" title={S.timeup} subtitle={snapshot.word ?? ""}>
+              <ActionButton label={S.restart} onClick={() => api.restart()} />
+              <ActionButton
+                label="Çıkış"
+                variant="ghost"
+                onClick={() => api.exit()}
+              />
+            </LevelEndModal>
           )}
 
           {!layout.valid && show && (
@@ -888,31 +884,4 @@ function ActionButton({
   );
 }
 
-function Modal({ children }: { children: React.ReactNode }) {
-  return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        display: "grid",
-        placeItems: "center",
-        background: "rgba(0,0,0,0.55)",
-        zIndex: 10,
-      }}
-    >
-      <div
-        style={{
-          background: "#111827",
-          border: "2px solid #f59e0b",
-          borderRadius: 12,
-          padding: 24,
-          color: "#eeeeec",
-          textAlign: "center",
-          fontFamily: "system-ui, sans-serif",
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
+

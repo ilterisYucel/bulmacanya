@@ -19,6 +19,7 @@ import {
   Sprite,
   type FederatedPointerEvent,
 } from "pixi.js";
+import { LevelEndModal, useEndDelay } from "../../shared/LevelEndModal";
 import { canPlace } from "../model/board";
 import { PIECES, PIECE_ORIGINS, rotateCW } from "../model/pieces";
 import {
@@ -61,7 +62,8 @@ const CUR_TILE_CELLS = 2;
 // K32: "sonraki" parçalar 1.5 → 2 hücre; 1.5'te şekiller okunmuyordu.
 const NEXT_TILE_CELLS = 2;
 
-const VICTORY_AUTO_NEXT_MS = 1500;
+// Modal faz değişiminden 700 ms sonra indiği için toplam görünürlük ~1.5 sn kalır.
+const VICTORY_AUTO_NEXT_MS = 2200;
 
 export function ShapetrisRoot({
   api,
@@ -78,6 +80,7 @@ export function ShapetrisRoot({
   const [selectMode, setSelectMode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [tutorialStep, setTutorialStep] = useState(0);
+  const showEnd = useEndDelay(snapshot.phase);
 
   useEffect(() => {
     return api.subscribe(() => setSnapshot(api.getSnapshot()));
@@ -340,30 +343,30 @@ export function ShapetrisRoot({
         </div>
       )}
 
-      {snapshot.phase === "gameover" && (
-        <Modal>
-          <h2>{STR.gameOver}</h2>
-          <p>
-            {STR.score}: {snapshot.totalScore}
-          </p>
+      {showEnd && snapshot.phase === "gameover" && (
+        <LevelEndModal
+          kind="failure"
+          title={STR.gameOver}
+          lines={[`${STR.score}: ${snapshot.totalScore}`]}
+        >
           <button style={btnStyle} onClick={() => api.restartLevel()}>
             {STR.restart}
           </button>
-        </Modal>
+        </LevelEndModal>
       )}
 
-      {snapshot.phase === "victory" && (
-        <Modal>
-          <h2>
-            {snapshot.campaignComplete
+      {showEnd && snapshot.phase === "victory" && (
+        <LevelEndModal
+          kind="success"
+          title={
+            snapshot.campaignComplete
               ? STR.campaignDone
               : snapshot.mode === "daily"
                 ? STR.dailyDone
-                : STR.victory}
-          </h2>
-          <p>
-            {STR.score}: {snapshot.totalScore}
-          </p>
+                : STR.victory
+          }
+          lines={[`${STR.score}: ${snapshot.totalScore}`]}
+        >
           {snapshot.campaignComplete || snapshot.mode === "daily" ? (
             <button style={btnStyle} onClick={() => api.exit()}>
               {STR.exit}
@@ -373,7 +376,7 @@ export function ShapetrisRoot({
               {STR.next}
             </button>
           )}
-        </Modal>
+        </LevelEndModal>
       )}
 
       {tutorial && tutorialStep >= 0 && snapshot.phase === "playing" && (
@@ -463,33 +466,7 @@ function TutorialOverlay({
   );
 }
 
-function Modal({ children }: { children: React.ReactNode }) {
-  return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        display: "grid",
-        placeItems: "center",
-        background: "rgba(0,0,0,0.55)",
-      }}
-    >
-      <div
-        style={{
-          background: "#2E3436",
-          border: "2px solid #4f46e5",
-          borderRadius: 12,
-          padding: 24,
-          color: "#eeeeec",
-          textAlign: "center",
-          fontFamily: "system-ui, sans-serif",
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
+
 
 function rotated(piece: TrayPiece): number[][] {
   let p = PIECES[piece.tileId]!;

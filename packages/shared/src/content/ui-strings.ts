@@ -23,6 +23,13 @@ export interface EzberStrings {
   wrongLock: string;
   letters: string;
   answers: string;
+  hint: string;
+  hintPeek: string;
+  hintFlash: string;
+  hintTime: string;
+  peekArmed: string;
+  noCoins: string;
+  close: string;
 }
 
 export const EZBER_STRINGS: Record<Language, EzberStrings> = {
@@ -43,6 +50,13 @@ export const EZBER_STRINGS: Record<Language, EzberStrings> = {
     wrongLock: "Yanlış kilit · +2 açma",
     letters: "Harf",
     answers: "Cevap",
+    hint: "İpucu",
+    hintPeek: "Gözetle",
+    hintFlash: "Sis Kalktı",
+    hintTime: "Süre Ekle",
+    peekArmed: "Gözetlemek için kapalı bir yuvaya dokun",
+    noCoins: "İpucu alınamadı — coin yetersiz olabilir.",
+    close: "Kapat",
   },
   en: {
     level: "Level",
@@ -61,6 +75,13 @@ export const EZBER_STRINGS: Record<Language, EzberStrings> = {
     wrongLock: "Wrong lock · +2 opens",
     letters: "Letter",
     answers: "Answer",
+    hint: "Hint",
+    hintPeek: "Peek",
+    hintFlash: "Clear Fog",
+    hintTime: "Add Time",
+    peekArmed: "Tap a closed tile to peek",
+    noCoins: "Hint unavailable — you may not have enough coins.",
+    close: "Close",
   },
   ru: {
     level: "Уровень",
@@ -79,6 +100,13 @@ export const EZBER_STRINGS: Record<Language, EzberStrings> = {
     wrongLock: "Неверно · +2 открытия",
     letters: "Буква",
     answers: "Ответ",
+    hint: "Подсказка",
+    hintPeek: "Подглядеть",
+    hintFlash: "Рассеять туман",
+    hintTime: "Добавить время",
+    peekArmed: "Нажми на закрытую клетку, чтобы подглядеть",
+    noCoins: "Подсказка недоступна — возможно, не хватает монет.",
+    close: "Закрыть",
   },
 };
 
