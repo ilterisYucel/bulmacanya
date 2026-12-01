@@ -12,7 +12,10 @@
     "./isinci": "./src/isinci/index.ts",
     "./isinci/hints": "./src/isinci/model/hints.ts",
     "./cilingir": "./src/cilingir/index.ts",
-    "./cilingir/hints": "./src/cilingir/model/hints.ts"
+    "./cilingir/hints": "./src/cilingir/model/hints.ts",
+    "./desen-carki": "./src/desen-carki/index.ts",
+    "./desen-carki/hints": "./src/desen-carki/model/hints.ts",
+    "./ezberci": "./src/ezberci/index.ts"
   },
   "scripts": {
     "test": "bun test",
@@ -23,6 +26,8 @@
     "e2e:game7": "DD_E2E=1 bun test e2e/game7.e2e.test.ts",
     "e2e:isinci": "DD_E2E=1 bun test e2e/isinci.e2e.test.ts",
     "e2e:cilingir": "DD_E2E=1 bun test e2e/cilingir.e2e.test.ts",
+    "e2e:desen-carki": "DD_E2E=1 bun test e2e/desen-carki.e2e.test.ts",
+    "e2e:ezberci": "DD_E2E=1 bun test e2e/ezberci.e2e.test.ts",
     "e2e": "DD_E2E=1 bun test e2e"
   },
   "nx": {

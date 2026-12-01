@@ -5,15 +5,15 @@ tags: [oyun, cilingir, halka, kelime, kilit, entegrasyon, spec]
 review_date: 2026-11-29
 ---
 
-# FAZ-CILINGIR-ENTEGRASYONU — SPEC (Çilingir)
+# FAZ-CILINGIR-ENTEGRASYONU — SPEC (SözKilit)
 
-> **İş akışı aşaması:** 2/5 — sözleşme + test (SPEC onayı: isim Çilingir, modlar Anahtar/Bilmece/Turbo, kademeler 3-4 / 4-5 / 5-6 / 7-8 (Uzman), bonus kelime).
-> **Durum:** 🟡 Geliştirmede → build tamam (2026-11-29); reviewer turu bekliyor. Kapı: `check` 7/7, games **252 pass / 68 skip**, app **55 pass**, Çilingir e2e **22/22** (diğer 36 önceki koşumdan yeşil), build yeşil.
+> **İş akışı aşaması:** 2/5 — sözleşme + test (SPEC onayı: isim SözKilit, modlar Anahtar/Bilmece/Turbo, kademeler 3-4 / 4-5 / 5-6 / 7-8 (Uzman), bonus kelime).
+> **Durum:** 🟡 Geliştirmede → build tamam (2026-11-29); reviewer turu bekliyor. Kapı: `check` 7/7, games **252 pass / 68 skip**, app **55 pass**, SözKilit e2e **22/22** (diğer 36 önceki koşumdan yeşil), build yeşil.
 > **İlişkili:** [SPEC-SABLONU](SPEC-SABLONU.md), [AGENTS-GAMES](../AGENTS-GAMES.md), [README §2/§7.3.2](../README.md)
 
 ## 1. Oyun Kimliği
 
-**Çilingir** (modül ID: `cilingir`) — iç içe harf halkalarını kilit gibi çevirip okuma penceresinde kelime oluşturma. Halka sayısı = hedef kelime uzunluğu. Hedef kelimeyi pencereye getiren oyuncu bölümü bitirir; başka ışınlarda oluşan geçerli kelimeler **bonus** puan verir.
+**SözKilit** (modül ID: `cilingir`; eski ad: Çilingir) — iç içe harf halkalarını kilit gibi çevirip okuma penceresinde kelime oluşturma. Halka sayısı = hedef kelime uzunluğu. Hedef kelimeyi pencereye getiren oyuncu bölümü bitirir; başka ışınlarda oluşan geçerli kelimeler **bonus** puan verir.
 
 - **Tür:** Kelime / mantık (zeka + dikkat)
 - **Kontroller:** halkayı sürükle (her `2π/K` adımda ±1) veya dokun (+1 adım)

@@ -27,6 +27,7 @@ import {
 } from "../lib/progress";
 import type { IconName } from "@bulmacanya/ui";
 import { GameHero, Icon } from "../../../shared/ui";
+import { t, type TrKey } from "../../../shared/lib";
 import { loadSettings } from "../../../features/settings";
 
 // shortcut: shell ipucu ekonomisi FAZ-1'de; şimdilik ipucu onayı her zaman verilir.
@@ -88,7 +89,7 @@ export function DuseninDostuHub({ onBack }: { onBack: () => void }) {
   };
 
   const ctaLabel = (mode: GameMode): string =>
-    mode === "daily" && done ? "Bugün tamamlandı" : "Başla";
+    mode === "daily" && done ? t("hub.todayDone") : t("common.start");
 
   return (
     <IonPage>
@@ -97,7 +98,7 @@ export function DuseninDostuHub({ onBack }: { onBack: () => void }) {
           <GameHero
             icon="climber"
             title="Düşenin Dostu"
-            description="Kutuya dokun — ip kancası gider ve etrafında sallanırsın. Boşluğa dokun — bırak, teğet hızla uç. Dikenlere ne ipin ne bedenin değmeli."
+            description={t("games.dusenin-dostu.description")}
             onBack={onBack}
             onHowTo={() => void run("endless", "kolay", true)}
           />
@@ -108,10 +109,10 @@ export function DuseninDostuHub({ onBack }: { onBack: () => void }) {
               return (
                 <IonCard key={m.id}>
                   <IonCardTitle style={{ padding: "8px 12px" }}>
-                    <Icon name={m.icon} size={20} /> {m.name}
+                    <Icon name={m.icon} size={20} /> {t(`mode.dusenin.${m.id}.name` as TrKey)}
                   </IonCardTitle>
                   <IonCardContent>
-                    <p>{m.desc}</p>
+                    <p>{t(`mode.dusenin.${m.id}.desc` as TrKey)}</p>
                     <IonButton
                       expand="block"
                       disabled={busy || modeDone}
@@ -127,16 +128,16 @@ export function DuseninDostuHub({ onBack }: { onBack: () => void }) {
                         marginTop: 8,
                       }}
                     >
-                      {TIERS.map((t) => {
-                        const locked = tierLocked(m.id, t.id);
+                      {TIERS.map((tier) => {
+                        const locked = tierLocked(m.id, tier.id);
                         return (
                           <IonButton
-                            key={t.id}
+                            key={tier.id}
                             size="small"
                             disabled={busy || modeDone || locked}
-                            onClick={() => void run(m.id, t.id, !tutorialDone())}
+                            onClick={() => void run(m.id, tier.id, !tutorialDone())}
                           >
-                            {t.name}
+                            {t(`tier.${tier.id}` as TrKey)}
                             {locked ? <Icon name="lock" size={16} /> : ""}
                           </IonButton>
                         );

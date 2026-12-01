@@ -1,5 +1,5 @@
 /**
- * rings — Çilingir çekirdeği: tam dolu iç içe harf kadranları (SAF).
+ * rings — SözKilit çekirdeği: tam dolu iç içe harf kadranları (SAF).
  *
  * - Halka i (0 = iç) yarıçapı `token·(r0+i)`; harf boyutu token; harf aralığı
  *   `0.95·token` → halka başına harf sayısı `slots[i] = floor(2π(r0+i)/0.95)`.
@@ -10,7 +10,7 @@
  *
  * Sözlük `@bulmacanya/shared` (tr-words) — Game7 ile ortak.
  */
-import { WORD_LIST } from "@bulmacanya/shared";
+import { wordsFor, type Language } from "@bulmacanya/shared";
 
 export type CilingirMode = "anahtar" | "bilmece" | "turbo";
 export type CilingirTier = "kolay" | "orta" | "zor" | "uzman";
@@ -64,48 +64,70 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
-/** Harf frekansı (tüm küratörlü listeden) — dolgu harfleri. */
-const LETTERS = (() => {
+/** Harf frekansı (dil sözlüğünden) — dolgu harfleri. */
+const LETTERS_BY_LANG = new Map<Language, { entries: [string, number][]; total: number }>();
+
+function lettersFor(language: Language) {
+  const hit = LETTERS_BY_LANG.get(language);
+  if (hit) return hit;
   const counts = new Map<string, number>();
-  for (const entry of WORD_LIST) {
+  for (const entry of wordsFor(language)) {
     for (const ch of entry.word) counts.set(ch, (counts.get(ch) ?? 0) + 1);
   }
   const entries = [...counts.entries()];
   const total = entries.reduce((sum, [, count]) => sum + count, 0);
-  return { entries, total };
-})();
+  const value = { entries, total };
+  LETTERS_BY_LANG.set(language, value);
+  return value;
+}
 
-function randomLetter(rng: () => number): string {
-  let r = rng() * LETTERS.total;
-  for (const [letter, count] of LETTERS.entries) {
+function randomLetter(rng: () => number, language: Language): string {
+  const letters = lettersFor(language);
+  let r = rng() * letters.total;
+  for (const [letter, count] of letters.entries) {
     r -= count;
     if (r < 0) return letter;
   }
-  return LETTERS.entries[LETTERS.entries.length - 1]![0];
+  return letters.entries[letters.entries.length - 1]![0];
 }
 
-const DICTS = new Map<number, Set<string>>();
+const DICTS = new Map<string, Set<string>>();
 
-export function dictionaryFor(length: number): Set<string> {
-  const hit = DICTS.get(length);
+export function dictionaryFor(length: number, language: Language = "tr"): Set<string> {
+  const key = `${language}:${length}`;
+  const hit = DICTS.get(key);
   if (hit) return hit;
   const set = new Set(
-    WORD_LIST.filter((entry) => entry.word.length === length).map((entry) => entry.word),
+    wordsFor(language)
+      .filter((entry) => entry.word.length === length)
+      .map((entry) => entry.word),
   );
-  DICTS.set(length, set);
+  DICTS.set(key, set);
   return set;
 }
 
-export function categoryOf(word: string): string | null {
-  return WORD_LIST.find((entry) => entry.word === word)?.category ?? null;
+export function categoryOf(word: string, language: Language = "tr"): string | null {
+  return wordsFor(language).find((entry) => entry.word === word)?.category ?? null;
 }
 
-/** `tier` + rng ile deterministik bulmaca (hedef her zaman çözülebilir). */
-export function generatePuzzle(tier: CilingirTier, rng: () => number): Puzzle {
+/** `tier` + `mode` + rng ile deterministik bulmaca (hedef her zaman çözülebilir).
+ *
+ * Bilmece modu kategori ipucu verdiği için yalnız **kategorili** kelimelerden seçer;
+ * anahtar/turbo hedef kelimeyi zaten gösterdiğinden uzunlukla eşleşen TÜM
+ * kelimelerden seçer (kategorisiz genişletme partisi de havuza girer).
+ */
+export function generatePuzzle(
+  tier: CilingirTier,
+  rng: () => number,
+  mode: CilingirMode = "bilmece",
+  language: Language = "tr",
+): Puzzle {
   const rules = TIER_RULES[tier];
   const length = rules.min + Math.floor(rng() * (rules.max - rules.min + 1));
-  const pool = WORD_LIST.filter(
-    (entry) => entry.word.length === length && entry.category !== undefined,
+  const pool = wordsFor(language).filter(
+    (entry) =>
+      entry.word.length === length &&
+      (mode === "bilmece" ? entry.category !== undefined : true),
   );
   if (pool.length === 0) {
     throw new Error(`LEVEL_DATA_EMPTY: ${length} harflik kelime yok`);
@@ -118,7 +140,7 @@ export function generatePuzzle(tier: CilingirTier, rng: () => number): Puzzle {
   const solution: number[] = [];
   for (let i = 0; i < length; i++) {
     const count = slots[i]!;
-    const ring = Array.from({ length: count }, () => randomLetter(rng));
+    const ring = Array.from({ length: count }, () => randomLetter(rng, language));
     const slot = Math.floor(rng() * count);
     ring[slot] = word[i]!;
     rings.push(ring);

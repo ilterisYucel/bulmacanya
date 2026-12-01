@@ -19,6 +19,8 @@ export interface PoolInput {
   pattern?: readonly (string | null)[];
   /** 0..1 — çeldiricinin toplam havuzdaki hedef oranı */
   distractorRatio: number;
+  /** Aktif dil alfabesi (yoksa TR). */
+  alphabet?: readonly string[];
 }
 
 export interface LetterPool {
@@ -54,7 +56,7 @@ export function buildLetterPool(input: PoolInput, rng: () => number): LetterPool
   const ratio = Math.min(0.99, Math.max(0, input.distractorRatio));
   const distractorTarget = Math.round((targetLetters.length * ratio) / (1 - ratio));
   const targetSet = new Set(counts.keys());
-  const candidateChars = [...TR_ALPHABET].filter((c) => !targetSet.has(c));
+  const candidateChars = [...(input.alphabet ?? TR_ALPHABET)].filter((c) => !targetSet.has(c));
   for (let i = candidateChars.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [candidateChars[i], candidateChars[j]] = [candidateChars[j]!, candidateChars[i]!];

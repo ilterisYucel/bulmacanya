@@ -12,6 +12,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Application, extend } from "@pixi/react";
 import { Graphics, Text, type TextStyleOptions } from "pixi.js";
+import { CATEGORY_LABELS, CILINGIR_STRINGS } from "@bulmacanya/shared";
 import { GameScreen } from "../../shared/GameScreen";
 import {
   angleAt,
@@ -339,7 +340,7 @@ export function CilingirStage({ api }: StageProps) {
     setHintOpen(false);
     const ok = await api.requestHint(type);
     if (ok) return;
-    setHintMsg("İpucu alınamadı — coin yetersiz olabilir.");
+    setHintMsg(S.hintFail);
     setTimeout(() => setHintMsg(null), 2500);
   };
 
@@ -357,21 +358,22 @@ export function CilingirStage({ api }: StageProps) {
   const showWindow = snapshot.length >= 7 && layout.valid;
   const windowFont = Math.min(22, Math.max(15, layout.font * 1.5));
 
+  const S = CILINGIR_STRINGS[snapshot.language];
   const targetText =
     snapshot.mode === "bilmece"
       ? snapshot.word
-        ? `İpucu kelime: ${snapshot.word}`
-        : `Kategori: ${(snapshot.category ?? "?").toUpperCase()} · ${snapshot.length} harf`
-      : `Hedef: ${snapshot.word ?? ""}`;
+        ? `${S.hintWord}: ${snapshot.word}`
+        : `${S.category}: ${(CATEGORY_LABELS[snapshot.category ?? ""]?.[snapshot.language] ?? snapshot.category ?? "?").toUpperCase()} · ${snapshot.length} ${S.lettersSuffix}`
+      : `${S.target}: ${snapshot.word ?? ""}`;
 
   const stats = [
-    { label: "Bölüm", value: String(snapshot.levelNo + 1), icon: "flag" as const },
-    { label: "Hamle", value: String(snapshot.moves), icon: "refresh" as const },
-    { label: "Skor", value: String(snapshot.score), icon: "star" as const },
+    { label: S.level, value: String(snapshot.levelNo + 1), icon: "flag" as const },
+    { label: S.moves, value: String(snapshot.moves), icon: "refresh" as const },
+    { label: S.score, value: String(snapshot.score), icon: "star" as const },
     ...(snapshot.timeLeft !== null
       ? [
           {
-            label: "Süre",
+            label: S.time,
             value: `${Math.ceil(snapshot.timeLeft)}s`,
             icon: "timer" as const,
           },
@@ -444,24 +446,24 @@ export function CilingirStage({ api }: StageProps) {
     <div style={{ position: "absolute", inset: 0 }}>
       <GameScreen
         icon="lock"
-        title="Çilingir"
+        title="SözKilit"
         canvasRef={holderRef}
         stats={stats}
         actions={[
           {
             id: "hint",
             icon: "hint",
-            label: "İpucu",
+            label: S.hint,
             disabled: snapshot.phase !== "playing",
             onClick: () => setHintOpen((open) => !open),
           },
           {
             id: "restart",
             icon: "refresh",
-            label: "Yeniden",
+            label: S.restart,
             onClick: () => api.restart(),
           },
-          { id: "exit", icon: "back", label: "Çıkış", onClick: () => api.exit() },
+          { id: "exit", icon: "back", label: S.exit, onClick: () => api.exit() },
         ]}
       >
         <div style={{ position: "absolute", inset: 0, background: BG }}>
@@ -692,14 +694,14 @@ export function CilingirStage({ api }: StageProps) {
                 minWidth: 240,
               }}
             >
-              <strong>İpucu</strong>
+              <strong>{S.hint}</strong>
               <HintButton
-                label={`Harf Göster · ${HINT_COSTS["harf-goster"]} coin`}
+                label={`${S.hintHarf} · ${HINT_COSTS["harf-goster"]} coin`}
                 disabled={!snapshot.hintAvailable["harf-goster"]}
                 onClick={() => void useHint("harf-goster")}
               />
               <HintButton
-                label={`Kelime Göster · ${HINT_COSTS["kelime-goster"]} coin`}
+                label={`${S.hintKelime} · ${HINT_COSTS["kelime-goster"]} coin`}
                 disabled={!snapshot.hintAvailable["kelime-goster"]}
                 onClick={() => void useHint("kelime-goster")}
               />
@@ -716,7 +718,7 @@ export function CilingirStage({ api }: StageProps) {
                 }}
                 onClick={() => setHintOpen(false)}
               >
-                Kapat
+                {S.close}
               </button>
             </div>
           )}
@@ -743,13 +745,13 @@ export function CilingirStage({ api }: StageProps) {
 
           {snapshot.phase === "victory" && (
             <Modal>
-              <h2>Kilit açıldı!</h2>
+              <h2>{S.won}</h2>
               <p>
-                {snapshot.lastWord ?? snapshot.word} · {snapshot.moves} hamle ·
-                Kazanç +{snapshot.lastGain}
+                {snapshot.lastWord ?? snapshot.word} · {snapshot.moves} {S.moves} ·
+                {S.gain} +{snapshot.lastGain}
               </p>
               <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                <ActionButton label="Sonraki" onClick={() => api.nextLevel()} />
+                <ActionButton label={S.next} onClick={() => api.nextLevel()} />
                 <ActionButton
                   label="Çıkış"
                   variant="ghost"
@@ -761,10 +763,10 @@ export function CilingirStage({ api }: StageProps) {
 
           {snapshot.phase === "gameover" && (
             <Modal>
-              <h2>Süre doldu</h2>
+              <h2>{S.timeup}</h2>
               <p>{snapshot.word ?? ""}</p>
               <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                <ActionButton label="Yeniden" onClick={() => api.restart()} />
+                <ActionButton label={S.restart} onClick={() => api.restart()} />
                 <ActionButton
                   label="Çıkış"
                   variant="ghost"
@@ -784,7 +786,7 @@ export function CilingirStage({ api }: StageProps) {
                 color: "#eeeeec",
               }}
             >
-              Ekran çok küçük — daha büyük bir alan gerekli.
+              {S.small}
             </div>
           )}
         </div>

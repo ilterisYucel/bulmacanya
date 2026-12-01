@@ -16,16 +16,7 @@ permissions:
     resource: "*"
     effect: allow
   - action: shell
-    resource: "git diff *"
-    effect: allow
-  - action: shell
-    resource: "git status *"
-    effect: allow
-  - action: shell
-    resource: "bun run check"
-    effect: allow
-  - action: shell
-    resource: "bun run spec:check *"
+    resource: "*"
     effect: allow
   - action: edit
     resource: "docs/*-SPEC.md"

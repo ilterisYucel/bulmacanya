@@ -21,6 +21,7 @@ import {
   type ShapetrisTheme,
 } from "../lib/checkpoint";
 import { GameHero, Icon } from "../../../shared/ui";
+import { t, type TrKey } from "../../../shared/lib";
 import { devLocksBypassed } from "../../../features/game-shell";
 
 // shortcut: shell ipucu ekonomisi (coin/reklam kararı) FAZ-1'de geliyor;
@@ -104,8 +105,8 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
   const endlessOpen = devOpen || completed.zor;
   const campaignCheckpoint = checkpoint?.mode === "campaign" ? checkpoint : null;
   const campaignLabel = campaignCheckpoint
-    ? `Devam Et (${DIFFICULTIES.find((d) => d.id === campaignCheckpoint.difficulty)?.name ?? campaignCheckpoint.difficulty} ${Math.min(campaignCheckpoint.levelNo + 1, 100)})`
-    : "Başla";
+    ? `${t("common.continue")} (${t(`tier.${campaignCheckpoint.difficulty}` as TrKey)} ${Math.min(campaignCheckpoint.levelNo + 1, 100)})`
+    : t("common.start");
 
   const startLevelFor = (difficulty: CampaignDifficulty): number =>
     campaignCheckpoint?.difficulty === difficulty ? campaignCheckpoint.levelNo : 0;
@@ -119,18 +120,18 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
           <GameHero
             icon="tetromino"
             title="TetroVizyon"
-            description="Tetrominoları sürükle, yeşil şekli tamamla. Dolu satır ve sütunlar silinir."
+            description={t("games.shapetris.description")}
             onBack={onBack}
             onHowTo={() =>
               void run({ mode: "campaign", campaignDifficulty: "kolay", tutorial: true })
             }
             aside={
-              <div className="theme-picker" role="group" aria-label="Tema">
+              <div className="theme-picker" role="group" aria-label={t("hub.theme")}>
                 <button
                   type="button"
                   className={`theme-picker__item${theme === "casual" ? " is-active" : ""}`}
                   aria-pressed={theme === "casual"}
-                  aria-label="Casual tema"
+                  aria-label={`${t("hub.theme")} Casual`}
                   title="Casual"
                   onClick={() => {
                     setTheme("casual");
@@ -143,7 +144,7 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
                   type="button"
                   className={`theme-picker__item${theme === "neon" ? " is-active" : ""}`}
                   aria-pressed={theme === "neon"}
-                  aria-label="Neon tema"
+                  aria-label={`${t("hub.theme")} Neon`}
                   title="Neon"
                   onClick={() => {
                     setTheme("neon");
@@ -158,7 +159,7 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
 
           <div style={{ padding: "8px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
             <IonCard>
-              <IonCardTitle style={{ padding: "8px 12px" }}>Kampanya</IonCardTitle>
+              <IonCardTitle style={{ padding: "8px 12px" }}>{t("hub.campaign")}</IonCardTitle>
               <IonCardContent>
                 <p>Bölümleri sırayla çöz; üst zorluklar tamamlanınca açılır.</p>
                 <IonButton
@@ -194,14 +195,14 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
                         })
                       }
                     >
-                      {d.name}
+                      {t(`tier.${d.id}` as TrKey)}
                       {locked(d.id) ? <Icon name="lock" size={16} /> : ""}
                     </IonButton>
                   ))}
                 </div>
                 <p style={{ fontSize: 12, color: "#999999", marginTop: 6 }}>
                   {DIFFICULTIES.filter((d) => !locked(d.id))
-                    .map((d) => `${d.name} ${difficultyProgress(d.id)}/100`)
+                    .map((d) => `${t(`tier.${d.id}` as TrKey)} ${difficultyProgress(d.id)}/100`)
                     .join(" · ")}
                 </p>
               </IonCardContent>
@@ -209,10 +210,10 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
 
             <IonCard>
               <IonCardTitle style={{ padding: "8px 12px" }}>
-                Günlük Puzzle {todayDone ? <Icon name="check" size={16} /> : ""}
+                {t("hub.dailyPuzzle")} {todayDone ? <Icon name="check" size={16} /> : ""}
               </IonCardTitle>
               <IonCardContent>
-                <p>{todayDone ? "Bugünkü tamamlandı" : "Herkes aynı puzzle'ı çözer"}</p>
+                <p>{todayDone ? t("hub.todayDone") : t("hub.todayPuzzle")}</p>
                 <IonButton
                   expand="block"
                   disabled={busy || todayDone}
@@ -228,7 +229,7 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
                       disabled={busy || todayDone || dailyLocked(d.id)}
                       onClick={() => void run({ mode: "daily", difficulty: i as 0 | 1 | 2 })}
                     >
-                      {d.name}
+                      {t(`tier.${d.id}` as TrKey)}
                       {dailyLocked(d.id) ? <Icon name="lock" size={16} /> : ""}
                     </IonButton>
                   ))}
@@ -243,8 +244,8 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
               <IonCardContent>
                 <p>
                   {endlessOpen
-                    ? "Sayaç tohumlu sonsuz puzzle"
-                    : "Zor kampanyayı bitirince açılır"}
+                    ? t("hub.endlessPuzzle")
+                    : t("hub.endlessLocked")}
                 </p>
                 <IonButton
                   expand="block"
@@ -261,7 +262,7 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
                       disabled={busy || !endlessOpen}
                       onClick={() => void run({ mode: "endless", difficulty: i as 0 | 1 | 2 })}
                     >
-                      {d.name}
+                      {t(`tier.${d.id}` as TrKey)}
                     </IonButton>
                   ))}
                 </div>

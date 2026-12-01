@@ -1,4 +1,5 @@
-/** Çilingir API tipleri — UI ↔ modül köprüsü. */
+/** SözKilit API tipleri — UI ↔ modül köprüsü. */
+import type { Language } from "@bulmacanya/shared";
 import type { CilingirMode, CilingirTier } from "./rings";
 import type { CilingirHintType } from "./hints";
 
@@ -6,6 +7,7 @@ export type CilingirPhase = "playing" | "victory" | "gameover";
 
 export interface CilingirSnapshot {
   mode: CilingirMode;
+  language: Language;
   tier: CilingirTier;
   levelNo: number;
   phase: CilingirPhase;

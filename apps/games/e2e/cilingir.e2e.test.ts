@@ -1,5 +1,5 @@
 /**
- * Çilingir e2e — 3 mod × 3 kademe gerçek UI + cüzdan + ipucu + kilit + sürükleme.
+ * SözKilit e2e — 3 mod × 3 kademe gerçek UI + cüzdan + ipucu + kilit + sürükleme.
  *
  * Çözüm: snapshot.solution rotasyonları `setRotation` ile uygulanır (üretim garantisi).
  * Çalıştırma: DD_E2E=1 bun test apps/games/e2e/cilingir.e2e.test.ts
@@ -72,7 +72,7 @@ async function openHub(page: Page, forceLocks: boolean): Promise<void> {
     { force: forceLocks },
   );
   await page.goto(BASE, { waitUntil: "networkidle" });
-  await page.locator(".game-card", { hasText: "Çilingir" }).click();
+  await page.locator(".game-card", { hasText: "SözKilit" }).click();
 }
 
 async function launch(page: Page, modeLabel: string, tier: string): Promise<void> {
@@ -129,7 +129,7 @@ async function assertStripBelowBanner(page: Page): Promise<void> {
   expect(strip!.y + strip!.height).toBeLessThan(circleTop); // halkaya değmiyor
 }
 
-describe.skipIf(!RUN)("Çilingir e2e — 3 mod × 3 kademe", () => {
+describe.skipIf(!RUN)("SözKilit e2e — 3 mod × 3 kademe", () => {
   let browser: Browser;
   const contexts: BrowserContext[] = [];
 
@@ -428,7 +428,7 @@ describe.skipIf(!RUN)("Çilingir e2e — 3 mod × 3 kademe", () => {
       localStorage.setItem("bc.profile", JSON.stringify({ coins: 5 }));
     });
     await page.goto(BASE, { waitUntil: "networkidle" });
-    await page.locator(".game-card", { hasText: "Çilingir" }).click();
+    await page.locator(".game-card", { hasText: "SözKilit" }).click();
     await launch(page, "Bilmece", "Orta");
     expect(await coins(page)).toBe(5);
 

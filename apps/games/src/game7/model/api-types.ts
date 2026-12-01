@@ -1,6 +1,7 @@
 /**
  * api-types — Game7Module ↔ UI köprüsü (UC-7, §4). SAF (yalnız model tipleri).
  */
+import type { Language } from "@bulmacanya/shared";
 import type { Game7Mode, Tier } from "./words";
 import type { Signal } from "./word-check";
 import type { Pattern } from "./patterns";
@@ -26,6 +27,7 @@ export interface Game7BalloonView {
 
 export interface Game7Snapshot {
   mode: Game7Mode;
+  language: Language;
   tier: Tier;
   levelNo: number;
   phase: Game7Phase;

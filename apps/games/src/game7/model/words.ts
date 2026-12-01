@@ -12,6 +12,8 @@
  */
 import {
   WORD_LIST,
+  wordsFor,
+  type Language,
   type WordEntry,
   type WordTier,
 } from "@bulmacanya/shared";
@@ -47,8 +49,9 @@ export function pickWord(
   minLen: number,
   maxLen: number,
   rng: () => number,
+  language: Language = "tr",
 ): string {
-  const pool = WORD_LIST.filter(
+  const pool = wordsFor(language).filter(
     (w) => tierMatches(w, tier) && w.word.length >= minLen && w.word.length <= maxLen,
   );
   if (pool.length === 0) {
@@ -58,8 +61,13 @@ export function pickWord(
 }
 
 /** Dedektif: kategori + uzunluk + tier filtreli aday seti (FR-3.7 boşsa fırlar). */
-export function candidatesFor(category: string, length: number, tier: Tier): string[] {
-  const list = WORD_LIST.filter(
+export function candidatesFor(
+  category: string,
+  length: number,
+  tier: Tier,
+  language: Language = "tr",
+): string[] {
+  const list = wordsFor(language).filter(
     (w) => tierMatches(w, tier) && w.category === category && w.word.length === length,
   ).map((w) => w.word);
   if (list.length === 0) {
@@ -72,8 +80,9 @@ export function candidatesFor(category: string, length: number, tier: Tier): str
 export function wordsMatching(
   pattern: readonly (string | null)[],
   tier: Tier,
+  language: Language = "tr",
 ): string[] {
-  const list = WORD_LIST.filter(
+  const list = wordsFor(language).filter(
     (w) => tierMatches(w, tier) && patternMatch(w.word, pattern),
   ).map((w) => w.word);
   if (list.length === 0) {
@@ -83,6 +92,6 @@ export function wordsMatching(
 }
 
 /** Sabit kazanç: tam kelime tier sözlüğünde geçerli mi (FR-3.3). */
-export function hasWord(word: string, tier: Tier): boolean {
-  return WORD_LIST.some((w) => tierMatches(w, tier) && w.word === word);
+export function hasWord(word: string, tier: Tier, language: Language = "tr"): boolean {
+  return wordsFor(language).some((w) => tierMatches(w, tier) && w.word === word);
 }

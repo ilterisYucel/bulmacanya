@@ -12,8 +12,9 @@ import {
   solutionRotations,
   windowWord,
 } from "./rings";
+import { EN_WORDS, RU_WORDS } from "@bulmacanya/shared";
 
-describe("Çilingir üretim — tam dolu kadranlar", () => {
+describe("SözKilit üretim — tam dolu kadranlar", () => {
   for (const tier of ["kolay", "orta", "zor", "uzman"] as const) {
     test(`${tier}: L∈[${TIER_RULES[tier].min},${TIER_RULES[tier].max}], boşluksuz halka sayıları, çözüm var`, () => {
       for (let seed = 1; seed <= 30; seed++) {
@@ -46,6 +47,18 @@ describe("Çilingir üretim — tam dolu kadranlar", () => {
     expect(a).toEqual(b);
   });
 
+  test("mod havuzu: bilmece kategorili, anahtar/turbo tüm kelimeler", () => {
+    let anahtarUncategorized = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const bilmece = generatePuzzle("orta", mulberry32(seed), "bilmece");
+      expect(bilmece.category).not.toBeNull();
+      const anahtar = generatePuzzle("orta", mulberry32(seed), "anahtar");
+      if (anahtar.category === null) anahtarUncategorized += 1;
+    }
+    // Kategorisiz genişletme kelimeleri anahtar/turbo havuzuna girmiş olmalı.
+    expect(anahtarUncategorized).toBeGreaterThan(0);
+  });
+
   test("halka harf sayıları dışa doğru artar (L=6 ve L=8)", () => {
     expect(Array.from({ length: 6 }, (_, i) => ringSlots(i))).toEqual([
       6, 13, 19, 26, 33, 39,
@@ -63,7 +76,7 @@ describe("Çilingir üretim — tam dolu kadranlar", () => {
   });
 });
 
-describe("Çilingir doğrulama — dönüş + pencere kelimesi", () => {
+describe("SözKilit doğrulama — dönüş + pencere kelimesi", () => {
   test("rotate halka sayısına göre sarar", () => {
     expect(rotate([0, 0], 0, -1, 6)).toEqual([5, 0]);
     expect(rotate([5, 0], 0, 1, 6)).toEqual([0, 0]);
@@ -91,5 +104,29 @@ describe("Çilingir doğrulama — dönüş + pencere kelimesi", () => {
     expect(ring).not.toBeNull();
     expect(p.initial[ring!]).not.toBe(p.solution[ring!]);
     expect(hintRing(p, p.solution)).toBeNull();
+  });
+});
+
+describe("dil parametresi — sözlük seçimi", () => {
+  test("EN/RU üretimi ilgili sözlükten seçer", () => {
+    const enSet = new Set(EN_WORDS.map((e) => e.word));
+    const ruSet = new Set(RU_WORDS.map((e) => e.word));
+    for (let seed = 1; seed <= 40; seed++) {
+      expect(enSet.has(generatePuzzle("orta", mulberry32(seed), "anahtar", "en").word)).toBe(true);
+      expect(ruSet.has(generatePuzzle("orta", mulberry32(seed), "anahtar", "ru").word)).toBe(true);
+    }
+  });
+
+  test("EN/RU Bilmece kategorili kelime seçer", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      expect(generatePuzzle("orta", mulberry32(seed), "bilmece", "en").category).not.toBeNull();
+      expect(generatePuzzle("orta", mulberry32(seed), "bilmece", "ru").category).not.toBeNull();
+    }
+  });
+
+  test("dictionaryFor dil başına ayrı sözlük döndürür", () => {
+    expect(dictionaryFor(4, "en").has("BOOK")).toBe(true);
+    expect(dictionaryFor(4, "ru").has("КНИГА")).toBe(false); // 5 harf
+    expect(dictionaryFor(5, "ru").has("КНИГА")).toBe(true);
   });
 });

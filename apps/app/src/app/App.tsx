@@ -9,6 +9,8 @@ import { Game7Hub } from "../pages/game7-hub";
 import { DuseninDostuHub } from "../pages/dusenin-dostu-hub";
 import { IsinciHub } from "../pages/isinci-hub";
 import { CilingirHub } from "../pages/cilingir-hub";
+import { DesenCarkiHub } from "../pages/desen-carki-hub";
+import { EzberciHub } from "../pages/ezberci-hub";
 import type { ShapetrisHintHost } from "@bulmacanya/games/shapetris";
 import type { Game7HintHost } from "@bulmacanya/games/game7";
 import type { DuseninDostuHintHost } from "@bulmacanya/games/dusenin-dostu";
@@ -59,10 +61,22 @@ registerGame("isinci", async () => {
   return { default: new IsinciModule({ hintHost: isinciHintHost }) };
 });
 
-// Çilingir — dönen harf halkaları; ipuçları coin ile.
+// SözKilit — dönen harf halkaları; ipuçları coin ile.
 registerGame("cilingir", async () => {
   const { CilingirModule } = await import("@bulmacanya/games/cilingir");
   return { default: new CilingirModule() };
+});
+
+// DesenÇarkı — halkaları çevirip şekilleri eksenlerde hizala; ipuçları coin ile.
+registerGame("desen-carki", async () => {
+  const { DesenCarkiModule } = await import("@bulmacanya/games/desen-carki");
+  return { default: new DesenCarkiModule() };
+});
+
+// Ezberci — sisli harf penceresinden kelime kurma.
+registerGame("ezberci", async () => {
+  const { EzberciModule } = await import("@bulmacanya/games/ezberci");
+  return { default: new EzberciModule() };
 });
 
 type View =
@@ -71,7 +85,9 @@ type View =
   | "game7-hub"
   | "dusenin-dostu-hub"
   | "isinci-hub"
-  | "cilingir-hub";
+  | "cilingir-hub"
+  | "desen-carki-hub"
+  | "ezberci-hub";
 
 const HUB_VIEWS: Record<GameId, View> = {
   shapetris: "shapetris-hub",
@@ -79,6 +95,8 @@ const HUB_VIEWS: Record<GameId, View> = {
   "dusenin-dostu": "dusenin-dostu-hub",
   isinci: "isinci-hub",
   cilingir: "cilingir-hub",
+  "desen-carki": "desen-carki-hub",
+  ezberci: "ezberci-hub",
 };
 
 export function App() {
@@ -100,8 +118,12 @@ export function App() {
               <DuseninDostuHub onBack={() => setView("home")} />
             ) : view === "isinci-hub" ? (
               <IsinciHub onBack={() => setView("home")} />
-            ) : (
+            ) : view === "cilingir-hub" ? (
               <CilingirHub onBack={() => setView("home")} />
+            ) : view === "desen-carki-hub" ? (
+              <DesenCarkiHub onBack={() => setView("home")} />
+            ) : (
+              <EzberciHub onBack={() => setView("home")} />
             )}
           </IonContent>
         </IonPage>

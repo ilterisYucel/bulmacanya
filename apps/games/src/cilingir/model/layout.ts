@@ -1,5 +1,5 @@
 /**
- * layout — Çilingir responsive halka yerleşimi (SAF).
+ * layout — SözKilit responsive halka yerleşimi (SAF).
  *
  * Token çapı = iç içe halkaların kullanılabilir en küçük boyutudur:
  * - harf aralığı `0.95·token`; iç halka yarıçapı `1.00·token` (6 harf);

@@ -10,7 +10,9 @@ export type GameId =
   | "game7"
   | "dusenin-dostu"
   | "isinci"
-  | "cilingir";
+  | "cilingir"
+  | "desen-carki"
+  | "ezberci";
 
 export interface GameInfo {
   id: GameId;
@@ -49,6 +51,18 @@ export const GAME_CATALOG: readonly GameInfo[] = [
     titleKey: "games.cilingir.title",
     descriptionKey: "games.cilingir.description",
     icon: "lock",
+  },
+  {
+    id: "desen-carki",
+    titleKey: "games.desen-carki.title",
+    descriptionKey: "games.desen-carki.description",
+    icon: "puzzle",
+  },
+  {
+    id: "ezberci",
+    titleKey: "games.ezberci.title",
+    descriptionKey: "games.ezberci.description",
+    icon: "hint",
   },
 ];
 

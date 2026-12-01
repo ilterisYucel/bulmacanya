@@ -23,12 +23,12 @@ import { checkSlotWord, dedektifSinyal } from "./model/word-check";
 import type { Signal } from "./model/word-check";
 import {
   LevelDataError,
-  WORD_LIST,
   candidatesFor,
   pickWord,
   wordsMatching,
 } from "./model/words";
 import type { Game7Mode, Tier } from "./model/words";
+import { ALPHABETS, wordsFor, type Language } from "@bulmacanya/shared";
 import { SlotBoard } from "./model/slots";
 import { BalloonField } from "./model/balloons";
 import { balloonSize, calculateLayout } from "./model/layout";
@@ -65,6 +65,8 @@ export interface Game7Options {
   seed?: number;
   tutorial?: boolean;
   onTutorialDone?: () => void;
+  /** İçerik dili (sözlük + alfabe). */
+  language?: Language;
 }
 
 /** Balon süzülme taban hızı (px/s) — başlangıç değeri, tune edilir (K18). */
@@ -88,6 +90,7 @@ function mulberry32(seed: number): () => number {
 }
 
 export class Game7Module extends ModuleLifecycle implements Game7Api {
+  private readonly language: Language;
   private readonly mode: Game7Mode;
   private readonly tier: Tier;
   private readonly hintHost?: Game7HintHost;
@@ -138,6 +141,7 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
     this.tier = options.tier ?? "kolay";
     this.hintHost = options.hintHost;
     this.rng = mulberry32(options.seed ?? Math.floor(Math.random() * 2 ** 31));
+    this.language = options.language ?? "tr";
     this.soundEnabled = options.soundEnabled ?? true;
     this.levelNo = options.levelNo ?? 0;
     this.tutorial = options.tutorial ?? false;
@@ -149,6 +153,7 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
   getSnapshot(): Game7Snapshot {
     return {
       mode: this.mode,
+      language: this.language,
       tier: this.tier,
       levelNo: this.levelNo,
       phase: this.phase,
@@ -401,13 +406,13 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
     if (this.mode === "klasik") {
       this.wordsTarget = this.params.kelimeSayisi ?? 2;
       this.levelWords = Array.from({ length: this.wordsTarget }, () =>
-        pickWord(this.tier, minLen, maxLen, this.rng),
+        pickWord(this.tier, minLen, maxLen, this.rng, this.language),
       );
       this.targetWord = this.levelWords[0]!;
       this.category = null;
       this.pattern = null;
       this.pool = buildLetterPool(
-        { mode: this.mode, targetWords: this.levelWords, distractorRatio: this.params.celdirici },
+        { mode: this.mode, targetWords: this.levelWords, distractorRatio: this.params.celdirici , alphabet: ALPHABETS[this.language] },
         this.rng,
       );
       this.board = new SlotBoard(this.targetWord.length);
@@ -418,7 +423,7 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
       const len = minLen + Math.floor(this.rng() * (maxLen - minLen + 1));
       const cats = [
         ...new Set(
-          WORD_LIST.filter(
+          wordsFor(this.language).filter(
             (w) =>
               w.tier === this.tier && w.word.length === len && w.category !== undefined,
           ).map((w) => w.category!),
@@ -431,11 +436,11 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
       }
       const category = cats[Math.floor(this.rng() * cats.length)]!;
       this.category = category;
-      this.candidates = candidatesFor(category, len, this.tier);
+      this.candidates = candidatesFor(category, len, this.tier, this.language);
       this.targetWord = null;
       this.pattern = null;
       this.pool = buildLetterPool(
-        { mode: this.mode, targetWords: this.candidates, distractorRatio: this.params.celdirici },
+        { mode: this.mode, targetWords: this.candidates, distractorRatio: this.params.celdirici , alphabet: ALPHABETS[this.language] },
         this.rng,
       );
       this.board = new SlotBoard(len);
@@ -443,9 +448,9 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
       this.hakLeft = this.params.hak ?? 3;
       this.canLeft = null;
     } else {
-      const word = pickWord(this.tier, minLen, maxLen, this.rng);
+      const word = pickWord(this.tier, minLen, maxLen, this.rng, this.language);
       this.pattern = buildPattern(word, this.rng, this.params.sabitOran);
-      this.matching = wordsMatching(this.pattern, this.tier);
+      this.matching = wordsMatching(this.pattern, this.tier, this.language);
       this.targetWord = null; // gizli — desen yalnız üretim için
       this.category = null;
       this.pool = buildLetterPool(
@@ -454,6 +459,7 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
           targetWords: this.matching,
           pattern: this.pattern,
           distractorRatio: this.params.celdirici,
+          alphabet: ALPHABETS[this.language],
         },
         this.rng,
       );

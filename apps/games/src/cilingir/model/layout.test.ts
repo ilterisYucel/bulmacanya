@@ -8,7 +8,7 @@ import {
   ringRadius,
 } from "./layout";
 
-describe("Çilingir layout", () => {
+describe("SözKilit layout", () => {
   test("token formülü + üst boşluk (360×600, L=6)", () => {
     const l = calculateLayout({ width: 360, height: 600 }, 6);
     expect(l.token).toBeGreaterThanOrEqual(MIN_TOKEN);

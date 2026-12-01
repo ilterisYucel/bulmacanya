@@ -1,5 +1,5 @@
 /**
- * CilingirHub — Çilingir giriş ekranı: 3 mod (Anahtar/Bilmece/Turbo) × 3 kademe,
+ * CilingirHub — SözKilit giriş ekranı: 3 mod (Anahtar/Bilmece/Turbo) × 3 kademe,
  * Kolay→Orta→Zor kilidi + dev bypass, checkpoint "Devam Et", coin.
  * Mod kartı kalıbı diğer hub'larla ortak (ANA-EKRAN FR-4.7).
  */
@@ -23,7 +23,9 @@ import {
   writeCheckpoint,
 } from "../lib/progress";
 import { GameHero, Icon } from "../../../shared/ui";
+import { t, type TrKey } from "../../../shared/lib";
 import { coinHintHost, devLocksBypassed } from "../../../features/game-shell";
+import { loadSettings } from "../../../features/settings";
 
 const hintHost = coinHintHost(HINT_COSTS);
 
@@ -73,7 +75,13 @@ async function launch(
   levelNo: number,
 ): Promise<void> {
   const { CilingirModule } = await import("@bulmacanya/games/cilingir");
-  const module = new CilingirModule({ mode, tier, levelNo, hintHost });
+  const module = new CilingirModule({
+    mode,
+    tier,
+    levelNo,
+    hintHost,
+    language: loadSettings().lang,
+  });
   module.on("saveRequested", (payload) => writeCheckpoint(payload.payload));
   await module.init();
   await module.start();
@@ -122,8 +130,8 @@ export function CilingirHub({ onBack }: { onBack: () => void }) {
         <div className="bc-container">
           <GameHero
             icon="lock"
-            title="Çilingir"
-            description="İç içe harf halkalarını çevir, okuma penceresinde kelimeyi kilitle."
+            title="SözKilit"
+            description={t("games.cilingir.description")}
             onBack={onBack}
             onHowTo={() => run("anahtar", "kolay", 0)}
           />
@@ -134,29 +142,29 @@ export function CilingirHub({ onBack }: { onBack: () => void }) {
               const fresh = rp.tier === "kolay" && rp.levelNo === 0;
               return (
                 <IonCard key={m.id}>
-                  <IonCardTitle style={{ padding: "8px 12px" }}>{m.name}</IonCardTitle>
+                  <IonCardTitle style={{ padding: "8px 12px" }}>{t(`mode.cilingir.${m.id}.name` as TrKey)}</IonCardTitle>
                   <IonCardContent>
-                    <p>{m.desc}</p>
+                    <p>{t(`mode.cilingir.${m.id}.desc` as TrKey)}</p>
                     <IonButton
                       expand="block"
                       disabled={busy}
                       onClick={() => run(m.id, rp.tier, rp.levelNo)}
                     >
                       {fresh
-                        ? "Başla"
-                        : `Devam Et (${TIER_NAME[rp.tier]} ${rp.levelNo + 1})`}
+                        ? t("common.start")
+                        : `${t("common.continue")} (${t(`tier.${rp.tier}` as TrKey)} ${rp.levelNo + 1})`}
                     </IonButton>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-                      {TIERS.map((t) => {
-                        const isLocked = locked(m.id, t.id);
+                      {TIERS.map((tier) => {
+                        const isLocked = locked(m.id, tier.id);
                         return (
                           <IonButton
-                            key={t.id}
+                            key={tier.id}
                             size="small"
                             disabled={busy || isLocked}
-                            onClick={() => run(m.id, t.id, 0)}
+                            onClick={() => run(m.id, tier.id, 0)}
                           >
-                            {t.name}
+                            {t(`tier.${tier.id}` as TrKey)}
                             {isLocked ? <Icon name="lock" size={16} /> : ""}
                           </IonButton>
                         );
@@ -164,7 +172,7 @@ export function CilingirHub({ onBack }: { onBack: () => void }) {
                     </div>
                     <p style={{ fontSize: 12, color: "#999999", marginTop: 6 }}>
                       {TIERS.filter((t) => !locked(m.id, t.id))
-                        .map((t) => `${t.name} ${levelsDone(m.id, t.id, progress)}`)
+                        .map((tier) => `${t(`tier.${tier.id}` as TrKey)} ${levelsDone(m.id, tier.id, progress)}`)
                         .join(" · ")}
                     </p>
                   </IonCardContent>
@@ -176,12 +184,12 @@ export function CilingirHub({ onBack }: { onBack: () => void }) {
           <IonAlert
             isOpen={warn !== null}
             onDidDismiss={() => setWarn(null)}
-            header="Uzman kademe"
-            message="7-8 harfli kelimeler küçük ekranlarda zor okunabilir. Devam etmek istiyor musun?"
+            header={t("hub.expertAlertTitle")}
+            message={t("hub.expertAlertMessage")}
             buttons={[
-              { text: "Vazgeç", role: "cancel" },
+              { text: t("common.cancel"), role: "cancel" },
               {
-                text: "Devam",
+                text: t("common.continue"),
                 role: "confirm",
                 handler: () => {
                   const pending = warn;

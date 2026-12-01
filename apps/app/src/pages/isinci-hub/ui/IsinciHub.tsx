@@ -21,6 +21,7 @@ import {
   writeCheckpoint,
 } from "../lib/progress";
 import { GameHero, Icon } from "../../../shared/ui";
+import { t, type TrKey } from "../../../shared/lib";
 import { coinHintHost, devLocksBypassed } from "../../../features/game-shell";
 import { HINT_COSTS } from "@bulmacanya/games/isinci/hints";
 
@@ -102,7 +103,7 @@ export function IsinciHub({ onBack }: { onBack: () => void }) {
           <GameHero
             icon="bolt"
             title="YolGezer"
-            description="Düğümlerin linklerini takip et, ışınlan, 404 tuzaklarından kaç ve sarı hedefe ulaş."
+            description={t("games.isinci.description")}
             onBack={onBack}
             onHowTo={() => void run("kesif", "kolay", 0)}
           />
@@ -113,37 +114,37 @@ export function IsinciHub({ onBack }: { onBack: () => void }) {
               const fresh = rp.tier === "kolay" && rp.levelNo === 0;
               return (
                 <IonCard key={m.id}>
-                  <IonCardTitle style={{ padding: "8px 12px" }}>{m.name}</IonCardTitle>
+                  <IonCardTitle style={{ padding: "8px 12px" }}>{t(`mode.isinci.${m.id}.name` as TrKey)}</IonCardTitle>
                   <IonCardContent>
-                    <p>{m.desc}</p>
+                    <p>{t(`mode.isinci.${m.id}.desc` as TrKey)}</p>
                     <IonButton
                       expand="block"
                       disabled={busy}
                       onClick={() => void run(m.id, rp.tier, rp.levelNo)}
                     >
                       {fresh
-                        ? "Başla"
-                        : `Devam Et (${TIER_NAME[rp.tier]} ${rp.levelNo + 1})`}
+                        ? t("common.start")
+                        : `${t("common.continue")} (${t(`tier.${rp.tier}` as TrKey)} ${rp.levelNo + 1})`}
                     </IonButton>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-                      {TIERS.map((t) => {
-                        const isLocked = locked(m.id, t.id);
+                      {TIERS.map((tier) => {
+                        const isLocked = locked(m.id, tier.id);
                         return (
                           <IonButton
-                            key={t.id}
+                            key={tier.id}
                             size="small"
                             disabled={busy || isLocked}
-                            onClick={() => void run(m.id, t.id, 0)}
+                            onClick={() => void run(m.id, tier.id, 0)}
                           >
-                            {t.name}
+                            {t(`tier.${tier.id}` as TrKey)}
                             {isLocked ? <Icon name="lock" size={16} /> : ""}
                           </IonButton>
                         );
                       })}
                     </div>
                     <p style={{ fontSize: 12, color: "#999999", marginTop: 6 }}>
-                      {TIERS.filter((t) => !locked(m.id, t.id))
-                        .map((t) => `${t.name} ${levelsDone(m.id, t.id, progress)}`)
+                      {TIERS.filter((tier) => !locked(m.id, tier.id))
+                        .map((tier) => `${t(`tier.${tier.id}` as TrKey)} ${levelsDone(m.id, tier.id, progress)}`)
                         .join(" · ")}
                     </p>
                   </IonCardContent>

@@ -8,7 +8,7 @@
  */
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { GameModuleState } from "@bulmacanya/shared";
+import { CILINGIR_STRINGS, GameModuleState, type Language } from "@bulmacanya/shared";
 import { ModuleLifecycle } from "../lib/module-lifecycle";
 import { CilingirStage } from "./ui/CilingirStage";
 import {
@@ -34,6 +34,7 @@ export type {
   Puzzle,
 } from "./model/rings";
 export { TIER_RULES, generatePuzzle, mulberry32 } from "./model/rings";
+export type { Language } from "@bulmacanya/shared";
 export type { CilingirHintType } from "./model/hints";
 export { HINT_COSTS } from "./model/hints";
 export type { CilingirSnapshot } from "./model/api-types";
@@ -44,6 +45,7 @@ export interface CilingirHintHost {
 
 export interface CilingirOptions {
   mode?: CilingirMode;
+  language?: Language;
   tier?: CilingirTier;
   levelNo?: number;
   seed?: number;
@@ -64,6 +66,7 @@ const TICK_MS = 250;
 
 export class CilingirModule extends ModuleLifecycle implements CilingirApi {
   private readonly mode: CilingirMode;
+  private readonly language: Language;
   private readonly tier: CilingirTier;
   private readonly baseSeed: number;
   private readonly hintHost?: CilingirHintHost;
@@ -91,6 +94,7 @@ export class CilingirModule extends ModuleLifecycle implements CilingirApi {
   constructor(options: CilingirOptions = {}) {
     super("cilingir");
     this.mode = options.mode ?? "anahtar";
+    this.language = options.language ?? "tr";
     this.tier = options.tier ?? "kolay";
     this.levelNo = options.levelNo ?? 0;
     this.baseSeed = options.seed ?? Math.floor(Math.random() * 2 ** 31);
@@ -102,6 +106,7 @@ export class CilingirModule extends ModuleLifecycle implements CilingirApi {
   getSnapshot(): CilingirSnapshot {
     return {
       mode: this.mode,
+      language: this.language,
       tier: this.tier,
       levelNo: this.levelNo,
       phase: this.phase,
@@ -230,6 +235,8 @@ export class CilingirModule extends ModuleLifecycle implements CilingirApi {
     this.puzzle = generatePuzzle(
       this.tier,
       mulberry32(this.baseSeed + this.levelNo * 7919),
+      this.mode,
+      this.language,
     );
     this.rotations = [...this.puzzle.initial];
     this.moves = 0;
@@ -256,12 +263,12 @@ export class CilingirModule extends ModuleLifecycle implements CilingirApi {
       this.finish(word);
       return;
     }
-    if (this.mode === "bilmece" && dictionaryFor(this.puzzle.length).has(word)) {
-      if (categoryOf(word) === this.puzzle.category) {
+    if (this.mode === "bilmece" && dictionaryFor(this.puzzle.length, this.language).has(word)) {
+      if (categoryOf(word, this.language) === this.puzzle.category) {
         this.finish(word);
         return;
       }
-      this.feedback = `${word} geçerli ama kategori tutmadı.`;
+      this.feedback = `${word} ${CILINGIR_STRINGS[this.language].categoryMismatch}`;
     }
 
     // Bonus yalnız okuma penceresindeki kelimeden (halka sayıları farklı).

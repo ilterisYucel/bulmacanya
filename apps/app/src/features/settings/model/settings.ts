@@ -1,9 +1,11 @@
 /**
  * Ayarlar modeli (ANA-EKRAN-SPEC UC-3).
  * Dil/tema/ses tek yerde, localStorage `bc.settings`; bozuk veri varsayılana düşer.
- * Diller: TR/EN/RU seçilebilir; sözlük şu an yalnız TR (K5/A1).
+ * Diller: TR/EN/RU seçilebilir; kelime oyunları seçili dilin sözlüğünü/alfabesini
+ * kullanır. UI metinleri hâlâ TR (tam çeviri A1).
  */
 import { useSyncExternalStore } from "react";
+import { setI18nLanguage } from "../../../shared/lib/i18n";
 
 export type Lang = "tr" | "en" | "ru";
 export type SettingsTheme = "system" | "light" | "dark";
@@ -88,8 +90,12 @@ function subscribe(listener: () => void): () => void {
 export function updateSettings(patch: Partial<SettingsState>): void {
   state = { ...getSnapshot(), ...patch };
   saveSettings(state);
+  setI18nLanguage(state.lang);
   for (const listener of listeners) listener();
 }
+
+// İlk yüklemede aktif UI dilini ayarla (uygulama açılışında).
+setI18nLanguage(loadSettings().lang);
 
 export function useSettings(): SettingsState {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);

@@ -1,4 +1,4 @@
-/** hints — Çilingir ipuçları (SAF). SPEC §8. */
+/** hints — SözKilit ipuçları (SAF). SPEC §8. */
 import { hintRing, type Puzzle } from "./rings";
 
 export type CilingirHintType = "harf-goster" | "kelime-goster";

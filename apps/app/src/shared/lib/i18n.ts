@@ -1,15 +1,25 @@
 /**
- * i18n baseline — UI metinleri şu an TÜRKÇEDİR (FR-3.4 / ANA-EKRAN K5).
- * Dil seçimi (tr/en/ru) ayarlarda tutulur; sözlük yalnız TR — en/ru seçiliyken
- * metinler TR kalır (gerçek çeviri A1). Kontrat `t(key)` kalır.
+ * i18n — UI metinleri (TR/EN/RU). Dil seçimi ayarlarda tutulur ('bc.settings');
+ * `setI18nLanguage` ile güncel dil senkronlanır, `t(key)` aktif dili döndürür.
+ * Sözlük anahtarları tüm dillerde eksiksizdir (tip zorunlu kılar).
  */
+export type UiLang = "tr" | "en" | "ru";
+
 const TR = {
   "home.title": "Bulmacanya",
   "home.games": "Oyunlar",
   "home.noGames": "Henüz oyun yok.",
+  "home.howToPlay": "Nasıl Oynanır?",
   "common.coin": "İpucu",
   "common.back": "Geri",
-  "home.howToPlay": "Nasıl Oynanır?",
+  "common.start": "Başla",
+  "common.continue": "Devam Et",
+  "common.restart": "Yeniden",
+  "common.exit": "Çıkış",
+  "common.next": "Sonraki",
+  "common.cancel": "Vazgeç",
+  "common.lock": "Kilitle",
+  "common.hint": "İpucu",
   "profile.level": "Seviye",
   "profile.zeka": "Zeka",
   "profile.hafiza": "Hafıza",
@@ -26,6 +36,21 @@ const TR = {
   "settings.theme.light": "Açık",
   "settings.theme.dark": "Koyu",
   "settings.sound": "Ses",
+  "tier.kolay": "Kolay",
+  "tier.orta": "Orta",
+  "tier.zor": "Zor",
+  "tier.uzman": "Uzman",
+  "hub.todayDone": "Bugün tamamlandı",
+  "hub.levels": "Bölümler",
+  "hub.theme": "Tema",
+  "hub.campaign": "Kampanya",
+  "hub.dailyPuzzle": "Günlük Puzzle",
+  "hub.todayPuzzle": "Herkes aynı puzzle'ı çözer",
+  "hub.endlessPuzzle": "Sayaç tohumlu sonsuz puzzle",
+  "hub.endlessLocked": "Zor kampanyayı bitirince açılır",
+  "hub.expertAlertTitle": "Uzman kademe",
+  "hub.expertAlertMessage":
+    "7-8 harfli kelimeler küçük ekranlarda zor okunabilir. Devam etmek istiyor musun?",
   "games.shapetris.title": "TetroVizyon",
   "games.shapetris.description": "Şekil tamamlama · Zeka & dikkat",
   "games.game7.title": "HarfGüder",
@@ -34,12 +59,288 @@ const TR = {
   "games.dusenin-dostu.description": "İp at, sallan, tırman · Refleks & rota bulmacası",
   "games.isinci.title": "YolGezer",
   "games.isinci.description": "Linkleri takip et, ışınlan · Zeka & planlama",
-  "games.cilingir.title": "Çilingir",
+  "games.cilingir.title": "SözKilit",
   "games.cilingir.description": "Halkaları çevir, kelimeyi kilitle · Zeka & kelime",
+  "games.desen-carki.title": "DesenÇarkı",
+  "games.desen-carki.description": "Şekilleri eksenlerde hizala · Zeka & dikkat",
+  "games.ezberci.title": "Ezberci",
+  "games.ezberci.description": "Harfleri ezberle, kelimeyi kur · Hafıza & kelime",
+  "mode.cilingir.anahtar.name": "Anahtar",
+  "mode.cilingir.anahtar.desc":
+    "Hedef kelime açık — halkaları çevirip harfleri sırayla pencereye getir.",
+  "mode.cilingir.bilmece.name": "Bilmece",
+  "mode.cilingir.bilmece.desc":
+    "Kategori + uzunluk verilir, kelime gizli — geçerli kelimeyi sen bul.",
+  "mode.cilingir.turbo.name": "Turbo",
+  "mode.cilingir.turbo.desc": "90 saniye — hızlı çevir, kilidi süre bitmeden aç.",
+  "mode.ezberci.sirali.name": "Sıralı",
+  "mode.ezberci.sirali.desc":
+    "Harfler doğru sırada; sisli pencereden oku, tepsiden diz.",
+  "mode.ezberci.karisik.name": "Karışık",
+  "mode.ezberci.karisik.desc": "Harfler karışık; kümesini hatırla, kelimeyi tanı.",
+  "mode.ezberci.firtina.name": "Fırtına",
+  "mode.ezberci.firtina.desc": "90 saniye — pencere kendi kayar, kelimeleri kilitle.",
+  "mode.game7.klasik.name": "Klasik",
+  "mode.game7.klasik.desc": "Kelime açık — süreye karşı harfleri yakala",
+  "mode.game7.dedektif.name": "Dedektif",
+  "mode.game7.dedektif.desc": "Kategori + uzunluk verilir, kelimeyi sen bul",
+  "mode.game7.sabit.name": "Sabit Harf",
+  "mode.game7.sabit.desc": "Desendeki kilitli harflerle kelimeyi tamamla",
+  "mode.isinci.kesif.name": "Keşif",
+  "mode.isinci.kesif.desc":
+    "Link etiketleri açık, 404 tuzakları gizli. Bozulan düğüm kalıcı kilitlenir.",
+  "mode.isinci.sis.name": "Sis",
+  "mode.isinci.sis.desc":
+    "Etiketler yalnız ziyaret ettiğin düğümlerde görünür — hafızana güven.",
+  "mode.isinci.net.name": "Net",
+  "mode.isinci.net.desc": "Tuzaklar baştan kırmızı. Bozulma yok; rotayı önceden planla.",
+  "mode.dusenin.endless.name": "Sonsuz Tırmanış",
+  "mode.dusenin.endless.desc": "Katlar hızlanır; 404. kata ulaşan efsane olur",
+  "mode.dusenin.time.name": "Zamana Karşı",
+  "mode.dusenin.time.desc": "60 saniyede en çok katı tırman",
+  "mode.dusenin.daily.name": "Günlük Kule",
+  "mode.dusenin.daily.desc": "Herkes aynı kule — günde bir deneme",
+  "mode.desen.acik.name": "Açık",
+  "mode.desen.acik.desc":
+    "Hedefler her zaman görünür — ışınları hizala, deseni tamamla.",
+  "mode.desen.gizli.name": "Gizli",
+  "mode.desen.gizli.desc":
+    "Hedefler 5 saniye görünür, sonra saklanır — hafızadan çevir.",
+  "mode.desen.turbo.name": "Turbo",
+  "mode.desen.turbo.desc": "90 saniye — deseni süre bitmeden tamamla.",
 } as const;
 
 export type TrKey = keyof typeof TR;
 
-export function t(key: TrKey): string {
-  return TR[key] ?? key;
+const EN: Record<TrKey, string> = {
+  "home.title": "Bulmacanya",
+  "home.games": "Games",
+  "home.noGames": "No games yet.",
+  "home.howToPlay": "How to play?",
+  "common.coin": "Hint",
+  "common.back": "Back",
+  "common.start": "Start",
+  "common.continue": "Continue",
+  "common.restart": "Restart",
+  "common.exit": "Exit",
+  "common.next": "Next",
+  "common.cancel": "Cancel",
+  "common.lock": "Lock",
+  "common.hint": "Hint",
+  "profile.level": "Level",
+  "profile.zeka": "Logic",
+  "profile.hafiza": "Memory",
+  "profile.dikkat": "Attention",
+  "profile.refleks": "Reflex",
+  "profile.hesaplama": "Calculation",
+  "profile.details": "Details",
+  "profile.hide": "Hide",
+  "settings.title": "Settings",
+  "settings.close": "Close",
+  "settings.language": "Language",
+  "settings.theme": "Theme",
+  "settings.theme.system": "System",
+  "settings.theme.light": "Light",
+  "settings.theme.dark": "Dark",
+  "settings.sound": "Sound",
+  "tier.kolay": "Easy",
+  "tier.orta": "Medium",
+  "tier.zor": "Hard",
+  "tier.uzman": "Expert",
+  "hub.todayDone": "Completed today",
+  "hub.levels": "Levels",
+  "hub.theme": "Theme",
+  "hub.campaign": "Campaign",
+  "hub.dailyPuzzle": "Daily puzzle",
+  "hub.todayPuzzle": "Everyone solves the same puzzle",
+  "hub.endlessPuzzle": "Endless puzzle with a timed seed",
+  "hub.endlessLocked": "Unlocks after finishing the Hard campaign",
+  "hub.expertAlertTitle": "Expert tier",
+  "hub.expertAlertMessage":
+    "7–8 letter words can be hard to read on small screens. Continue?",
+  "games.shapetris.title": "TetroVizyon",
+  "games.shapetris.description": "Shape completion · Logic & attention",
+  "games.game7.title": "HarfGüder",
+  "games.game7.description": "Word balloons · Logic & memory",
+  "games.dusenin-dostu.title": "Düşenin Dostu",
+  "games.dusenin-dostu.description": "Jump, swing, climb · Reflex & maze",
+  "games.isinci.title": "YolGezer",
+  "games.isinci.description": "Follow links, teleport · Logic & planning",
+  "games.cilingir.title": "SözKilit",
+  "games.cilingir.description": "Turn the rings, lock the word · Logic & words",
+  "games.desen-carki.title": "DesenÇarkı",
+  "games.desen-carki.description": "Align shapes on the axes · Logic & attention",
+  "games.ezberci.title": "Ezberci",
+  "games.ezberci.description": "Memorize letters, build the word · Memory & words",
+  "mode.cilingir.anahtar.name": "Key",
+  "mode.cilingir.anahtar.desc":
+    "Target word is visible — turn the rings to bring the letters into the window.",
+  "mode.cilingir.bilmece.name": "Riddle",
+  "mode.cilingir.bilmece.desc":
+    "Category + length given, word hidden — find a valid word.",
+  "mode.cilingir.turbo.name": "Turbo",
+  "mode.cilingir.turbo.desc": "90 seconds — turn fast, unlock before time runs out.",
+  "mode.ezberci.sirali.name": "Ordered",
+  "mode.ezberci.sirali.desc":
+    "Letters are in order; read through the fog and spell from the tray.",
+  "mode.ezberci.karisik.name": "Scrambled",
+  "mode.ezberci.karisik.desc":
+    "Letters are scrambled; remember the set and recognize the word.",
+  "mode.ezberci.firtina.name": "Storm",
+  "mode.ezberci.firtina.desc":
+    "90 seconds — the window slides by itself; lock the words.",
+  "mode.game7.klasik.name": "Classic",
+  "mode.game7.klasik.desc": "Word is visible — catch the letters against the clock",
+  "mode.game7.dedektif.name": "Detective",
+  "mode.game7.dedektif.desc": "Category + length given — find the word",
+  "mode.game7.sabit.name": "Fixed letters",
+  "mode.game7.sabit.desc": "Complete the word with locked letters in the pattern",
+  "mode.isinci.kesif.name": "Explore",
+  "mode.isinci.kesif.desc":
+    "Link labels visible, 404 traps hidden. A broken node locks permanently.",
+  "mode.isinci.sis.name": "Fog",
+  "mode.isinci.sis.desc":
+    "Labels show only on visited nodes — trust your memory.",
+  "mode.isinci.net.name": "Clear",
+  "mode.isinci.net.desc": "Traps are red from the start. No damage; plan your route.",
+  "mode.dusenin.endless.name": "Endless climb",
+  "mode.dusenin.endless.desc":
+    "Floors speed up; reach floor 404 to become a legend",
+  "mode.dusenin.time.name": "Against time",
+  "mode.dusenin.time.desc": "Climb the most floors in 60 seconds",
+  "mode.dusenin.daily.name": "Daily tower",
+  "mode.dusenin.daily.desc": "Everyone gets the same tower — one try a day",
+  "mode.desen.acik.name": "Open",
+  "mode.desen.acik.desc":
+    "Targets always visible — align the rays and complete the pattern.",
+  "mode.desen.gizli.name": "Hidden",
+  "mode.desen.gizli.desc":
+    "Targets show for 5 seconds, then hide — turn from memory.",
+  "mode.desen.turbo.name": "Turbo",
+  "mode.desen.turbo.desc": "90 seconds — complete the pattern before time runs out.",
+};
+
+const RU: Record<TrKey, string> = {
+  "home.title": "Bulmacanya",
+  "home.games": "Игры",
+  "home.noGames": "Пока нет игр.",
+  "home.howToPlay": "Как играть?",
+  "common.coin": "Подсказка",
+  "common.back": "Назад",
+  "common.start": "Начать",
+  "common.continue": "Продолжить",
+  "common.restart": "Заново",
+  "common.exit": "Выход",
+  "common.next": "Далее",
+  "common.cancel": "Отмена",
+  "common.lock": "Зафиксировать",
+  "common.hint": "Подсказка",
+  "profile.level": "Уровень",
+  "profile.zeka": "Логика",
+  "profile.hafiza": "Память",
+  "profile.dikkat": "Внимание",
+  "profile.refleks": "Реакция",
+  "profile.hesaplama": "Счёт",
+  "profile.details": "Подробнее",
+  "profile.hide": "Скрыть",
+  "settings.title": "Настройки",
+  "settings.close": "Закрыть",
+  "settings.language": "Язык",
+  "settings.theme": "Тема",
+  "settings.theme.system": "Системная",
+  "settings.theme.light": "Светлая",
+  "settings.theme.dark": "Тёмная",
+  "settings.sound": "Звук",
+  "tier.kolay": "Легко",
+  "tier.orta": "Средне",
+  "tier.zor": "Сложно",
+  "tier.uzman": "Эксперт",
+  "hub.todayDone": "Выполнено сегодня",
+  "hub.levels": "Уровни",
+  "hub.theme": "Тема",
+  "hub.campaign": "Кампания",
+  "hub.dailyPuzzle": "Пазл дня",
+  "hub.todayPuzzle": "Все решают один и тот же пазл",
+  "hub.endlessPuzzle": "Бесконечный пазл с сидом по таймеру",
+  "hub.endlessLocked": "Откроется после кампании «Сложно»",
+  "hub.expertAlertTitle": "Экспертный уровень",
+  "hub.expertAlertMessage":
+    "Слова из 7–8 букв плохо читаются на маленьких экранах. Продолжить?",
+  "games.shapetris.title": "TetroVizyon",
+  "games.shapetris.description": "Сборка фигур · Логика и внимание",
+  "games.game7.title": "HarfGüder",
+  "games.game7.description": "Слова-шарики · Логика и память",
+  "games.dusenin-dostu.title": "Düşenin Dostu",
+  "games.dusenin-dostu.description": "Прыгай, качайся, лезь · Реакция и лабиринт",
+  "games.isinci.title": "YolGezer",
+  "games.isinci.description": "Иди по ссылкам, телепортируйся · Логика и план",
+  "games.cilingir.title": "SözKilit",
+  "games.cilingir.description": "Крути кольца, собери слово · Логика и слова",
+  "games.desen-carki.title": "DesenÇarkı",
+  "games.desen-carki.description": "Выровняй фигуры по осям · Логика и внимание",
+  "games.ezberci.title": "Ezberci",
+  "games.ezberci.description": "Запоминай буквы, собери слово · Память и слова",
+  "mode.cilingir.anahtar.name": "Ключ",
+  "mode.cilingir.anahtar.desc":
+    "Целевое слово видно — крути кольца, чтобы собрать буквы в окне.",
+  "mode.cilingir.bilmece.name": "Загадка",
+  "mode.cilingir.bilmece.desc":
+    "Даны категория и длина, слово скрыто — найди подходящее слово.",
+  "mode.cilingir.turbo.name": "Турбо",
+  "mode.cilingir.turbo.desc": "90 секунд — крути быстро, успей до конца.",
+  "mode.ezberci.sirali.name": "По порядку",
+  "mode.ezberci.sirali.desc":
+    "Буквы по порядку; читай через туман и собирай с лотка.",
+  "mode.ezberci.karisik.name": "Перемешано",
+  "mode.ezberci.karisik.desc":
+    "Буквы перемешаны; запомни набор и узнай слово.",
+  "mode.ezberci.firtina.name": "Шторм",
+  "mode.ezberci.firtina.desc":
+    "90 секунд — окно движется само; фиксируй слова.",
+  "mode.game7.klasik.name": "Классика",
+  "mode.game7.klasik.desc": "Слово видно — лови буквы на время",
+  "mode.game7.dedektif.name": "Детектив",
+  "mode.game7.dedektif.desc": "Даны категория и длина — найди слово",
+  "mode.game7.sabit.name": "Фикс-буквы",
+  "mode.game7.sabit.desc": "Собери слово с закреплёнными буквами",
+  "mode.isinci.kesif.name": "Исследование",
+  "mode.isinci.kesif.desc":
+    "Метки видны, ловушки 404 скрыты. Сломанный узел блокируется навсегда.",
+  "mode.isinci.sis.name": "Туман",
+  "mode.isinci.sis.desc":
+    "Метки видны только на посещённых узлах — доверься памяти.",
+  "mode.isinci.net.name": "Ясно",
+  "mode.isinci.net.desc": "Ловушки сразу красные. Без урона; планируй маршрут.",
+  "mode.dusenin.endless.name": "Бесконечный подъём",
+  "mode.dusenin.endless.desc":
+    "Этажи ускоряются; дойди до 404-го этажа и стань легендой",
+  "mode.dusenin.time.name": "На время",
+  "mode.dusenin.time.desc": "Поднимись как можно выше за 60 секунд",
+  "mode.dusenin.daily.name": "Башня дня",
+  "mode.dusenin.daily.desc": "Одна башня для всех — одна попытка в день",
+  "mode.desen.acik.name": "Открыто",
+  "mode.desen.acik.desc":
+    "Цели всегда видны — выровняй лучи и собери узор.",
+  "mode.desen.gizli.name": "Скрыто",
+  "mode.desen.gizli.desc":
+    "Цели видны 5 секунд, затем скрываются — крути по памяти.",
+  "mode.desen.turbo.name": "Турбо",
+  "mode.desen.turbo.desc": "90 секунд — собери узор до конца времени.",
+};
+
+const DICTS: Record<UiLang, Record<TrKey, string>> = { tr: TR, en: EN, ru: RU };
+
+let current: UiLang = "tr";
+
+/** Aktif UI dilini ayarlar (ayarlar yüklenince/güncellenince çağrılır). */
+export function setI18nLanguage(lang: UiLang): void {
+  current = lang;
+}
+
+export function getI18nLanguage(): UiLang {
+  return current;
+}
+
+export function t(key: TrKey, lang?: UiLang): string {
+  return DICTS[lang ?? current][key] ?? key;
 }

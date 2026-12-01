@@ -1,1 +1,7 @@
-export { t, type TrKey } from "./i18n";
+export {
+  t,
+  setI18nLanguage,
+  getI18nLanguage,
+  type TrKey,
+  type UiLang,
+} from "./i18n";

@@ -13,6 +13,7 @@ import { Container, Rectangle, Sprite, type FederatedPointerEvent } from "pixi.j
 import { PixiRenderAdapter, createFxAtlas } from "@bulmacanya/game-fx-pixi";
 import { FxController, signalColor } from "./fx";
 import { hudConfig, submitEnabled } from "./hud-select";
+import { CATEGORY_LABELS } from "@bulmacanya/shared";
 import { STR } from "./strings";
 import { GameIcon } from "../../shared/Icon";
 import {
@@ -389,7 +390,7 @@ export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone, sound
             [...snapshot.targetWord].join(" ")
           ) : cfg.showCategory && snapshot.category ? (
             <span>
-              {STR.category}: {snapshot.category.toUpperCase()} ·{" "}
+              {STR.category}: {(CATEGORY_LABELS[snapshot.category ?? ""]?.[snapshot.language] ?? snapshot.category ?? "?").toUpperCase()} ·{" "}
               {Array.from({ length: snapshot.slots.length }, (_, i) =>
                 snapshot.revealed[i] ?? "_",
               ).join(" ")}

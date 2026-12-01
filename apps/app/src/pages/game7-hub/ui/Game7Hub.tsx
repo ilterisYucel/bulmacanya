@@ -23,6 +23,7 @@ import {
   writeCheckpoint,
 } from "../lib/checkpoint";
 import { GameHero, Icon } from "../../../shared/ui";
+import { t, type TrKey } from "../../../shared/lib";
 import { devLocksBypassed } from "../../../features/game-shell";
 import { loadSettings } from "../../../features/settings";
 
@@ -65,6 +66,7 @@ async function launch(mode: Game7Mode, tier: Tier, levelNo: number, tutorial: bo
   const module = new Game7Module({
     hintHost,
     soundEnabled: loadSettings().sound,
+    language: loadSettings().lang,
     mode,
     tier,
     levelNo,
@@ -123,39 +125,41 @@ export function Game7Hub({ onBack }: { onBack: () => void }) {
               const fresh = rp.tier === "kolay" && rp.levelNo === 0;
               return (
                 <IonCard key={m.id}>
-                  <IonCardTitle style={{ padding: "8px 12px" }}>{m.name}</IonCardTitle>
+                  <IonCardTitle style={{ padding: "8px 12px" }}>{t(`mode.game7.${m.id}.name` as TrKey)}</IonCardTitle>
                   <IonCardContent>
-                    <p>{m.desc}</p>
+                    <p>{t(`mode.game7.${m.id}.desc` as TrKey)}</p>
                     <IonButton
                       expand="block"
                       disabled={busy}
                       onClick={() => void run(m.id, rp.tier, rp.levelNo, !tutorialDone())}
                     >
                       {fresh
-                        ? "Başla"
-                        : `Devam Et (${TIER_NAME[rp.tier]} ${Math.min(rp.levelNo, TIER_LEVELS)})`}
+                        ? t("common.start")
+                        : `${t("common.continue")} (${t(`tier.${rp.tier}` as TrKey)} ${Math.min(rp.levelNo, TIER_LEVELS)})`}
                     </IonButton>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-                      {TIERS.map((t) => {
-                        const locked = tierLocked(m.id, t.id);
+                      {TIERS.map((tier) => {
+                        const locked = tierLocked(m.id, tier.id);
                         return (
                           <IonButton
-                            key={t.id}
+                            key={tier.id}
                             size="small"
                             disabled={busy || locked}
                             onClick={() =>
-                              void run(m.id, t.id, startLevel(m.id, t.id), !tutorialDone())
+                              void run(m.id, tier.id, startLevel(m.id, tier.id), !tutorialDone())
                             }
                           >
-                            {t.name}
+                            {t(`tier.${tier.id}` as TrKey)}
                             {locked ? <Icon name="lock" size={16} /> : ""}
                           </IonButton>
                         );
                       })}
                     </div>
                     <p style={{ fontSize: 12, color: "#999999", marginTop: 6 }}>
-                      {TIERS.filter((t) => !tierLocked(m.id, t.id) && t.id !== "uzman").map(
-                        (t) => `${t.name} ${Math.min(levelsDone(m.id, t.id), TIER_LEVELS)}/${TIER_LEVELS}`,
+                      {TIERS.filter(
+                        (tier) => !tierLocked(m.id, tier.id) && tier.id !== "uzman",
+                      ).map(
+                        (tier) => `${t(`tier.${tier.id}` as TrKey)} ${Math.min(levelsDone(m.id, tier.id), TIER_LEVELS)}/${TIER_LEVELS}`,
                       ).join(" · ")}
                     </p>
                   </IonCardContent>
