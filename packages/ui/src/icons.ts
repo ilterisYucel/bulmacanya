@@ -68,6 +68,10 @@ export const icons = {
     fill: "M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1 1.1 1.7l.1.9h4.6l.1-.9c.1-.7.5-1.3 1.1-1.7A6 6 0 0 0 12 3Z",
     stroke: "M9.5 19h5M10 21.5h4",
   },
+  coin: {
+    // Bozuk para: dış halka + iç disk (evenodd ile iç boşluk halkası).
+    fill: "M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19Zm0 2.2a7.3 7.3 0 1 1 0 14.6 7.3 7.3 0 0 1 0-14.6Zm0 2.8a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z",
+  },
   "sound-on": {
     // Hoparlör dolu + ses dalgaları stroke.
     fill: "M4 9h4l5-4v14l-5-4H4V9Z",
@@ -113,6 +117,45 @@ export const icons = {
   bolt: {
     // Şimşek (Neon tema).
     fill: "M13 2 4 14h6l-1 8 9-12h-6l1-8Z",
+  },
+  brain: {
+    // Beyin (Zeka skill'i): iki yarıküre dış hattı + kıvrımlar.
+    stroke:
+      "M12 5.5a3 3 0 0 0-5.4 1.2A3.1 3.1 0 0 0 4 9.8a3 3 0 0 0 1.9 2.8A3 3 0 0 0 9 17a3 3 0 0 0 3-1.8V5.5ZM12 5.5a3 3 0 0 1 5.4 1.2A3.1 3.1 0 0 1 20 9.8a3 3 0 0 1-1.9 2.8A3 3 0 0 1 15 17a3 3 0 0 1-3-1.8M9 9.5c1 .2 1.7.9 2 1.8M15 9.5c-1 .2-1.7.9-2 1.8M8.5 13.8c.9 0 1.6-.4 2-1.1M15.5 13.8c-.9 0-1.6-.4-2-1.1",
+  },
+  eye: {
+    // Göz (Dikkat skill'i): badem dış hat + dolu göz bebeği.
+    fill: "M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
+    stroke: "M2.5 12c2.3-4 5.6-6 9.5-6s7.2 2 9.5 6c-2.3 4-5.6 6-9.5 6s-7.2-2-9.5-6Z",
+  },
+  cards: {
+    // Kart destesi (Hafıza skill'i): üst üste iki kart.
+    stroke:
+      "M7 8h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2ZM5 8V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2M9 12h6M9 15.5h4",
+  },
+  calculator: {
+    // Hesap makinesi (Hesaplama skill'i): gövde + ekran + tuşlar.
+    fill: "M7 6.5h10v3.5H7zM7.5 13.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2ZM12 13.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2ZM16.5 13.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2ZM7.5 16.8a1 1 0 1 0 0 2 1 1 0 0 0 0-2ZM12 16.8a1 1 0 1 0 0 2 1 1 0 0 0 0-2ZM16.5 16.8a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z",
+    stroke: "M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z",
+  },
+  book: {
+    // Açık kitap (Kelime skill'i): iki sayfa + satır çizgileri.
+    stroke:
+      "M12 6.5C10 5 7.5 4.5 4 5v13c3.5-.5 6 0 8 1.5M12 6.5c2-1.5 4.5-2 8-1.5v13c-3.5-.5-6 0-8 1.5M12 6.5v13M7 9.5c1.3-.1 2.4 0 3.3.3M7 12.8c1.3-.1 2.4 0 3.3.3M16.7 9.5c-1.3-.1-2.4 0-3.3.3M16.7 12.8c-1.3-.1-2.4 0-3.3.3",
+  },
+  sun: {
+    // Güneş (açık tema): dolu çekirdek + ışınlar.
+    fill: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
+    stroke: "M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1",
+  },
+  moon: {
+    // Hilal (koyu tema).
+    fill: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z",
+  },
+  auto: {
+    // Yarım dolu daire (sistem teması): sol yarı dolu + çerçeve.
+    fill: "M12 3a9 9 0 0 0 0 18V3Z",
+    stroke: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
   },
 } as const satisfies Record<string, IconShape>;
 

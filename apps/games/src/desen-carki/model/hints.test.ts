@@ -22,7 +22,7 @@ import {
   type ShapeId,
 } from "./puzzle";
 
-const TIERS: DesenTier[] = ["kolay", "orta", "zor", "uzman"];
+const TIERS: DesenTier[] = ["kolay", "orta", "zor"];
 
 function manual(): Puzzle {
   const ring: ShapeId[] = [
@@ -73,7 +73,7 @@ describe("DesenÇarkı ipuçları", () => {
   });
 
   test("eksen-goster eksik ışın varken açık; çözümde kapalı", () => {
-    const p = generatePuzzle("uzman", mulberry32(11));
+    const p = generatePuzzle("zor", mulberry32(11));
     expect(canEksenGoster(p, p.initial)).toBe(true);
     expect(canEksenGoster(p, p.solution)).toBe(false);
   });

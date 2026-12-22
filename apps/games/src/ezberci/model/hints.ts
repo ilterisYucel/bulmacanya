@@ -32,10 +32,12 @@ export interface HintContext {
   length: number;
   /** sis-kaldir bu kelimede kullanıldı mı (K54). */
   sisUsed: boolean;
+  /** Süpürme aktif — girdi/ipucu kilitli (K11). */
+  sweeping: boolean;
 }
 
 export function hintAvailable(ctx: HintContext): Record<EzberHintType, boolean> {
-  const playing = ctx.phase === "playing";
+  const playing = ctx.phase === "playing" && !ctx.sweeping;
   const closed = closedTiles(ctx.open, ctx.length).length > 0;
   return {
     "harf-goster": playing && closed,

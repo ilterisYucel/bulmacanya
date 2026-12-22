@@ -1,0 +1,213 @@
+/**
+ * Ayarlar modalı stilleri (gamify görünüm): bayraklı dil kartları, ikonlu tema
+ * kartları, ikonlu ses satırı + switch. Renk/ölçü token'lardan gelir.
+ */
+
+ion-modal.bc-settings-modal {
+  --width: min(94%, 520px);
+  --height: min(88%, 640px);
+}
+
+.settings-section {
+  gap: 10px;
+  padding: var(--bc-space-3) var(--bc-space-3) 14px;
+}
+
+.settings-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--bc-space-2);
+}
+
+.settings-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--bc-radius-md);
+  background: var(--bc-color-card);
+  color: var(--bc-color-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+
+.settings-option:hover {
+  border-color: var(--bc-color-primary);
+  transform: translateY(-1px);
+}
+
+.settings-option.is-active {
+  border-color: var(--bc-color-primary);
+  background: color-mix(in srgb, var(--bc-color-primary) 10%, var(--bc-color-card));
+  color: var(--bc-color-primary);
+}
+
+.settings-option__label {
+  text-align: center;
+  line-height: 1.2;
+}
+
+.settings-option__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--bc-color-primary) 30%, transparent);
+  background: color-mix(in srgb, var(--bc-color-primary) 12%, var(--bc-color-card));
+  color: var(--bc-color-primary);
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.settings-option--theme.is-active .settings-option__icon {
+  border-color: transparent;
+  background: var(--bc-color-primary);
+  color: var(--bc-contrast-primary);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--bc-color-primary) 45%, transparent);
+}
+
+.settings-option__check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bc-color-primary);
+  color: var(--bc-contrast-primary);
+}
+
+.settings-flag {
+  display: block;
+  width: 28px;
+  height: 20px;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--bc-color-text) 15%, transparent);
+  flex: 0 0 auto;
+}
+
+/* --- ses satırı --- */
+.settings-sound {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--bc-space-3);
+  padding: var(--bc-space-3);
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.settings-sound.is-on {
+  border-color: color-mix(in srgb, var(--bc-color-success) 45%, var(--bc-color-border));
+  background: color-mix(in srgb, var(--bc-color-success) 6%, var(--bc-color-card));
+}
+
+.settings-sound__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 1px solid var(--bc-color-border);
+  background: var(--bc-color-background);
+  color: var(--bc-color-text);
+  opacity: 0.75;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.settings-sound.is-on .settings-sound__icon {
+  border-color: color-mix(in srgb, var(--bc-color-success) 40%, transparent);
+  background: color-mix(in srgb, var(--bc-color-success) 16%, var(--bc-color-card));
+  color: var(--bc-color-success);
+  opacity: 1;
+}
+
+.settings-sound__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-sound__title {
+  font-weight: 700;
+}
+
+.settings-sound__state {
+  font-size: var(--bc-font-size-sm);
+  opacity: 0.65;
+}
+
+.settings-switch {
+  position: relative;
+  margin-left: auto;
+  flex: 0 0 auto;
+  width: 50px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--bc-color-border);
+  background: var(--bc-color-background);
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.settings-switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bc-color-card);
+  border: 1px solid var(--bc-color-border);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition:
+    transform 0.2s cubic-bezier(0.2, 1.2, 0.4, 1),
+    background 0.2s ease;
+}
+
+.settings-switch.is-on {
+  background: var(--bc-color-success);
+  border-color: var(--bc-color-success);
+}
+
+.settings-switch.is-on .settings-switch__thumb {
+  transform: translateX(22px);
+  background: #fff;
+  border-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-option,
+  .settings-option__icon,
+  .settings-sound,
+  .settings-sound__icon,
+  .settings-switch,
+  .settings-switch__thumb {
+    transition: none;
+  }
+}

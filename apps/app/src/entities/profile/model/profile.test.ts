@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import {
   EMPTY_PROFILE,
+  applySkillGains,
   creditCoins,
   spendCoins,
   levelProgress,
@@ -8,6 +9,7 @@ import {
   parseProfile,
   profileLevel,
   profileScore,
+  subscribeProfile,
   type ProfileState,
 } from "./profile";
 
@@ -53,9 +55,9 @@ describe("profile — seviye türetimi (ANA-EKRAN UC-1)", () => {
   test("skill puanı ağırlıklı toplam (başlangıç ağırlık 1.0)", () => {
     const profile: ProfileState = {
       ...EMPTY_PROFILE,
-      skills: { zeka: 10, hafiza: 20, dikkat: 30, refleks: 40, hesaplama: 50 },
+      skills: { zeka: 10, hafiza: 20, dikkat: 30, refleks: 40, hesaplama: 50, kelime: 60 },
     };
-    expect(profileScore(profile)).toBe(150);
+    expect(profileScore(profile)).toBe(210);
   });
 
   test("seviye ilerlemesi eşikler arasında oranlanır", () => {
@@ -84,8 +86,27 @@ describe("profile — kalıcılık (ANA-EKRAN FR-1.3)", () => {
     const parsed = parseProfile(JSON.stringify({ skills: { zeka: 7 }, coins: 12, name: "Ali" }));
     expect(parsed.skills.zeka).toBe(7);
     expect(parsed.skills.hafiza).toBe(0);
+    expect(parsed.skills.kelime).toBe(0);
     expect(parsed.coins).toBe(12);
     expect(parsed.name).toBe("Ali");
+  });
+
+  test("eski profil (kelime yok) → kelime 0, diğerleri korunur", () => {
+    const parsed = parseProfile(
+      JSON.stringify({
+        skills: { zeka: 4, hafiza: 3, dikkat: 2, refleks: 1, hesaplama: 5 },
+        coins: 9,
+        name: "Ali",
+      }),
+    );
+    expect(parsed.skills).toEqual({
+      zeka: 4,
+      dikkat: 2,
+      refleks: 1,
+      hafiza: 3,
+      hesaplama: 5,
+      kelime: 0,
+    });
   });
 });
 
@@ -108,7 +129,7 @@ describe("profile — cüzdan (AGENTS-GAMES coin kuralı)", () => {
       JSON.stringify({ skills: { zeka: 7 }, coins: 2, name: "Ali" }),
     );
     expect(creditCoins(3)).toEqual({
-      skills: { zeka: 7, hafiza: 0, dikkat: 0, refleks: 0, hesaplama: 0 },
+      skills: { zeka: 7, hafiza: 0, dikkat: 0, refleks: 0, hesaplama: 0, kelime: 0 },
       coins: 5,
       name: "Ali",
     });
@@ -126,4 +147,60 @@ test("spendCoins: yeterliyse düşer, yetersizse yazmaz", () => {
   expect(spendCoins(-1)).toBe(false);
   expect(spendCoins(Number.NaN)).toBe(false);
   expect(loadProfile().coins).toBe(3);
+});
+
+describe("profile — skill kazancı (SKILL-SISTEMI K6)", () => {
+  test("applySkillGains ekler; coin/ad korunur, dinleyici tetiklenir", () => {
+    stubStorage();
+    globalThis.localStorage.setItem(
+      "bc.profile",
+      JSON.stringify({ skills: { zeka: 2 }, coins: 7, name: "Ali" }),
+    );
+    let notified = 0;
+    const off = subscribeProfile(() => notified++);
+    const next = applySkillGains({ zeka: 1, kelime: 2 });
+    off();
+    expect(next.skills).toEqual({
+      zeka: 3,
+      dikkat: 0,
+      refleks: 0,
+      hafiza: 0,
+      hesaplama: 0,
+      kelime: 2,
+    });
+    expect(next.coins).toBe(7);
+    expect(next.name).toBe("Ali");
+    expect(loadProfile().skills.zeka).toBe(3);
+    expect(notified).toBe(1);
+  });
+
+  test("değerler 0..100'e kenetlenir; 0/negatif/NaN yok sayılır", () => {
+    stubStorage();
+    globalThis.localStorage.setItem(
+      "bc.profile",
+      JSON.stringify({ skills: { zeka: 99, hafiza: 10 } }),
+    );
+    const next = applySkillGains({
+      zeka: 5,
+      hafiza: 0,
+      dikkat: -3,
+      refleks: Number.NaN,
+      hesaplama: 1.9,
+    });
+    expect(next.skills.zeka).toBe(100);
+    expect(next.skills.hafiza).toBe(10);
+    expect(next.skills.dikkat).toBe(0);
+    expect(next.skills.refleks).toBe(0);
+    expect(next.skills.hesaplama).toBe(1);
+  });
+
+  test("kazanım yoksa profil yazılmaz, dinleyici tetiklenmez", () => {
+    stubStorage();
+    let notified = 0;
+    const off = subscribeProfile(() => notified++);
+    applySkillGains({ zeka: 0, kelime: -1 });
+    off();
+    expect(notified).toBe(0);
+    expect(loadProfile()).toEqual(EMPTY_PROFILE);
+  });
 });

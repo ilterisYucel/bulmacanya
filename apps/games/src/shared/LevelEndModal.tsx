@@ -17,6 +17,8 @@ export interface LevelEndModalProps {
   subtitle?: string;
   /** Skor/hamle/kat gibi bilgi satırları. */
   lines?: string[];
+  /** Kazanılan coin (UC-7 görsel ödül rozeti — 0/verilmezse gösterilmez). */
+  coinReward?: number;
   /** Eylem butonları (oyun kendi stilini verir). */
   children?: ReactNode;
 }
@@ -43,6 +45,7 @@ export function LevelEndModal({
   title,
   subtitle,
   lines,
+  coinReward,
   children,
 }: LevelEndModalProps) {
   return (
@@ -59,6 +62,14 @@ export function LevelEndModal({
             {lines.map((line, i) => (
               <p key={i}>{line}</p>
             ))}
+          </div>
+        ) : null}
+        {coinReward !== undefined && coinReward > 0 ? (
+          <div className="level-end__coins" data-level-end-coins={coinReward}>
+            <span className="level-end__coin-icon" aria-hidden="true">
+              <GameIcon name="coin" size={22} />
+            </span>
+            <span className="level-end__coin-value">+{coinReward}</span>
           </div>
         ) : null}
         {children ? <div className="level-end__actions">{children}</div> : null}

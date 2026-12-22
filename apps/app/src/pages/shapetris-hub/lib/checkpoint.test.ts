@@ -57,6 +57,16 @@ describe("shapetris checkpoint — coin + kademe kilidi (K23/K25)", () => {
     expect(loadProfile().coins).toBe(5);
   });
 
+  test("skill kazancı: kampanya + günlük kademeye göre (SKILL-SISTEMI K5)", () => {
+    stub();
+    writeCheckpoint({ mode: "campaign", difficulty: "kolay", levelNo: 2, totalScore: 10 });
+    expect(loadProfile().skills.zeka).toBe(1);
+    expect(loadProfile().skills.dikkat).toBe(1); // round(0.6 × 1)
+    writeCheckpoint({ mode: "daily", difficulty: "zor", totalScore: 10 });
+    expect(loadProfile().skills.zeka).toBe(3); // +2 (zor ×2)
+    expect(loadProfile().skills.dikkat).toBe(2); // +round(0.6 × 2)=1
+  });
+
   test("sonsuz: checkpoint + coin; delta çift sayılmaz", () => {
     stub();
     writeCheckpoint({ mode: "endless", difficulty: "orta", levelNo: 3, totalScore: 30, coins: 1 });

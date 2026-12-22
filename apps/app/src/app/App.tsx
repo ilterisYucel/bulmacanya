@@ -1,6 +1,20 @@
 import { IonApp, IonContent, IonPage } from "@ionic/react";
-import { useState } from "react";
-import { coinHintHost, registerGame } from "../features/game-shell";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  coinHintHost,
+  pauseActiveModule,
+  registerGame,
+  resumeActiveModule,
+} from "../features/game-shell";
+import {
+  closeCoinShop,
+  CoinShopModal,
+  isCoinShopOpen,
+  openCoinShop,
+  subscribeCoinShop,
+} from "../features/purchases";
+import { setCoinShopBridge } from "@bulmacanya/games/shop-bridge";
+import { loadProfile, subscribeProfile } from "../entities/profile";
 import { useSettings } from "../features/settings";
 import type { GameId } from "../entities/game";
 import { HomePage } from "../pages/home";
@@ -17,6 +31,9 @@ import type { DuseninDostuHintHost } from "@bulmacanya/games/dusenin-dostu";
 import type { EzberHintHost } from "@bulmacanya/games/ezberci";
 import { HINT_COSTS as ISINCI_HINT_COSTS } from "@bulmacanya/games/isinci/hints";
 import { HINT_COSTS as EZBER_HINT_COSTS } from "@bulmacanya/games/ezberci/hints";
+import { HINT_COSTS as SHAPETRIS_HINT_COSTS } from "@bulmacanya/games/shapetris/hints";
+import { HINT_COSTS as GAME7_HINT_COSTS } from "@bulmacanya/games/game7/hints";
+import { HINT_COSTS as DUSENIN_HINT_COSTS } from "@bulmacanya/games/dusenin-dostu/hints";
 import { ThemeProvider } from "./providers/ThemeProvider";
 
 // Faz 0: mock modül lazy kaydı — gerçek oyunlar Faz 1'de apps/games'ten gelir.
@@ -27,15 +44,9 @@ registerGame("mock", async () => {
 
 // shortcut: shell ipucu ekonomisi (coin/reklam kararı) FAZ-1'de geliyor;
 //           şimdilik ipucu onayı her zaman verilir.
-const shapetrisHintHost: ShapetrisHintHost = {
-  grant: async () => true,
-};
-const game7HintHost: Game7HintHost = {
-  grant: async () => true,
-};
-const duseninDostuHintHost: DuseninDostuHintHost = {
-  grant: async () => true,
-};
+const shapetrisHintHost: ShapetrisHintHost = coinHintHost(SHAPETRIS_HINT_COSTS);
+const game7HintHost: Game7HintHost = coinHintHost(GAME7_HINT_COSTS);
+const duseninDostuHintHost: DuseninDostuHintHost = coinHintHost(DUSENIN_HINT_COSTS);
 // YolGezer ipuçları coin ile (Labirent sınıfı: tuzak 1 / rota 2).
 const isinciHintHost = coinHintHost(ISINCI_HINT_COSTS);
 // Ezberci ipuçları coin ile (Hafıza: gözetle 1 / sis 2 / süre 2).
@@ -106,6 +117,21 @@ const HUB_VIEWS: Record<GameId, View> = {
 export function App() {
   const [view, setView] = useState<View>("home");
   const settings = useSettings();
+  const shopOpen = useSyncExternalStore(subscribeCoinShop, isCoinShopOpen, () => false);
+
+  // K16/K18: oyun ekranlarındaki coin chip'i / HintSheet "Coin al" bu köprüyle vitrini açar
+  // (oyun duraklatılır); bakiye profil store'undan reaktif okunur.
+  useEffect(() => {
+    setCoinShopBridge({
+      open: () => {
+        pauseActiveModule();
+        openCoinShop();
+      },
+      getBalance: () => loadProfile().coins,
+      subscribeBalance: subscribeProfile,
+    });
+    return () => setCoinShopBridge(null);
+  }, []);
 
   return (
     <ThemeProvider mode={settings.theme}>
@@ -132,6 +158,14 @@ export function App() {
           </IonContent>
         </IonPage>
       </IonApp>
+      {/* K16: her yerden açılan ortak vitrin; kapanınca duraklatılan oyun kaldığı yerden sürer. */}
+      <CoinShopModal
+        open={shopOpen}
+        onClose={() => {
+          closeCoinShop();
+          resumeActiveModule();
+        }}
+      />
     </ThemeProvider>
   );
 }

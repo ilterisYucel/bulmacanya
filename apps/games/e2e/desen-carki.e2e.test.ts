@@ -1,5 +1,5 @@
 /**
- * DesenÇarkı e2e — 3 mod × 4 kademe + gizli/turbo + tuzak + ipucu + sürükleme.
+ * DesenÇarkı e2e — 3 mod × 3 kademe + gizli/turbo + tuzak + ipucu + sürükleme.
  *
  * Çalıştırma: DD_E2E=1 bun test apps/games/e2e/desen-carki.e2e.test.ts
  * Dev server: `bun run dev` (http://localhost:5173).
@@ -20,6 +20,7 @@ interface Snap {
   timeLeft: number | null;
   rings: number;
   slots: number[];
+  shapes: string[][];
   rotations: number[];
   rays: string[];
   targets: Record<string, string>;
@@ -108,13 +109,12 @@ const TIERS: Array<{
   slots: number[];
   rays: number;
 }> = [
-  { label: "Kolay", rings: 3, slots: [16, 24, 32], rays: 1 },
-  { label: "Orta", rings: 3, slots: [16, 24, 32], rays: 2 },
-  { label: "Zor", rings: 4, slots: [16, 24, 32, 40], rays: 3 },
-  { label: "Uzman", rings: 4, slots: [16, 24, 32, 40], rays: 4 },
+  { label: "Kolay", rings: 3, slots: [16, 24, 32], rays: 2 },
+  { label: "Orta", rings: 3, slots: [16, 24, 32], rays: 3 },
+  { label: "Zor", rings: 4, slots: [16, 24, 32, 40], rays: 4 },
 ];
 
-describe.skipIf(!RUN)("DesenÇarkı e2e — 3 mod × 4 kademe", () => {
+describe.skipIf(!RUN)("DesenÇarkı e2e — 3 mod × 3 kademe", () => {
   let browser: Browser;
   const contexts: BrowserContext[] = [];
 
@@ -154,6 +154,11 @@ describe.skipIf(!RUN)("DesenÇarkı e2e — 3 mod × 4 kademe", () => {
         expect(start.rayComplete).toHaveLength(tier.rays);
         expect(start.moves).toBe(0);
         expect(start.phase).toBe("playing");
+        if (tier.label === "Kolay") {
+          expect(start.traps.every((t) => t === null)).toBe(true); // R2: kolay tuzaksız
+        } else {
+          expect(start.traps.every((t) => t !== null)).toBe(true);
+        }
         if (mode.id !== "gizli") expect(start.targetsHidden).toBe(false);
         if (mode.id === "turbo") expect(start.timeLeft).toBeGreaterThan(0);
         else expect(start.timeLeft).toBeNull();
@@ -162,7 +167,9 @@ describe.skipIf(!RUN)("DesenÇarkı e2e — 3 mod × 4 kademe", () => {
         expect(end.phase).toBe("victory");
         expect(end.rayComplete.every(Boolean)).toBe(true);
         expect(end.lastGain).toBeGreaterThan(0);
-        expect(await coins(page)).toBe(before + 1);
+        // K9: kolay 2 bölümde 1 (ilk bölüm 0), orta 1, zor 2
+        const reward = tier.label === "Kolay" ? 0 : tier.label === "Orta" ? 1 : 2;
+        expect(await coins(page)).toBe(before + reward);
       }, 60000);
     }
   }
@@ -224,8 +231,8 @@ describe.skipIf(!RUN)("DesenÇarkı e2e — 3 mod × 4 kademe", () => {
     });
     await page.goto(BASE, { waitUntil: "networkidle" });
     await page.locator(".game-card", { hasText: "DesenÇarkı" }).click();
-    // Uzman: 4 halka → tek halka ipucu bölümü bitirmez.
-    await launch(page, "Açık", "Uzman");
+    // Zor: 4 halka → tek halka ipucu bölümü bitirmez.
+    await launch(page, "Açık", "Zor");
     expect(await coins(page)).toBe(5);
 
     const before = await snap(page);
@@ -294,12 +301,12 @@ describe.skipIf(!RUN)("DesenÇarkı e2e — 3 mod × 4 kademe", () => {
     expect(errors).toEqual([]);
   }, 60000);
 
-  test("360×640: uzman 4 yoğun halka geçerli ve çipler altta", async () => {
+  test("360×640: zor 4 yoğun halka geçerli ve çipler altta", async () => {
     const context = await browser.newContext({ viewport: { width: 360, height: 640 } });
     contexts.push(context);
     const page = await context.newPage();
     await openHub(page);
-    await launch(page, "Açık", "Uzman");
+    await launch(page, "Açık", "Zor");
 
     const state = await snap(page);
     expect(state.rings).toBe(4);

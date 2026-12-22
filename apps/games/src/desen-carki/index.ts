@@ -3,9 +3,9 @@
  *
  * - Model saf (`model/`), UI Pixi/DOM (`ui/`).
  * - Modlar: açık (hedef sürekli görünür), gizli (hedef 5 sn görünür → saklanır),
- *   turbo (90 sn). Her mod × 4 kademe.
+ *   turbo (90 sn). Her mod × 3 kademe (kolay/orta/zor — 2/3/4 ışın).
  * - Bölüm sonu: skor + levelCompleted + saveRequested
- *   `{mode,tier,levelNo+1,completed:true,coins:1}`.
+ *   `{mode,tier,levelNo+1,completed:true}`.
  */
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -295,7 +295,6 @@ export class DesenCarkiModule extends ModuleLifecycle implements DesenApi {
         tier: this.tier,
         levelNo: this.levelNo + 1,
         completed: true,
-        coins: 1,
       } satisfies DesenCheckpointPayload,
     });
     this.notify();

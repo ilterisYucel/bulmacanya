@@ -50,44 +50,82 @@
 
 .game-hero__howto {
   align-self: flex-start;
-  padding: 0;
-  border: 0;
-  background: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid color-mix(in srgb, var(--bc-color-primary) 35%, var(--bc-color-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bc-color-primary) 8%, transparent);
   color: var(--bc-color-primary);
+  font: inherit;
   font-weight: 600;
   font-size: var(--bc-font-size-sm);
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .game-hero__howto:hover {
-  text-decoration: underline;
+  border-color: var(--bc-color-primary);
+  background: color-mix(in srgb, var(--bc-color-primary) 14%, transparent);
+  transform: translateY(-1px);
 }
 
 .game-hero__side {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  /* Geri + tema + coin tüm hub'larda (tema gizliyken de) aynı en-boy: sabit 136×40. */
+  align-items: stretch;
   gap: var(--bc-space-2);
   margin-left: auto;
+  width: 136px;
+  flex: 0 0 auto;
 }
 
+/* Tema seçici: geri butonu / coin butonu ile aynı ölçüde (136×40) ve aynı border'da kutu. */
 .theme-picker {
   display: inline-flex;
-  gap: 6px;
+  align-self: stretch;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px 0 5px;
+  box-sizing: border-box;
+  border: 1px solid var(--bc-color-border);
+  border-radius: 999px;
+  background: var(--bc-color-card);
+  color: var(--bc-color-text);
+}
+
+.theme-picker__label {
+  font-size: var(--bc-font-size-sm);
+  font-weight: 600;
+  opacity: 0.8;
+  white-space: nowrap;
 }
 
 .theme-picker__item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--bc-color-border);
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
   border-radius: 50%;
-  background: var(--bc-color-card);
+  background: transparent;
   color: var(--bc-color-text);
   opacity: 0.4;
   cursor: pointer;
+  flex: 0 0 auto;
+  transition:
+    opacity 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 
 .theme-picker__item:hover {
@@ -97,23 +135,56 @@
 .theme-picker__item.is-active {
   opacity: 1;
   border-color: var(--bc-color-primary);
+  background: color-mix(in srgb, var(--bc-color-primary) 14%, transparent);
   color: var(--bc-color-primary);
 }
 
 .game-hero__back {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: var(--bc-space-1) var(--bc-space-3);
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 12px 0 5px;
   border: 1px solid var(--bc-color-border);
   border-radius: 999px;
   background: transparent;
   color: var(--bc-color-text);
   font-weight: 600;
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+/* Geri ok ikonu solda dairesel rozet içinde (coin "+" rozetiyle aynı dil). */
+.game-hero__back-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--bc-color-primary);
+  color: var(--bc-contrast-primary);
+  flex: 0 0 auto;
 }
 
 .game-hero__back:hover {
   border-color: var(--bc-color-primary);
+  background: color-mix(in srgb, var(--bc-color-primary) 8%, transparent);
   color: var(--bc-color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-hero__howto,
+  .game-hero__back,
+  .theme-picker__item {
+    transition: none;
+  }
+  .game-hero__howto:hover {
+    transform: none;
+  }
 }

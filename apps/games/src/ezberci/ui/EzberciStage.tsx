@@ -1,16 +1,21 @@
 /**
  * EzberciStage — sisli kelime kurma sahnesi (SPEC §3.2).
  *
- * - Board: kelime kutuları; kapalı kutuya dokun → açılır (en eski açık kapanır).
- * - Cevap: L yuva; alfabe tepsisinden sürükle-bırak (dokun-seç/dokun-yerleştir de var).
- * - Kilitle: doğruysa kelime geçer; yanlışsa +2 açma.
+ * - Board: kelime kutuları; kapalı kutuya dokun → açılır (en eski açık kapanır; bütçe K12).
+ * - Göster: ücretsiz süpürme (Sıralı/Karışık; kelime başına 1 — K1/K11); süpürmede girdi kilitli.
+ * - Cevap: Sıralı/Fırtına → L yuva, alfabe tepsisinden sürükle-bırak (dokun-seç/dokun-yerleştir);
+ *   Karışık → 4 aday kelime (dokun-seç — K2).
+ * - Kilitle/Seç: doğruysa kelime geçer; yanlışsa supap (ilk kapalı açılır) + skor cezası (K3/K13).
  * - Fırtına: süre chip'i; pencere otomatik kayar.
- * - İpucu (§5.4 K53/K54): popover → coin onayı; Gözetle 3 sn + Sis 2 sn süresi UI'da.
+ * - İpucu (§5.4 K53/K54): popover → coin onayı; Gözetle 3 sn (UI), Sis Kalktı = ikinci süpürme.
  */
 import { useEffect, useRef, useState } from "react";
-import { ALPHABETS, EZBER_STRINGS } from "@bulmacanya/shared";
+import { ALPHABETS, EZBER_STRINGS, levelCoinReward } from "@bulmacanya/shared";
 import { GameScreen } from "../../shared/GameScreen";
 import { LevelEndModal, useEndDelay } from "../../shared/LevelEndModal";
+import { HintSheet, HintSheetButton } from "../../shared/HintSheet";
+import { useCoinBalance } from "../../shared/shopBridge";
+import { GameIcon } from "../../shared/Icon";
 import { HINT_COSTS, type EzberHintType } from "../model/hints";
 import type { EzberApi, EzberSnapshot } from "../model/api-types";
 
@@ -25,6 +30,7 @@ export function EzberciStage({ api }: { api: EzberApi }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [hintOpen, setHintOpen] = useState(false);
   const [hintMsg, setHintMsg] = useState<string | null>(null);
+  const coinBalance = useCoinBalance();
 
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [snapshot, setSnapshot] = useState<EzberSnapshot>(() => api.getSnapshot());
@@ -56,13 +62,6 @@ export function EzberciStage({ api }: { api: EzberApi }) {
     const id = setTimeout(() => api.clearPeek(), 3000);
     return () => clearTimeout(id);
   }, [api, snapshot.peekIndex]);
-
-  // Sis Kalktı 2 sn görünür (K54).
-  useEffect(() => {
-    if (!snapshot.flash) return;
-    const id = setTimeout(() => api.clearFlash(), 2000);
-    return () => clearTimeout(id);
-  }, [api, snapshot.flash]);
 
   /** Sürükleme: dinleyiciler pointerdown'da senkron bağlanır (yarış yok). */
   const startDrag = (e: React.PointerEvent, letter: string) => {
@@ -148,6 +147,9 @@ export function EzberciStage({ api }: { api: EzberApi }) {
 
   const allFilled = snapshot.answer.every((ch) => ch !== null);
   const openSet = new Set(snapshot.open);
+  const lockedSet = new Set(snapshot.locked);
+  const isKarisik = snapshot.mode === "karisik";
+  const canShow = snapshot.showAvailable;
 
   return (
     <div style={{ position: "absolute", inset: 0 }}>
@@ -188,18 +190,24 @@ export function EzberciStage({ api }: { api: EzberApi }) {
             fontFamily: "system-ui, sans-serif",
           }}
         >
-          {/* Board: kelime kutuları (+ gözetleme / sis ipucu görünümü) */}
+          {/* Board: kelime kutuları (+ gözetleme görünümü + kilitli yuva K16) */}
           <div style={{ display: "flex", gap: 8 }}>
             {snapshot.board.map((letter, i) => {
               const open = openSet.has(i);
               const peeked = snapshot.peekIndex === i;
-              const revealed = open || peeked || snapshot.flash;
+              const locked = !open && !peeked && lockedSet.has(i);
+              const revealed = open || peeked;
               return (
                 <button
                   key={i}
                   type="button"
-                  aria-label={`${UI.letters} ${i + 1}`}
+                  aria-label={
+                    locked
+                      ? `${UI.letters} ${i + 1} — ${UI.budgetFull}`
+                      : `${UI.letters} ${i + 1}`
+                  }
                   data-ezberci-tile={i}
+                  data-ezberci-locked={locked ? "1" : undefined}
                   onClick={() => {
                     if (snapshot.peekArmed) {
                       api.peekTile(i); // açık yuva modülde yok sayılır
@@ -215,15 +223,23 @@ export function EzberciStage({ api }: { api: EzberApi }) {
                       ? "2px solid #fbbf24"
                       : peeked
                         ? "2px solid #22d3ee"
-                        : "2px dashed #475569",
+                        : locked
+                          ? "1px solid #334155"
+                          : "2px dashed #475569",
                     background: open
                       ? "#facc15"
                       : peeked
                         ? "#164e63"
-                        : snapshot.flash
-                          ? "#1e3a5f"
+                        : locked
+                          ? "#070b13"
                           : "#0f172a",
-                    color: open ? "#111827" : peeked ? "#e5e7eb" : snapshot.flash ? "#93c5fd" : "transparent",
+                    color: open
+                      ? "#111827"
+                      : peeked
+                        ? "#e5e7eb"
+                        : locked
+                          ? "#64748b"
+                          : "transparent",
                     fontSize: tile * 0.5,
                     fontWeight: 800,
                     cursor: "pointer",
@@ -232,10 +248,49 @@ export function EzberciStage({ api }: { api: EzberApi }) {
                     transition: "background 120ms, color 120ms",
                   }}
                 >
-                  {revealed ? letter : "•"}
+                  {revealed ? (
+                    letter
+                  ) : locked ? (
+                    <GameIcon name="lock" size={Math.round(tile * 0.42)} />
+                  ) : (
+                    "•"
+                  )}
                 </button>
               );
             })}
+          </div>
+
+          {/* Göster (süpürme) + açma bütçesi */}
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {snapshot.mode !== "firtina" && (
+              <button
+                type="button"
+                data-ezberci-show
+                disabled={!canShow}
+                onClick={() => api.show()}
+                style={{
+                  background: canShow ? "#0e7490" : "#374151",
+                  color: canShow ? "#ffffff" : "#9ca3af",
+                  border: "none",
+                  borderRadius: 8,
+                  padding: "6px 12px",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: canShow ? "pointer" : "not-allowed",
+                }}
+              >
+                {UI.show}
+              </button>
+            )}
+            <span
+              style={{
+                fontSize: 12,
+                fontWeight: 700,
+                color: snapshot.opens >= snapshot.openCap ? "#f87171" : "#94a3b8",
+              }}
+            >
+              {UI.opens} {snapshot.opens}/{snapshot.openCap}
+            </span>
           </div>
 
           {snapshot.peekArmed && (
@@ -244,7 +299,38 @@ export function EzberciStage({ api }: { api: EzberApi }) {
             </div>
           )}
 
-          {/* Cevap yuvaları + kilitle */}
+          {/* Karışık: aday seçimi (K2) — diğer modlar: yuvalar + kilitle */}
+          {isKarisik ? (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 12, color: "#94a3b8" }}>{UI.pickWord}</span>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
+                {snapshot.candidates.map((word, i) => (
+                  <button
+                    key={word}
+                    type="button"
+                    data-ezberci-candidate={i}
+                    disabled={snapshot.sweeping || snapshot.phase !== "playing"}
+                    onClick={() => api.selectWord(i)}
+                    style={{
+                      background: "#111827",
+                      color: "#e5e7eb",
+                      border: "1px solid #475569",
+                      borderRadius: 8,
+                      padding: "10px 14px",
+                      fontWeight: 800,
+                      fontSize: 16,
+                      letterSpacing: 1,
+                      cursor: "pointer",
+                      opacity: snapshot.sweeping ? 0.5 : 1,
+                    }}
+                  >
+                    {word}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+          /* Cevap yuvaları + kilitle */
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ display: "flex", gap: 8 }}>
               {snapshot.answer.map((ch, i) => (
@@ -283,7 +369,7 @@ export function EzberciStage({ api }: { api: EzberApi }) {
             </div>
             <button
               type="button"
-              disabled={!allFilled || snapshot.phase !== "playing"}
+              disabled={!allFilled || snapshot.phase !== "playing" || snapshot.sweeping}
               data-ezberci-lock
               onClick={() => api.lock()}
               style={{
@@ -300,6 +386,7 @@ export function EzberciStage({ api }: { api: EzberApi }) {
               {UI.lock}
             </button>
           </div>
+          )}
 
           {/* Geri bildirim (yer tutucu: layout zıplamasın) */}
           <div
@@ -313,7 +400,8 @@ export function EzberciStage({ api }: { api: EzberApi }) {
             {snapshot.feedback ?? ""}
           </div>
 
-          {/* Alfabe tepsisi */}
+          {/* Alfabe tepsisi (Karışık'ta aday paneli var) */}
+          {!isKarisik && (
           <div
             style={{
               display: "flex",
@@ -358,53 +446,31 @@ export function EzberciStage({ api }: { api: EzberApi }) {
               </button>
             ))}
           </div>
+          )}
 
           {/* İpucu popover (isinci deseni — fiyatlar HINT_COSTS tek kaynak) */}
-          {hintOpen && (
-            <div
-              style={{
-                position: "absolute",
-                left: "50%",
-                bottom: 24,
-                transform: "translateX(-50%)",
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-                background: "#111827",
-                border: "1px solid #38bdf8",
-                borderRadius: 12,
-                padding: 12,
-                color: "#e5e7eb",
-                fontFamily: "system-ui, sans-serif",
-                zIndex: 6,
-                minWidth: 240,
-              }}
-            >
-              <strong>{UI.hint}</strong>
-              <HintButton
-                label={`${UI.hintPeek} · ${HINT_COSTS["harf-goster"]} coin`}
-                disabled={!snapshot.hintAvailable["harf-goster"]}
+          {/* K18: ortak HintSheet — ipuçları + "Coin al" satırı */}
+          <HintSheet
+            open={hintOpen && snapshot.phase === "playing"}
+            onClose={() => setHintOpen(false)}
+            language={snapshot.language}
+          >
+              <HintSheetButton
+                label={UI.hintPeek} cost={HINT_COSTS["harf-goster"]}
+                disabled={!snapshot.hintAvailable["harf-goster"] || coinBalance < HINT_COSTS["harf-goster"]}
                 onClick={() => void useHint("harf-goster")}
               />
-              <HintButton
-                label={`${UI.hintFlash} · ${HINT_COSTS["sis-kaldir"]} coin`}
-                disabled={!snapshot.hintAvailable["sis-kaldir"]}
+              <HintSheetButton
+                label={UI.hintFlash} cost={HINT_COSTS["sis-kaldir"]}
+                disabled={!snapshot.hintAvailable["sis-kaldir"] || coinBalance < HINT_COSTS["sis-kaldir"]}
                 onClick={() => void useHint("sis-kaldir")}
               />
-              <HintButton
-                label={`${UI.hintTime} · ${HINT_COSTS["sure-ekle"]} coin`}
-                disabled={!snapshot.hintAvailable["sure-ekle"]}
+              <HintSheetButton
+                label={UI.hintTime} cost={HINT_COSTS["sure-ekle"]}
+                disabled={!snapshot.hintAvailable["sure-ekle"] || coinBalance < HINT_COSTS["sure-ekle"]}
                 onClick={() => void useHint("sure-ekle")}
               />
-              <button
-                type="button"
-                style={{ ...hintBtn, background: "transparent", border: "1px solid #6b7280" }}
-                onClick={() => setHintOpen(false)}
-              >
-                {UI.close}
-              </button>
-            </div>
-          )}
+          </HintSheet>
 
           {hintMsg && (
             <div
@@ -431,6 +497,7 @@ export function EzberciStage({ api }: { api: EzberApi }) {
               kind="success"
               title={UI.won}
               lines={[`${snapshot.wordCount} kelime · ${UI.score}: ${snapshot.score}`]}
+              coinReward={levelCoinReward(snapshot.tier, snapshot.levelNo + 1)}
             >
               <ActionButton label={UI.next} onClick={() => api.nextLevel()} />
               <ActionButton label={UI.exit} variant="ghost" onClick={() => api.exit()} />
@@ -478,41 +545,7 @@ export function EzberciStage({ api }: { api: EzberApi }) {
   );
 }
 
-const hintBtn: React.CSSProperties = {
-  background: "#4f46e5",
-  color: "#ffffff",
-  border: "none",
-  borderRadius: 8,
-  padding: "8px 12px",
-  fontWeight: 700,
-  cursor: "pointer",
-};
 
-function HintButton({
-  label,
-  disabled,
-  onClick,
-}: {
-  label: string;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      style={{
-        ...hintBtn,
-        background: disabled ? "#374151" : "#4f46e5",
-        cursor: disabled ? "not-allowed" : "pointer",
-        opacity: disabled ? 0.6 : 1,
-      }}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {label}
-    </button>
-  );
-}
 
 function ActionButton({
   label,
@@ -526,16 +559,8 @@ function ActionButton({
   return (
     <button
       type="button"
+      className={`game-btn${variant === "ghost" ? " game-btn--ghost" : ""}`}
       onClick={onClick}
-      style={{
-        background: variant === "solid" ? "#4f46e5" : "transparent",
-        color: "#eeeeec",
-        border: variant === "solid" ? "none" : "1px solid #eeeeec",
-        borderRadius: 8,
-        padding: "8px 12px",
-        fontWeight: 700,
-        cursor: "pointer",
-      }}
     >
       {label}
     </button>

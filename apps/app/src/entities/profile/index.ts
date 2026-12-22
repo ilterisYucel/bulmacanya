@@ -2,6 +2,7 @@
 export {
   EMPTY_PROFILE,
   SKILL_IDS,
+  applySkillGains,
   creditCoins,
   levelProgress,
   loadProfile,
@@ -10,6 +11,7 @@ export {
   profileScore,
   saveProfile,
   spendCoins,
+  subscribeProfile,
   useProfile,
   type LevelProgress,
   type ProfileState,

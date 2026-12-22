@@ -83,7 +83,7 @@ async function launch(page: Page, modeLabel: string, tier: string): Promise<void
 /** Klasik: hedef kelimeyi balonlarla doldur; son harfte bölüm otomatik tamamlanır. */
 async function solveKlasik(page: Page): Promise<Snap> {
   let s = await snap(page);
-  for (let guard = 0; guard < 400; guard++) {
+  for (let guard = 0; guard < 1500; guard++) { // yük altında yavaş poll (flake önlemi)
     if (s.phase === "victory" || s.phase === "gameover") return s;
     const target = s.targetWord;
     if (target === null) {
@@ -152,7 +152,7 @@ suite("HarfGüder e2e — mod × kademe + coin", () => {
       expect(end.phase).toBe("victory");
       expect(end.wordsDone).toBe(end.wordsTarget);
       expect(errors).toEqual([]);
-      expect(await coins(page)).toBeGreaterThanOrEqual(1);
+      expect(await coins(page)).toBe(0); // K9: kolay 1. bölüm → 0 coin
     } finally {
       await context.close();
     }

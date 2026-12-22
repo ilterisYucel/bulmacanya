@@ -22,9 +22,10 @@ import {
   tierUnlocked,
   writeCheckpoint,
 } from "../lib/progress";
-import { GameHero, Icon } from "../../../shared/ui";
+import { GameHero, Icon, ThemePicker } from "../../../shared/ui";
 import { t, type TrKey } from "../../../shared/lib";
-import { coinHintHost, devLocksBypassed } from "../../../features/game-shell";
+import { CoinWalletBar } from "../../../features/purchases";
+import { coinHintHost, devLocksBypassed, setActiveModule } from "../../../features/game-shell";
 import { loadSettings } from "../../../features/settings";
 
 const hintHost = coinHintHost(HINT_COSTS);
@@ -83,6 +84,7 @@ async function launch(
     language: loadSettings().lang,
   });
   module.on("saveRequested", (payload) => writeCheckpoint(payload.payload));
+  setActiveModule(module);
   await module.init();
   await module.start();
 }
@@ -133,18 +135,21 @@ export function CilingirHub({ onBack }: { onBack: () => void }) {
             title="SözKilit"
             description={t("games.cilingir.description")}
             onBack={onBack}
+            wallet={<CoinWalletBar />}
+            aside={<ThemePicker hidden />}
             onHowTo={() => run("anahtar", "kolay", 0)}
           />
 
-          <div style={{ padding: "0 16px", display: "flex", flexDirection: "column", gap: 8 }}>
+
+          <div className="hub-modes">
             {MODES.map((m) => {
               const rp = resumePoint(m.id);
               const fresh = rp.tier === "kolay" && rp.levelNo === 0;
               return (
                 <IonCard key={m.id}>
-                  <IonCardTitle style={{ padding: "8px 12px" }}>{t(`mode.cilingir.${m.id}.name` as TrKey)}</IonCardTitle>
+                  <IonCardTitle>{t(`mode.cilingir.${m.id}.name` as TrKey)}</IonCardTitle>
                   <IonCardContent>
-                    <p>{t(`mode.cilingir.${m.id}.desc` as TrKey)}</p>
+                    <p className="hub-card__desc">{t(`mode.cilingir.${m.id}.desc` as TrKey)}</p>
                     <IonButton
                       expand="block"
                       disabled={busy}
@@ -154,7 +159,7 @@ export function CilingirHub({ onBack }: { onBack: () => void }) {
                         ? t("common.start")
                         : `${t("common.continue")} (${t(`tier.${rp.tier}` as TrKey)} ${rp.levelNo + 1})`}
                     </IonButton>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                    <div className="hub-card__tiers">
                       {TIERS.map((tier) => {
                         const isLocked = locked(m.id, tier.id);
                         return (
@@ -170,7 +175,7 @@ export function CilingirHub({ onBack }: { onBack: () => void }) {
                         );
                       })}
                     </div>
-                    <p style={{ fontSize: 12, color: "#999999", marginTop: 6 }}>
+                    <p className="hub-card__progress">
                       {TIERS.filter((t) => !locked(m.id, t.id))
                         .map((tier) => `${t(`tier.${tier.id}` as TrKey)} ${levelsDone(m.id, tier.id, progress)}`)
                         .join(" · ")}

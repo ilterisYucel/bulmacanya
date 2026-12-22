@@ -13,6 +13,7 @@ import {
 } from "@ionic/react";
 import { useState } from "react";
 import type { Game7HintHost, Game7Mode, Tier } from "@bulmacanya/games/game7";
+import { HINT_COSTS } from "@bulmacanya/games/game7/hints";
 import { TIER_LEVELS, isTierUnlocked } from "@bulmacanya/games/game7/progression";
 import {
   readCheckpoint,
@@ -22,14 +23,15 @@ import {
   tutorialDone,
   writeCheckpoint,
 } from "../lib/checkpoint";
-import { GameHero, Icon } from "../../../shared/ui";
+import { GameHero, Icon, ThemePicker } from "../../../shared/ui";
 import { t, type TrKey } from "../../../shared/lib";
-import { devLocksBypassed } from "../../../features/game-shell";
+import { CoinWalletBar } from "../../../features/purchases";
+import { devLocksBypassed, setActiveModule, coinHintHost } from "../../../features/game-shell";
 import { loadSettings } from "../../../features/settings";
 
 // shortcut: shell ipucu ekonomisi (coin/reklam kararı) FAZ-1'de geliyor;
 //           şimdilik ipucu onayı her zaman verilir (shapetris S6 emsali).
-const hintHost: Game7HintHost = { grant: async () => true };
+const hintHost: Game7HintHost = coinHintHost(HINT_COSTS);
 
 const MODES: Array<{ id: Game7Mode; name: string; desc: string }> = [
   { id: "klasik", name: "Klasik", desc: "Kelime açık — süreye karşı harfleri yakala" },
@@ -74,6 +76,7 @@ async function launch(mode: Game7Mode, tier: Tier, levelNo: number, tutorial: bo
     onTutorialDone: () => setTutorialDone(),
   });
   module.on("saveRequested", (payload) => writeCheckpoint(payload.payload));
+  setActiveModule(module);
   await module.init();
   await module.start();
 }
@@ -116,18 +119,21 @@ export function Game7Hub({ onBack }: { onBack: () => void }) {
             title="HarfGüder"
             description="Süzülen harf balonlarını tut, sağdaki yuvalara doğru sırayla diz, kelimeyi tamamla."
             onBack={onBack}
+            wallet={<CoinWalletBar />}
+            aside={<ThemePicker hidden />}
             onHowTo={() => void run("klasik", "kolay", 0, true)}
           />
 
-          <div style={{ padding: "0 16px", display: "flex", flexDirection: "column", gap: 8 }}>
+
+          <div className="hub-modes">
             {MODES.map((m) => {
               const rp = resumePoint(m.id);
               const fresh = rp.tier === "kolay" && rp.levelNo === 0;
               return (
                 <IonCard key={m.id}>
-                  <IonCardTitle style={{ padding: "8px 12px" }}>{t(`mode.game7.${m.id}.name` as TrKey)}</IonCardTitle>
+                  <IonCardTitle>{t(`mode.game7.${m.id}.name` as TrKey)}</IonCardTitle>
                   <IonCardContent>
-                    <p>{t(`mode.game7.${m.id}.desc` as TrKey)}</p>
+                    <p className="hub-card__desc">{t(`mode.game7.${m.id}.desc` as TrKey)}</p>
                     <IonButton
                       expand="block"
                       disabled={busy}
@@ -137,7 +143,7 @@ export function Game7Hub({ onBack }: { onBack: () => void }) {
                         ? t("common.start")
                         : `${t("common.continue")} (${t(`tier.${rp.tier}` as TrKey)} ${Math.min(rp.levelNo, TIER_LEVELS)})`}
                     </IonButton>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                    <div className="hub-card__tiers">
                       {TIERS.map((tier) => {
                         const locked = tierLocked(m.id, tier.id);
                         return (
@@ -155,7 +161,7 @@ export function Game7Hub({ onBack }: { onBack: () => void }) {
                         );
                       })}
                     </div>
-                    <p style={{ fontSize: 12, color: "#999999", marginTop: 6 }}>
+                    <p className="hub-card__progress">
                       {TIERS.filter(
                         (tier) => !tierLocked(m.id, tier.id) && tier.id !== "uzman",
                       ).map(

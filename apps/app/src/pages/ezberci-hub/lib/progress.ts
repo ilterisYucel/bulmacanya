@@ -6,7 +6,9 @@ import type {
   EzberMode,
   EzberTier,
 } from "@bulmacanya/games/ezberci";
-import { creditCoins } from "../../../entities/profile";
+import { levelCoinReward } from "@bulmacanya/shared";
+import { applySkillGains, creditCoins } from "../../../entities/profile";
+import { skillGains } from "../../../entities/skill";
 
 const CHECKPOINT_KEY = "ezberci.checkpoint";
 const PROGRESS_KEY = "ezberci.progress";
@@ -57,7 +59,8 @@ export function writeCheckpoint(raw: unknown): void {
   ) {
     return;
   }
-  if (typeof payload.coins === "number") creditCoins(payload.coins);
+  creditCoins(levelCoinReward(payload.tier, payload.levelNo));
+  applySkillGains(skillGains("ezberci", payload.tier));
   try {
     localStorage.setItem(CHECKPOINT_KEY, JSON.stringify(payload));
     const progress = readProgress();

@@ -26,14 +26,16 @@ import {
 import { PIECES, rotateCW, type PieceMatrix } from "./model/pieces";
 import { generateLevel, mulberry32, seedFromString } from "./model/level";
 import { BASE_LEVEL_SECONDS, levelSeconds } from "./model/timing";
-import { addScore, levelCoins, levelScore } from "./model/scoring";
+import { addScore, levelScore } from "./model/scoring";
 import type { ShapetrisApi, ShapetrisSnapshot, ShapetrisPhase, TrayPiece } from "./model/api-types";
 import { loadAtlas, type AtlasFrames, type ShapetrisTheme } from "./ui/atlas";
 import { CAMPAIGN_LEVEL_COUNT, loadCampaignLevel, type CampaignDifficulty } from "./lib/levels";
 import { ShapetrisRoot } from "./ui/ShapetrisRoot";
 
-/** İpucu türleri (GameEventMap#hintRequested.hintType) — K8. */
-export type ShapetrisHintType = "shapetris.kenar-temizle" | "shapetris.hucre-sil";
+/** İpucu türleri — model/hints.ts (K19). */
+export type { ShapetrisHintType } from "./model/hints";
+export { HINT_COSTS as SHAPETRIS_HINT_COSTS } from "./model/hints";
+import type { ShapetrisHintType } from "./model/hints";
 
 /** İpucu onayı host'u — shell tarafı modül yükleyicisinde enjekte eder (A3). */
 export interface ShapetrisHintHost {
@@ -298,7 +300,6 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
             levelNo: this.levelIndex + 1,
             totalScore: this.totalScore,
             completed: done,
-            coins: levelCoins("campaign"),
           },
         });
       } else if (this.mode === "endless") {
@@ -309,7 +310,6 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
             difficulty: DIFFICULTY_NAMES[this.difficulty],
             levelNo: this.levelIndex + 1,
             totalScore: this.totalScore,
-            coins: levelCoins("endless"),
           },
         });
       } else {
@@ -320,7 +320,6 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
             date: this.dailyDate,
             difficulty: DIFFICULTY_NAMES[this.difficulty],
             totalScore: this.totalScore,
-            coins: levelCoins("daily"),
           },
         });
       }

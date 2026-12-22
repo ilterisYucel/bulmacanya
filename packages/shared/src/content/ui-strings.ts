@@ -30,6 +30,9 @@ export interface EzberStrings {
   peekArmed: string;
   noCoins: string;
   close: string;
+  show: string;
+  budgetFull: string;
+  pickWord: string;
 }
 
 export const EZBER_STRINGS: Record<Language, EzberStrings> = {
@@ -47,7 +50,7 @@ export const EZBER_STRINGS: Record<Language, EzberStrings> = {
     restart: "Yeniden",
     moves: "hamle",
     fillFirst: "Tüm yuvaları doldur",
-    wrongLock: "Yanlış kilit · +2 açma",
+    wrongLock: "Yanlış · bir harf açıldı",
     letters: "Harf",
     answers: "Cevap",
     hint: "İpucu",
@@ -57,6 +60,9 @@ export const EZBER_STRINGS: Record<Language, EzberStrings> = {
     peekArmed: "Gözetlemek için kapalı bir yuvaya dokun",
     noCoins: "İpucu alınamadı — coin yetersiz olabilir.",
     close: "Kapat",
+    show: "Göster",
+    budgetFull: "Açma hakkı bitti",
+    pickWord: "Doğru kelimeyi seç",
   },
   en: {
     level: "Level",
@@ -72,7 +78,7 @@ export const EZBER_STRINGS: Record<Language, EzberStrings> = {
     restart: "Restart",
     moves: "moves",
     fillFirst: "Fill all slots",
-    wrongLock: "Wrong lock · +2 opens",
+    wrongLock: "Wrong · a letter revealed",
     letters: "Letter",
     answers: "Answer",
     hint: "Hint",
@@ -82,6 +88,9 @@ export const EZBER_STRINGS: Record<Language, EzberStrings> = {
     peekArmed: "Tap a closed tile to peek",
     noCoins: "Hint unavailable — you may not have enough coins.",
     close: "Close",
+    show: "Show",
+    budgetFull: "No opens left",
+    pickWord: "Pick the word",
   },
   ru: {
     level: "Уровень",
@@ -97,7 +106,7 @@ export const EZBER_STRINGS: Record<Language, EzberStrings> = {
     restart: "Заново",
     moves: "ходов",
     fillFirst: "Заполни все ячейки",
-    wrongLock: "Неверно · +2 открытия",
+    wrongLock: "Неверно · буква открыта",
     letters: "Буква",
     answers: "Ответ",
     hint: "Подсказка",
@@ -107,6 +116,9 @@ export const EZBER_STRINGS: Record<Language, EzberStrings> = {
     peekArmed: "Нажми на закрытую клетку, чтобы подглядеть",
     noCoins: "Подсказка недоступна — возможно, не хватает монет.",
     close: "Закрыть",
+    show: "Показать",
+    budgetFull: "Открытия закончились",
+    pickWord: "Выбери слово",
   },
 };
 

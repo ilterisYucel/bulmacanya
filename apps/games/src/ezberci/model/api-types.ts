@@ -36,8 +36,18 @@ export interface EzberSnapshot {
   peekIndex: number | null;
   /** Gözetleme satın alındı, hedef yuva bekleniyor (K53). */
   peekArmed: boolean;
-  /** Sis kaldırıldı — tüm harfler görünür. UI 2 sn sonra `clearFlash` çağırır (K54). */
-  flash: boolean;
+  /** Süpürme aktif — girdi kilitli (K11). */
+  sweeping: boolean;
+  /** Bu kelimede yapılan süpürme sayısı (ücretsiz + sis ipucu). */
+  sweepsUsed: number;
+  /** Bu kelimede manuel açma tavanı (K6/K12); `opens` ile birlikte gösterilir. */
+  openCap: number;
+  /** Karışık mod adayları (hedef dahil; diğer modlarda boş). */
+  candidates: string[];
+  /** Bütçe bitti + supabın ulaşamadığı kapalı yuvalar (K16, görsel kilit). */
+  locked: number[];
+  /** "Göster" kullanılabilir mi (K1/K11 — tek kaynak; UI kural hesaplamaz, D4). */
+  showAvailable: boolean;
   /** İpucu kullanılabilirliği — buton durumu (K51-K55). */
   hintAvailable: Record<EzberHintType, boolean>;
   /** E2E — UI göstermez. */
@@ -48,19 +58,22 @@ export interface EzberSnapshot {
 export interface EzberApi {
   getSnapshot(): EzberSnapshot;
   subscribe(fn: () => void): () => void;
-  /** Kapalı yuvayı aç (en eski açık kapanır). */
+  /** Kapalı yuvayı aç (en eski açık kapanır; bütçe tavanı K12). */
   openTile(index: number): void;
+  /** Ücretsiz süpürmeyi başlat (Sıralı/Karışık; kelime başına 1 — K1/K11). */
+  show(): void;
   /** Cevap yuvasına harf yerleştir. */
   placeLetter(slot: number, letter: string): void;
   clearSlot(slot: number): void;
-  /** Cevabı kilitle: doğruysa kelime geçer, yanlışsa +2 açma. */
+  /** Cevabı kilitle: doğruysa kelime geçer, yanlışsa supap (K3/K13). */
   lock(): void;
+  /** Karışık modda aday seç: doğruysa kelime geçer, yanlışsa supap (K2). */
+  selectWord(index: number): void;
   /** İpucu iste — shell coin onayı (`hintHost.grant`) sonrası uygulanır (K56). */
   requestHint(type: EzberHintType): Promise<boolean>;
   /** Gözetleme modunda kapalı yuvayı göster (3 sn; süreyi UI yönetir — K53). */
   peekTile(index: number): void;
   clearPeek(): void;
-  clearFlash(): void;
   restart(): void;
   nextLevel(): void;
   exit(): void;
@@ -72,5 +85,4 @@ export interface EzberCheckpointPayload {
   tier: EzberTier;
   levelNo: number;
   completed?: boolean;
-  coins?: number;
 }

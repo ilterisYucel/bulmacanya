@@ -16,7 +16,11 @@
     "./desen-carki": "./src/desen-carki/index.ts",
     "./desen-carki/hints": "./src/desen-carki/model/hints.ts",
     "./ezberci": "./src/ezberci/index.ts",
-    "./ezberci/hints": "./src/ezberci/model/hints.ts"
+    "./ezberci/hints": "./src/ezberci/model/hints.ts",
+    "./shapetris/hints": "./src/shapetris/model/hints.ts",
+    "./game7/hints": "./src/game7/model/hints.ts",
+    "./dusenin-dostu/hints": "./src/dusenin-dostu/model/hints.ts",
+    "./shop-bridge": "./src/shared/shopBridge.ts"
   },
   "scripts": {
     "test": "bun test",

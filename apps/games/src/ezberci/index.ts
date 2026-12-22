@@ -2,11 +2,14 @@
  * index — EzberciModule: IGameModule + sisli kelime kurma motoru (SPEC §3).
  *
  * - Model saf (`model/`), UI DOM (`ui/`).
- * - Modlar: sıralı (board sıralı), karışık (harfler karışık), fırtına
+ * - Modlar: sıralı (süpürme + yaz), karışık (süpürme + 4 aday seç), fırtına
  *   (sıralı board + 2.5 sn'de bir otomatik pencere + 90 sn bölüm süresi).
- * - Bölüm = 5 kelime; doğru kilit → sonraki kelime; yanlış kilit → +2 açma.
+ * - Bölüm = 5 kelime; doğru kilit/seçim → sonraki kelime; yanlış → supap (ilk kapalı
+ *   açılır, bütçe/opens artmaz) + kelime kazancından −20 (K3/K4/K13).
+ * - Kopyalama döngüsü kapalı: Göster süpürmesi (1 ücretsiz, girdi kilitli) + açma
+ *   bütçesi (openBudget = L−k < L) — K1/K6/K11/K12.
  * - İpuçları (§5.4 K51-K56): shell coin onayı sonrası; açma saymaz. Gözetle
- *   (3 sn, hedef yuva seçilir) · Sis Kalktı (2 sn, kelime başına 1) · Süre Ekle (Fırtına +15 sn).
+ *   (3 sn, hedef yuva seçilir) · Sis Kalktı (2. süpürme, kelime başına 1) · Süre Ekle (+15 sn).
  */
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -17,14 +20,16 @@ import {
   TIER_RULES,
   WORDS_PER_LEVEL,
   mulberry32,
+  openBudget,
+  pickCandidates,
   pickLevelWords,
   scramble,
   type EzberMode,
   type EzberTier,
 } from "./model/words";
-import { openTile } from "./model/fog";
-import { FIRTINA_WORD_SCORE, wordScore } from "./model/scoring";
-import { hintAvailable, type EzberHintType } from "./model/hints";
+import { lockedTiles, openTile } from "./model/fog";
+import { FIRTINA_WORD_SCORE, wordGain, wordScore } from "./model/scoring";
+import { closedTiles, hintAvailable, type EzberHintType } from "./model/hints";
 import type {
   EzberApi,
   EzberCheckpointPayload,
@@ -72,9 +77,25 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
   private wordOpens = 0;
   private totalOpens = 0;
   private wrongLocks = 0;
+  /** Bu kelimedeki yanlış kilit/seçim (skor cezası K4/K13). */
+  private wordWrong = 0;
   private answer: (string | null)[] = [];
   private score = 0;
   private lastGain = 0;
+  private get showAvailable(): boolean {
+    return (
+      this.phase === "playing" &&
+      !this.sweeping &&
+      this.mode !== "firtina" &&
+      this.sweepsUsed < 1
+    );
+  }
+
+  /** Karışık mod adayları — kelime başına 4 (K7/K14). */
+  private candidatesList: string[][] = [];
+  private sweeping = false;
+  private sweepsUsed = 0;
+  private sweepCursor = 0;
   private phase: "playing" | "victory" | "gameover" = "playing";
   private timeLeft: number | null = null;
   private feedback: string | null = null;
@@ -83,7 +104,6 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
   private readonly hintHost: EzberHintHost | undefined;
   private peekIndex: number | null = null;
   private peekArmed = false;
-  private flash = false;
   private sisUsedThisWord = false;
 
   private root: Root | null = null;
@@ -91,6 +111,7 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
   private readonly uiListeners = new Set<() => void>();
   private tickId: ReturnType<typeof setInterval> | null = null;
   private advanceId: ReturnType<typeof setInterval> | null = null;
+  private sweepId: ReturnType<typeof setInterval> | null = null;
 
   constructor(options: EzberOptions = {}) {
     super("ezberci");
@@ -133,13 +154,27 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
       feedbackKind: this.feedbackKind,
       peekIndex: this.peekIndex,
       peekArmed: this.peekArmed,
-      flash: this.flash,
+      sweeping: this.sweeping,
+      sweepsUsed: this.sweepsUsed,
+      openCap: openBudget(this.tier, board.length),
+      candidates: [...(this.candidatesList[this.wordIndex] ?? [])],
+      locked:
+        this.mode === "firtina" || this.sweeping || this.phase !== "playing"
+          ? []
+          : lockedTiles(
+              this.open,
+              board.length,
+              this.windowM,
+              openBudget(this.tier, board.length) - this.wordOpens,
+            ),
+      showAvailable: this.showAvailable,
       hintAvailable: hintAvailable({
         phase: this.phase,
         mode: this.mode,
         open: this.open,
         length: board.length,
         sisUsed: this.sisUsedThisWord,
+        sweeping: this.sweeping,
       }),
       solutionWords: [...this.words],
       target: this.words[this.wordIndex] ?? "",
@@ -152,9 +187,16 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
   }
 
   openTile(index: number): void {
-    if (this.phase !== "playing") return;
+    if (this.phase !== "playing" || this.sweeping) return;
     const board = this.boards[this.wordIndex];
     if (!board || index < 0 || index >= board.length) return;
+    if (this.open.includes(index)) return; // açık yuva bütçe yakmaz (K12)
+    if (this.wordOpens >= openBudget(this.tier, board.length)) {
+      this.feedback = EZBER_STRINGS[this.language].budgetFull;
+      this.feedbackKind = "warn";
+      this.notify();
+      return;
+    }
     this.open = openTile(this.open, index, this.windowM);
     this.wordOpens += 1;
     this.totalOpens += 1;
@@ -162,8 +204,13 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
     this.notify();
   }
 
+  show(): void {
+    if (!this.showAvailable) return; // Sıralı/Karışık + kelime başına 1 (K1/K11)
+    this.startSweep();
+  }
+
   placeLetter(slot: number, letter: string): void {
-    if (this.phase !== "playing") return;
+    if (this.phase !== "playing" || this.sweeping) return;
     if (!ALPHABETS[this.language].includes(letter)) return;
     if (slot < 0 || slot >= this.answer.length) return;
     this.answer[slot] = letter;
@@ -172,14 +219,15 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
   }
 
   clearSlot(slot: number): void {
-    if (this.phase !== "playing") return;
+    if (this.phase !== "playing" || this.sweeping) return;
     if (slot < 0 || slot >= this.answer.length) return;
     this.answer[slot] = null;
     this.notify();
   }
 
   lock(): void {
-    if (this.phase !== "playing") return;
+    if (this.phase !== "playing" || this.sweeping) return;
+    if (this.mode === "karisik") return; // Karışık'ta giriş selectWord (K2)
     if (this.answer.some((ch) => ch === null)) {
       this.feedback = EZBER_STRINGS[this.language].fillFirst;
       this.feedbackKind = "warn";
@@ -188,40 +236,48 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
     }
     const guess = this.answer.join("");
     if (guess === this.words[this.wordIndex]) {
-      this.lastGain =
-        this.mode === "firtina" ? FIRTINA_WORD_SCORE : wordScore(this.wordOpens);
-      this.score += this.lastGain;
-      this.feedback = `${guess} ✓`;
-      this.feedbackKind = "ok";
-      if (this.wordIndex + 1 >= WORDS_PER_LEVEL) {
-        this.finish();
-        return;
-      }
-      this.nextWord();
-      this.notify();
+      this.completeWord(guess);
       return;
     }
-    this.wordOpens += 2;
-    this.totalOpens += 2;
-    this.wrongLocks += 1;
-    this.feedback = EZBER_STRINGS[this.language].wrongLock;
-    this.feedbackKind = "warn";
-    this.notify();
+    this.failWrong();
+  }
+
+  selectWord(index: number): void {
+    if (this.phase !== "playing" || this.sweeping) return;
+    if (this.mode !== "karisik") return;
+    const pick = this.candidatesList[this.wordIndex]?.[index];
+    if (pick === undefined) return;
+    if (pick === this.words[this.wordIndex]) {
+      this.completeWord(pick);
+      return;
+    }
+    this.failWrong();
   }
 
   async requestHint(type: EzberHintType): Promise<boolean> {
     if (!this.getSnapshot().hintAvailable[type]) return false;
+    const wordIndex = this.wordIndex;
     this.emit("hintRequested", { hintType: type });
     const granted = this.hintHost ? await this.hintHost.grant(type) : false;
-    if (!granted || this.phase !== "playing") return false;
+    // D7: onay sırasında kelime/faz/süpürme değiştiyse ipucu uygulanmaz.
+    // shortcut: onay gecikirse coin harcanmış kalabilir (mevcut host senkron);
+    // gecikmeli/async host gelince iade (refund) eklenmeli.
+    if (
+      !granted ||
+      this.phase !== "playing" ||
+      this.sweeping ||
+      this.wordIndex !== wordIndex
+    ) {
+      return false;
+    }
     switch (type) {
       case "harf-goster":
         this.peekArmed = true;
         break;
       case "sis-kaldir":
         this.sisUsedThisWord = true;
-        this.flash = true;
-        break;
+        this.startSweep(); // ikinci süpürme (K15)
+        return true;
       case "sure-ekle":
         if (this.timeLeft !== null) this.timeLeft += 15;
         break;
@@ -232,7 +288,7 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
   }
 
   peekTile(index: number): void {
-    if (!this.peekArmed || this.phase !== "playing") return;
+    if (!this.peekArmed || this.phase !== "playing" || this.sweeping) return;
     const board = this.boards[this.wordIndex];
     if (!board || index < 0 || index >= board.length) return;
     if (this.open.includes(index)) return;
@@ -244,12 +300,6 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
   clearPeek(): void {
     if (this.peekIndex === null) return;
     this.peekIndex = null;
-    this.notify();
-  }
-
-  clearFlash(): void {
-    if (!this.flash) return;
-    this.flash = false;
     this.notify();
   }
 
@@ -314,14 +364,20 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
     this.boards = this.words.map((word) =>
       this.mode === "karisik" ? scramble(word, rng) : [...word],
     );
+    this.candidatesList = this.words.map((word) =>
+      this.mode === "karisik" ? pickCandidates(word, this.tier, rng, this.language) : [],
+    );
     this.wordIndex = 0;
     this.wordOpens = 0;
     this.totalOpens = 0;
     this.wrongLocks = 0;
+    this.wordWrong = 0;
     this.score = 0;
     this.lastGain = 0;
     this.phase = "playing";
     this.open = [];
+    this.sweeping = false;
+    this.sweepsUsed = 0;
     this.answer = Array(this.boards[0]?.length ?? 0).fill(null);
     this.timeLeft = this.mode === "firtina" ? FIRTINA_TOTAL_SECONDS : null;
     this.advanceCursor = 0;
@@ -335,18 +391,88 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
   private nextWord(): void {
     this.wordIndex += 1;
     this.wordOpens = 0;
+    this.wordWrong = 0;
+    this.sweepsUsed = 0;
     this.open = [];
     this.answer = Array(this.boards[this.wordIndex]?.length ?? 0).fill(null);
     this.advanceCursor = 0;
     this.resetHints();
   }
 
-  /** Yeni kelime/bölüm — peek/flash/sis bayrakları sıfırlanır (K54). */
+  /** Yeni kelime/bölüm — peek/sis bayrakları sıfırlanır (K54). */
   private resetHints(): void {
     this.peekIndex = null;
     this.peekArmed = false;
-    this.flash = false;
     this.sisUsedThisWord = false;
+  }
+
+  /** Doğru kilit/seçim: kelime kazancı (taban − 20×yanlış) + ilerleme. */
+  private completeWord(word: string): void {
+    const base = this.mode === "firtina" ? FIRTINA_WORD_SCORE : wordScore(this.wordOpens);
+    const gain = wordGain(base, this.wordWrong);
+    this.lastGain = gain;
+    this.score += gain;
+    this.feedback = `${word} ✓`;
+    this.feedbackKind = "ok";
+    if (this.wordIndex + 1 >= WORDS_PER_LEVEL) {
+      this.finish();
+      return;
+    }
+    this.nextWord();
+    this.notify();
+  }
+
+  /** K3/K13 emniyet supabı: ilk kapalı kutu açılır (bütçe/opens artmaz) + ceza. */
+  private failWrong(): void {
+    this.wordWrong += 1;
+    this.wrongLocks += 1;
+    const board = this.boards[this.wordIndex];
+    if (board && board.length > 0) {
+      const firstClosed = closedTiles(this.open, board.length)[0];
+      if (firstClosed !== undefined) {
+        this.open = openTile(this.open, firstClosed, this.windowM);
+      }
+    }
+    this.feedback = EZBER_STRINGS[this.language].wrongLock;
+    this.feedbackKind = "warn";
+    this.notify();
+  }
+
+  /** K1/K11 süpürme: pencere kelime üzerinden bir kez kayar, girdi kilitli. */
+  private startSweep(): void {
+    const board = this.boards[this.wordIndex];
+    if (!board || board.length === 0) return;
+    this.sweeping = true;
+    this.sweepsUsed += 1;
+    this.open = openTile([], 0, this.windowM);
+    this.sweepCursor = 1;
+    this.clearFeedback();
+    this.notify();
+    this.sweepId = setInterval(() => this.sweepStep(), this.sweepStepMs());
+  }
+
+  private sweepStepMs(): number {
+    return TIER_RULES[this.tier].sweepStepSec * 1000;
+  }
+
+  private sweepStep(): void {
+    if (!this.sweeping) return;
+    const length = this.boards[this.wordIndex]?.length ?? 0;
+    if (this.sweepCursor < length) {
+      this.open = openTile(this.open, this.sweepCursor, this.windowM);
+      this.sweepCursor += 1;
+      this.notify();
+      return;
+    }
+    this.finishSweep();
+  }
+
+  private finishSweep(): void {
+    if (this.sweepId !== null) clearInterval(this.sweepId);
+    this.sweepId = null;
+    this.sweeping = false;
+    this.open = [];
+    this.notify();
   }
 
   private finish(): void {
@@ -362,7 +488,6 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
         tier: this.tier,
         levelNo: this.levelNo + 1,
         completed: true,
-        coins: 1,
       } satisfies EzberCheckpointPayload,
     });
     this.notify();
@@ -399,8 +524,15 @@ export class EzberciModule extends ModuleLifecycle implements EzberApi {
   private stopTimers(): void {
     if (this.tickId !== null) clearInterval(this.tickId);
     if (this.advanceId !== null) clearInterval(this.advanceId);
+    if (this.sweepId !== null) clearInterval(this.sweepId);
     this.tickId = null;
     this.advanceId = null;
+    this.sweepId = null;
+    // Pause/newLevel: yarım süpürme kapanır (çıkmaz girdi kilidi yok).
+    if (this.sweeping) {
+      this.sweeping = false;
+      this.open = [];
+    }
   }
 
   private clearFeedback(): void {

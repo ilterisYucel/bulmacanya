@@ -9,6 +9,7 @@
 import type { CSSProperties, ReactNode, Ref } from "react";
 import type { IconName } from "@bulmacanya/ui";
 import { GameIcon } from "./Icon";
+import { requestCoinShop, useCoinBalance } from "./shopBridge";
 import "./game-screen.css";
 
 export interface GameStat {
@@ -44,6 +45,31 @@ function ActionButton({ action, stacked = false }: { action: GameAction; stacked
     >
       <GameIcon name={action.icon} size={18} />
       <span>{action.label}</span>
+    </button>
+  );
+}
+
+/**
+ * K16/K18: her oyun ekranında görünür coin chip'i (bakiye + "+" rozeti) — tıkla → vitrin.
+ * <1400px header'da, ≥1400px sağ rayda gösterilir (aynı bileşen, iki yerleşim).
+ */
+function CoinChip({ variant }: { variant: "header" | "rail" }) {
+  const balance = useCoinBalance();
+  return (
+    <button
+      type="button"
+      className={`game-coin-chip game-coin-chip--${variant}`}
+      data-coin-shop-open
+      aria-label={`Coin: ${balance}`}
+      title="Coin al"
+      onClick={requestCoinShop}
+    >
+      <GameIcon name="coin" size={16} />
+      <span className="game-coin-chip__label">Coin</span>
+      <span className="game-coin-chip__value">{balance}</span>
+      <span className="game-coin-chip__plus" aria-hidden="true">
+        +
+      </span>
     </button>
   );
 }
@@ -99,6 +125,7 @@ export function GameScreen({
               </li>
             ))}
           </ul>
+          <CoinChip variant="header" />
           <div className="game-screen__actions">
             {actions.map((action) => (
               <ActionButton key={action.id} action={action} />
@@ -112,6 +139,7 @@ export function GameScreen({
 
       <aside className="game-screen__rail game-screen__rail--right">
         <div className="game-screen__rail-actions">
+          <CoinChip variant="rail" />
           {actions.map((action) => (
             <ActionButton key={action.id} action={action} stacked />
           ))}

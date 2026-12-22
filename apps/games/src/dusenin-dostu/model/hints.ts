@@ -11,6 +11,12 @@ import type { Brick, Difficulty, GameState } from "./types";
 
 export type DuseninDostuHintType = "dusenin-dostu.rota-goster" | "dusenin-dostu.yavas-zaman";
 
+/** Labirent sınıfı ipucu maliyetleri (K19): rota 2 · yavaş zaman 1. */
+export const HINT_COSTS: Record<DuseninDostuHintType, number> = {
+  "dusenin-dostu.rota-goster": 2,
+  "dusenin-dostu.yavas-zaman": 1,
+};
+
 /** İpucu bu durumda kullanılabilir mi? */
 export function isHintValid(
   hintType: DuseninDostuHintType,
@@ -19,7 +25,7 @@ export function isHintValid(
 ): boolean {
   if (phase !== "playing") return false;
   if (hintType === "dusenin-dostu.rota-goster") return true;
-  return hintType === "dusenin-dostu.yavas-zaman" && difficulty !== "kolay";
+  return hintType === "dusenin-dostu.yavas-zaman"; // K19: her kademede listelenir
 }
 
 /** Rota ipucusunun hedefi. */

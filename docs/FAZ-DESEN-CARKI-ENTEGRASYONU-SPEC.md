@@ -2,31 +2,31 @@
 status: active
 space: architecture
 tags: [oyun, desen, halka, sekil, isin, hizalama, entegrasyon, spec]
-review_date: 2026-12-01
+review_date: 2026-12-22
 ---
 
 # FAZ-DESEN-CARKI-ENTEGRASYONU — SPEC (DesenÇarkı)
 
-> **İş akışı aşaması:** 5/5 — kapanış (§A Doğrulama + §B Test Kapsamı). SPEC onaylı 2026-12-01, revize: isim DesenÇarkı, kademeler 3/3/4/4 halka, ışınlar K → K+G+D+B.
-> **Durum:** 🟢 Doğrulanmış (2026-12-01 reviewer turu). Kapı: `bun run check` 7/7 temiz; games **375 pass / 0 fail**, app **60 pass / 0 fail**, DesenÇarkı e2e **20/20**; purity 84 dosya temiz. Sapmalar ve kapsam boşlukları §A.4 / §B.2'de.
+> **İş akışı aşaması:** 2/5 — sözleşme + test (Revizyon 2 onaylı 2026-12-22: isim DesenÇarkı, **3 kademe 2/3/4 ışın**, Uzman kalkar, tuzak yalnız Orta/Zor).
+> **Durum:** 🟡 Geliştirmede — Revizyon 2 (kademe merdiveni) build tamam (`bun run check` 7/7, desen-carki unit 31/31, hub 6/6, e2e 16/16), reviewer turu bekliyor. 2026-12-01 turu: `bun run check` 7/7, games 375, app 60, e2e 20/20 (§A/§B eski 4 kademe turu; R2 sonrası reviewer yenileyecek).
+> **Revizyon 2 (2026-12-22):** Gerekçe: 1 ışınlı Kolay oyunun kimliğini (eşzamanlı çoklu hizalama + tuzak) öğretmiyordu → anlamsız-kolay. Yeni merdiven: Kolay K+G (tuzaksız, 3 halka) / Orta K+G+D (tuzaklı, 3 halka) / Zor K+G+D+B (tuzaklı, 4 halka); Uzman kalkar → AGENTS "3 mod × 3 kademe" kuralına dönüş. Eski `uzman` checkpoint kayıtları K17 ile yutulur.
 > **İlişkili:** [FAZ-CILINGIR-ENTEGRASYONU-SPEC.md](FAZ-CILINGIR-ENTEGRASYONU-SPEC.md) (halka motoru deseni), [README.md](../README.md) §7
 
 ## 1. Amaç ve Bağlam
 
 **DesenÇarkı** (modül ID: `desen-carki`) — iç içe halkaları çevirerek **ana yön ışınlarını** doldurma oyunu. Halkalar tam doludur: halka r'de `8·(r+2)` yuva (16, 24, 32, 40) ve her yuvada dik duran geometrik bir glif. Bir ışın (K kuzey, G güney, D doğu, B batı), o yöndeki yuvada **tüm halkalar aynı şekli** gösteriyorsa "tamam"dır. Oyuncu, kademenin istediği tüm ışınları tamamlayınca bölüm biter.
 
-| Kademe | Işınlar | Halka |
-| :----- | :------ | :---- |
-| Kolay  | K (tek kuzey) | 3 |
-| Orta   | K + G | 3 |
-| Zor    | K + G + D | 4 |
-| Uzman  | K + G + D + B | 4 |
+| Kademe | Işınlar | Halka | Tuzak (K11) |
+| :----- | :------ | :---- | :---------- |
+| Kolay  | K + G | 3 | yok |
+| Orta   | K + G + D | 3 | ψ: K+G yanar, D karanlık |
+| Zor    | K + G + D + B | 4 | ψ: K+G+D yanar, B karanlık |
 
 SözKilit ile aynı halka/sürükleme iskeleti; hedef harf sütunu yerine şekil ışını. Üretim **çözümden geriye** yapılır → her bölüm garantili çözülebilir.
 
-**Tuzak merdiveni (K11):** halka başına tek dönüş değişkeni olduğundan tüm ışınlar aynı φ'de çözülür. Zorluk, yanlış eşleşmelerden gelir: her kademede φ'den farklı ψ'de **son ışın hariç** tüm ışın hedefleri yerleştirilir, son ışının ψ yuvası bilerek yanlış bırakılır. Böylece kolay 1 (tuzaksız), orta 2, zor 3, uzman 4 geçişli gerçek zorluk merdiveni oluşur.
+**Tuzak merdiveni (K11 — R2):** halka başına tek dönüş değişkeni olduğundan tüm ışınlar aynı φ'de çözülür. Zorluk, yanlış eşleşmelerden gelir: Orta/Zor'da φ'den farklı ψ'de **son ışın hariç** tüm ışın hedefleri yerleştirilir, son ışının ψ yuvası bilerek yanlış bırakılır. **Kolay tuzaksızdır** (2 ışın zaten "bir yön yetmez" dersini doğal verir).
 
-**Modlar (K12):** **Açık** (hedef sürekli görünür), **Gizli** (hedef 5 sn görünür → saklanır, hafıza), **Turbo** (90 sn). Her mod × 4 kademe (K13).
+**Modlar (K12):** **Açık** (hedef sürekli görünür), **Gizli** (hedef 5 sn görünür → saklanır, hafıza), **Turbo** (90 sn). Her mod × **3 kademe** (K13).
 
 | Katman | Dahil | Hariç |
 | :----- | :----- | :----- |
@@ -40,24 +40,25 @@ SözKilit ile aynı halka/sürükleme iskeleti; hedef harf sütunu yerine şekil
 | :-- | :---- | :---- |
 | K1 | Eşleşme: ışının yuvasında tüm halkalar aynı şekil | `isRayComplete` tüm halkaları kontrol eder |
 | K2 | Hedefler sürekli görünür | Merkez pusula madalyonu (rozetler); ayrı lejant YOK, ipucu önizlemesi geçici üst şerit |
-| K3 | Işınlar yalnız ana yönler: K, G, D, B (çapraz YOK) | 4 kademe: K / K+G / K+G+D / K+G+D+B |
-| K4 | Halka sayısı Kolay 3 / Orta 3 / Zor 4 / Uzman 4 | `TIER_RULES` |
+| K3 | **REVİZE (R2):** Işınlar yalnız ana yönler: K, G, D, B (çapraz YOK) — kademe başına **K+G / K+G+D / K+G+D+B** (3 kademe; Uzman kalkar) | `TIER_RULES` |
+| K4 | **REVİZE (R2):** Halka sayısı Kolay 3 / Orta 3 / Zor 4 | `TIER_RULES` |
 | K5 | Her halka 8·(r+2) yuva (16…40); iç yarıçap 2.04 token, halka aralığı 1.0 token | `slotsFor`, `INNER_UNITS` |
 | K6 | Geometrik glif seti (● ○ ■ ▲ ◆ ★ ✚), dik + **optik eş boyut** (ortak kutu), sabit renk | `SHAPES`/`SHAPE_GLYPH` (model) + `drawGlyph` (ui) |
 | K7 | İsim DesenÇarkı, ID `desen-carki` | katalog/i18n/export |
 | K8 | Üretim çözümden geriye + seed'li + tuzak | `generatePuzzle`, AK-1 garantisi |
-| K11 | Tuzak: "son ışın hariç" ψ — orta 1, zor 2, uzman 3 ışın yanar; kolay tuzaksız | `pickTrapRotation`, AK-1.6 |
+| K11 | **REVİZE (R2):** Tuzak yalnız Orta/Zor'da ("son ışın hariç" ψ): Orta'da K+G yanar / D karanlık, Zor'da K+G+D yanar / B karanlık. **Kolay tuzaksız** (onboarding) | `TIER_RULES.trap`, AK-1.6 |
 | K12 | 3 mod: Açık / Gizli (5 sn → sakla) / Turbo (90 sn) | `DesenMode`, modül zamanlayıcıları |
-| K13 | Her mod × 4 kademe (3/3/4/4 halka) | `TIER_RULES`, hub mod kartları |
+| K13 | **REVİZE (R2):** Her mod × **3** kademe (3/3/4 halka) | `TIER_RULES`, hub mod kartları |
 | K9 | Skor hamle tabanlı; tamamlanan ışın başına bonus; coin +1/bölüm | `levelScore`, `saveRequested` |
 | K10 | İpuçları coin ile: `halka-goster` 1 (bir halkayı çözer) / `eksen-goster` 2 (çözüm dönüşlerini önizler) | `HINT_COSTS`, `coinHintHost` |
+| K17 | **YENİ (R2):** Kaldırılan `uzman` dahil bilinmeyen kademe/mod içeren eski checkpoint/ilerleme kayıtları okumada yutulur (çökme yok, kilit zinciri etkilenmez) | `progress.ts` |
 
 ## 3. Mimari
 
 ### 3.1 Model (SAF)
 
 - `shapes.ts`: `ShapeId`, `SHAPES`, `SHAPE_GLYPH` (lejant unicode).
-- `puzzle.ts`: `DesenTier`, `RayKind`, `slotsFor` (8·(r+2)), `raySlot` (d·n/4), `TIER_RULES`, `Puzzle` (slots/shapes/targets/solution/traps/initial), `mulberry32`, `generatePuzzle`, `slotShape` (dönüş kuralı: `ring[(slot+rot) % n]`), `isRayComplete`, `rayRingMask` (segment ışıma), `isSolved`, `rayCompleteMask`, `rotate`, `ringComplete`, `hintRing`.
+- `puzzle.ts`: `DesenTier` (**3 kademe: kolay/orta/zor — R2**), `RayKind`, `slotsFor` (8·(r+2)), `raySlot` (d·n/4), `TIER_RULES` (`rings`/`rays`/`trap`), `Puzzle` (slots/shapes/targets/solution/traps/initial), `mulberry32`, `generatePuzzle`, `slotShape` (dönüş kuralı: `ring[(slot+rot) % n]`), `isRayComplete`, `rayRingMask` (segment ışıma), `isSolved`, `rayCompleteMask`, `rotate`, `ringComplete`, `hintRing`.
 - `layout.ts`: `calculateLayout(viewport, rings)` — `token = min(genişlik, yükseklik − 12) / (2×(2.04 + rings − 0.5))`; `ringRadius`, `ringAt`, `MIN_TOKEN=18`.
 - `scoring.ts`: `levelScore(rings, rays, moves)`.
 - `hints.ts`: `DesenHintType`, `HINT_COSTS`, `canHalkaGoster`, `canEksenGoster`.
@@ -97,29 +98,30 @@ SözKilit ile aynı halka/sürükleme iskeleti; hedef harf sütunu yerine şekil
 | FR-1.4 | System MUST tüm ışınlar tamamlanınca zafer + skor + coin yayınlamak | AK-1.4 |
 | FR-1.5 | System MUST başlangıç durumunda bölümü çözülmüş başlatmamak | AK-1.1 |
 | FR-1.6 | System MUST ipucu talebini host'a iletmek; `halka-goster` bir halkayı çözmek, `eksen-goster` çözüm dönüşlerini önizlemek | AK-1.5 |
-| FR-1.7 | System MUST "son ışın hariç" tuzak üretmek: ψ'de ilk k−1 ışın eşleşir, son ışın eşleşmez | AK-1.6 |
+| FR-1.7 | **REVİZE (R2):** System MUST **yalnız Orta/Zor'da** "son ışın hariç" tuzak üretmek: ψ'de ilk k−1 ışın eşleşir, son ışın eşleşmez (Orta k=3, Zor k=4); Kolay'da tuzak YOKTUR (`TIER_RULES.trap=false`) | AK-1.6 |
 | FR-1.8 | System MUST mod desteği: `gizli`de hedefler 5 sn sonra saklanır, `turbo`da 90 sn geri sayım biter → gameover | AK-1.7 |
+| FR-1.9 | **YENİ (R2):** System MUST kademe profilini 2/3/4 ışın ve 3/3/4 halka olarak uygulamak (K3/K4) | AK-1.1 |
 
 **Kabul Senaryoları (GWT):**
 
-1. **AK-1.1 — GIVEN** herhangi bir kademe + seed **WHEN** `generatePuzzle` çağrılır **THEN** `isSolved(puzzle, solution)` true, `isSolved(puzzle, initial)` false; her halkada 8 geçerli şekil.
+1. **AK-1.1 — GIVEN** herhangi bir kademe + seed **WHEN** `generatePuzzle` çağrılır **THEN** `isSolved(puzzle, solution)` true, `isSolved(puzzle, initial)` false; her halkada 8 geçerli şekil; ışın sayısı 2/3/4, halka 3/3/4.
 2. **AK-1.2 — GIVEN** herhangi rotasyon vektörü **WHEN** aynı halka +8 döndürülür **THEN** durum başlangıca döner.
 3. **AK-1.3 — GIVEN** çok ışınlı bölüm **WHEN** yalnız ilk ışın tamamlanır **THEN** zafer yok; tüm ışınlar tamam → true.
 4. **AK-1.4 — GIVEN** Orta bölüm **WHEN** çözüm uygulanır **THEN** `levelCompleted` + `saveRequested` (coins:1) yayınlanır.
 5. **AK-1.5 — GIVEN** oyuncu `halka-goster` ister **WHEN** host onaylar **THEN** bir eksik halka çözüm dönüşüne gelir; `eksen-goster` çözüm dönüşlerini `preview` alanına yazar, ilk dönüşte temizlenir.
-6. **AK-1.6 — GIVEN** orta/zor/uzman bölüm **WHEN** tüm halkalar tuzak dönüşüne getirilir **THEN** ilk k−1 ışın tamam olur, son ışın karanlık kalır ve zafer gelmez.
+6. **AK-1.6 — GIVEN** Orta/Zor bölüm **WHEN** tüm halkalar tuzak dönüşüne getirilir **THEN** ilk k−1 ışın tamam olur, son ışın karanlık kalır ve zafer gelmez; **GIVEN** Kolay bölüm **THEN** tuzak yoktur (`traps` tümü `null`).
 7. **AK-1.7 — GIVEN** Gizli bölüm **WHEN** 5 sn geçer **THEN** `targetsHidden=true` (rozet glifleri saklanır); GIVEN Turbo bölüm **WHEN** süre tükenir **THEN** `phase=gameover`.
 
 **Kabul Kriterleri:**
 
 | Kod | Kriter | Kanıt | Durum |
 |:----|:-------|:------|:------|
-| AK-1.1 | 3 kademe × 1000 seed çözülebilir + çözülmemiş başlangıç | unit | 🟢 |
+| AK-1.1 | 3 kademe × 1000 seed çözülebilir + çözülmemiş başlangıç + 2/3/4 ışın profili | unit | ⬜ |
 | AK-1.2 | Dönüş tersinir (mod 8) | unit | 🟢 |
 | AK-1.3 | Eksen kontrolü hedefe duyarlı | unit | 🟢 |
 | AK-1.4 | Zafer + skor + coin akışı | unit + e2e | 🟢 |
 | AK-1.5 | İpucu halka/eksen düzeltir | unit + e2e | 🟢 |
-| AK-1.6 | Tuzak: ilk k−1 ışın yakar, son ışın karanlık | unit + e2e | 🟢 |
+| AK-1.6 | Tuzak: Orta'da 2, Zor'da 3 ışın yakar, son ışın karanlık; Kolay tuzaksız | unit + e2e | ⬜ |
 | AK-1.7 | Gizli 5 sn sonra saklar; Turbo süresi azalır/bitince gameover | unit + e2e | 🟡 (G1) |
 
 **T Görev Listesi:** T-1 shapes · T-2 puzzle + test · T-3 layout + test · T-4 scoring/hints · T-5 api-types · T-6 Stage · T-7 modül index · T-8 hub/progress + test · T-9 entegrasyon · T-10 e2e
@@ -129,6 +131,7 @@ SözKilit ile aynı halka/sürükleme iskeleti; hedef harf sütunu yerine şekil
 | Durum | Davranış |
 |:------|:---------|
 | Başlangıç rastgele çözülmüş çıkarsa | Bir halka +1 döndürülerek çözülmemiş garanti edilir |
+| Kolay'da kısmi hiza (bir yön yanar, diğeri yanmaz) | Doğal; zafer yok — tuzaksız onboarding dersi (K11) |
 | Aynı halkada çoklu geçerli dönüş | Kabul (SözKilit çoklu çözüm deseni); ipucu "eksik" halkayı hedefler |
 | `token < 18` | "Ekran çok küçük" mesajı, etkileşim kapalı |
 | İpucu coin yetersiz | Host false → toast, durum değişmez |
@@ -166,6 +169,7 @@ SözKilit ile aynı halka/sürükleme iskeleti; hedef harf sütunu yerine şekil
 | Durum | Davranış |
 |:------|:---------|
 | Bozuk checkpoint JSON | null → Kolay 0 |
+| Kaldırılmış `uzman` kademeli eski checkpoint/ilerleme | K17: okumada yutulur (null/filtre); kilit zinciri etkilenmez |
 | `bc.dev.forceLocks` | Kilitler bypass (e2e) |
 
 ### 5.3 UC-3 — E2E doğrulama
@@ -176,8 +180,8 @@ SözKilit ile aynı halka/sürükleme iskeleti; hedef harf sütunu yerine şekil
 
 | Kod | Gereksinim | Eşleşme |
 |:----|:-----------|:--------|
-| FR-3.1 | E2E MUST 3 kademede çözüm → zafer + coin doğrulamak | AK-3.1 |
-| FR-3.2 | E2E MUST kısmi çözümde zafer OLMADIĞINI doğrulamak | AK-3.2 |
+| FR-3.1 | E2E MUST 3 mod × 3 kademede (9 kombinasyon) çözüm → zafer + coin doğrulamak | AK-3.1 |
+| FR-3.2 | E2E MUST kısmi çözümde (Orta/Zor tuzak) zafer OLMADIĞINI ve Kolay'da tuzak olmadığını doğrulamak | AK-3.2 |
 | FR-3.3 | E2E MUST ipucu + sürükleme akışını doğrulamak | AK-3.3 |
 
 **Kabul Senaryoları (GWT):**
@@ -190,8 +194,8 @@ SözKilit ile aynı halka/sürükleme iskeleti; hedef harf sütunu yerine şekil
 
 | Kod | Kriter | Kanıt | Durum |
 |:----|:-------|:------|:------|
-| AK-3.1 | 3 kademe zafer + coin | e2e | 🟢 |
-| AK-3.2 | Kısmi çözüm zafer değil | e2e | 🟢 |
+| AK-3.1 | 3 mod × 3 kademe (9) zafer + coin | e2e | ⬜ |
+| AK-3.2 | Kısmi çözüm/tuzak (Orta/Zor) + Kolay tuzaksız | e2e | ⬜ |
 | AK-3.3 | Sürükleme + ipucu | e2e | 🟢 |
 
 ## 6. Yaşam Döngüsü ve Hata Kategorileri
@@ -209,10 +213,10 @@ SözKilit ile aynı halka/sürükleme iskeleti; hedef harf sütunu yerine şekil
 
 | Kod  | Kriter | Ölçüm |
 | :--- | :----- | :---- |
-| SC-1 | Her üretilen bölüm çözülebilir | 3×1000 seed unit test |
-| SC-2 | 320px genişlikte 6 halka oynanabilir | layout testi `valid=true` |
+| SC-1 | Her üretilen bölüm çözülebilir | 3 kademe × 1000 seed unit test |
+| SC-2 | 320px genişlikte 4 halka oynanabilir | layout testi `valid=true` |
 | SC-3 | `bun run check` temiz | gate |
-| SC-4 | E2E 3 kademe + kısmi + sürükleme yeşil | `e2e:desen-carki` |
+| SC-4 | E2E 3 mod × 3 kademe + tuzak + sürükleme yeşil | `e2e:desen-carki` |
 
 ## 8. Aşama Eşlemesi (iş akışı)
 
@@ -229,13 +233,14 @@ SözKilit ile aynı halka/sürükleme iskeleti; hedef harf sütunu yerine şekil
 | # | Konu | Durum |
 | :-- | :--- | :---- |
 | A1 | Dönüş animasyonu (yumuşak vs anlık snap) | IMPL'de yumuşak rAF; e2e `animRot` ölçmez |
-| A2 | 2. çapraz (8 uç, Uzman) | İleri iş; 8 yuva düzeni hazır |
-| A3 | Süreli mod (Turbo) | İleri iş |
+| A2 | 2. çapraz (8 uç) | İleri iş; 8 yuva düzeni hazır |
+| A3 | Süreli mod (Turbo) | K12 ile uygulandı (S1) |
 | A4 | `SHAPE_BOX` türetimi | `SHAPE_CELLS`'ten hesaplanır, ayrı tablo tutulmaz |
+| A5 | Yeni kademe merdiveni (2/3/4 ışın, 3/3/4 halka) tuning | Başlangıç değeri — playtest sonrası (G5/G6) |
 
 ## 10. İleri İş (bu pakette YAPILMAZ — referans)
 
-1. Uzman kademesi (8 uç tam yıldız) + süreli mod.
+1. Çapraz ışınlar (8 uç tam yıldız — A2); Uzman kademesi R2 ile kaldırıldı (içeriği Zor oldu).
 2. Bonus: hedef dışı eksenlerde tesadüfi tam hiza.
 3. Ses/haptik (game-fx) — bu pakette yalnız görsel ışıma.
 
@@ -243,9 +248,20 @@ SözKilit ile aynı halka/sürükleme iskeleti; hedef harf sütunu yerine şekil
 
 T-1 `model/shapes.ts` · T-2 `model/puzzle.ts` + test · T-3 `model/layout.ts` + test · T-4 `model/scoring.ts` + `model/hints.ts` + test · T-5 `model/api-types.ts` · T-6 `ui/DesenCarkiStage.tsx` · T-7 `index.ts` modül · T-8 hub + progress + test · T-9 entegrasyon (i18n/katalog/App/export/purity) · T-10 `e2e/desen-carki.e2e.test.ts` · T-11 `bun run check` + e2e.
 
+**Revizyon 2 (kademe merdiveni, 2026-12-22) görevleri:**
+
+- [x] T-12 `model/puzzle.ts` — `DesenTier` 3'lü, `TIER_RULES` (`trap` bayrağı), `generatePuzzle` kolay tuzak atlama + `puzzle.test.ts` (RED→GREEN: kademe profili, kolay tuzaksız, orta 2 / zor 3 ışın yakar)
+- [x] T-13 `desen-carki-hub/lib/progress.ts` — 3'lü kilit zinciri + K17 `uzman` yutma + `progress.test.ts`
+- [x] T-14 Hub UI — `TIERS` 3'lü, `TIER_NAME` kaldırıldı (paylaşımlı `tier.uzman` i18n anahtarı diğer oyunlar için korundu)
+- [x] T-15 E2E — 3 mod × 3 kademe (9 kombinasyon), Orta/Zor tuzak, Kolay tuzaksız, 360×640 Zor (4 halka), ipucu Zor
+- [x] T-16 README changelog (Sürüm 0.18) + SPEC Revizyon 2
+- [ ] T-17 `bun run check` 7/7 ✓ · e2e **16/16** ✓ · reviewer turu bekliyor
+
 ---
 
 ## A. DOĞRULAMA (§A)
+
+> **NOT (Revizyon 2, 2026-12-22):** Aşağıdaki §A/§B **2026-12-01 turunun (4 kademe) kaydıdır**; R2 (3 kademe 2/3/4 ışın) build'i tamamlandı — bu bölümler reviewer turunda R2 kanıtlarıyla yenilenecek.
 
 > Reviewer turu: 2026-12-01. Kanıtlar orijinal FR/AK/SC tanımlarına karşı verilmiştir; kod referansları satır numarası değil `dosya#sembol` çapasıdır.
 

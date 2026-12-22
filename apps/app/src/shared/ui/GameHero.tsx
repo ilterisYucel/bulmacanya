@@ -15,6 +15,7 @@ export function GameHero({
   description,
   onBack,
   onHowTo,
+  wallet,
   aside,
 }: {
   icon: IconName;
@@ -22,6 +23,8 @@ export function GameHero({
   description: string;
   onBack: () => void;
   onHowTo?: () => void;
+  /** Sağ sütunun en altı: coin cüzdanı (K20 — sıra: geri → tema → coin). */
+  wallet?: ReactNode;
   /** Geri butonunun altındaki opsiyonel sağ yan içerik (ör. tema seçici). */
   aside?: ReactNode;
 }) {
@@ -41,10 +44,13 @@ export function GameHero({
       </div>
       <div className="game-hero__side">
         <button type="button" className="game-hero__back" onClick={onBack}>
-          <Icon name="back" size={18} />
+          <span className="game-hero__back-icon" aria-hidden="true">
+            <Icon name="back" size={16} />
+          </span>
           <span>{t("common.back")}</span>
         </button>
         {aside}
+        {wallet}
       </div>
     </header>
   );

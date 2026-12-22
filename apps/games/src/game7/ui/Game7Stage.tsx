@@ -12,9 +12,13 @@ import { Application, extend, useApplication } from "@pixi/react";
 import { Container, Rectangle, Sprite, type FederatedPointerEvent } from "pixi.js";
 import { PixiRenderAdapter, createFxAtlas } from "@bulmacanya/game-fx-pixi";
 import { FxController, popOrigin, signalColor } from "./fx";
+import { HintSheet, HintSheetButton } from "../../shared/HintSheet";
+import { useCoinBalance } from "../../shared/shopBridge";
+import { HINT_COSTS } from "../model/hints";
 import { LevelEndModal, useEndDelay } from "../../shared/LevelEndModal";
+import { TutorialModal } from "../../shared/TutorialModal";
 import { hudConfig, submitEnabled } from "./hud-select";
-import { CATEGORY_LABELS } from "@bulmacanya/shared";
+import { CATEGORY_LABELS, levelCoinReward } from "@bulmacanya/shared";
 import { STR } from "./strings";
 import { GameIcon } from "../../shared/Icon";
 import {
@@ -47,17 +51,6 @@ interface DragState {
 
 const TUTORIAL_STEPS = [STR.tutorial1, STR.tutorial2, STR.tutorial3] as const;
 
-const btnStyle: React.CSSProperties = {
-  background: "#4f46e5",
-  color: "#ffffff",
-  border: "none",
-  borderRadius: 8,
-  padding: "8px 12px",
-  fontWeight: 700,
-  fontSize: 14,
-  cursor: "pointer",
-};
-
 export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone, soundEnabled = true }: StageProps) {
   const [snapshot, setSnapshot] = useState<Game7Snapshot>(() => api.getSnapshot());
   const showEnd = useEndDelay(snapshot.phase);
@@ -65,6 +58,8 @@ export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone, sound
   const [candidate, setCandidate] = useState<number | null>(null);
   const [flash, setFlash] = useState(false);
   const [hintGlow, setHintGlow] = useState<{ letter: string; until: number } | null>(null);
+  const [hintOpen, setHintOpen] = useState(false);
+  const coinBalance = useCoinBalance();
   const [tutorialStep, setTutorialStep] = useState(0);
 
   useEffect(() => {
@@ -311,21 +306,13 @@ export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone, sound
           },
         ]
       : []),
-    snapshot.mode === "klasik"
-      ? {
-          id: "hint",
-          icon: "hint" as const,
-          label: STR.hintGlow,
-          disabled: snapshot.phase !== "playing",
-          onClick: () => void runGlowHint(),
-        }
-      : {
-          id: "hint",
-          icon: "hint" as const,
-          label: STR.hintReveal,
-          disabled: snapshot.phase !== "playing",
-          onClick: () => void runRevealHint(),
-        },
+    {
+      id: "hint",
+      icon: "hint" as const,
+      label: "İpucu",
+      disabled: snapshot.phase !== "playing",
+      onClick: () => setHintOpen(true),
+    },
     {
       id: "mute",
       icon: effectiveMuted ? ("sound-off" as const) : ("sound-on" as const),
@@ -420,8 +407,9 @@ export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone, sound
           kind="success"
           title={STR.levelDone}
           lines={[`${STR.score}: ${snapshot.totalScore}`]}
+          coinReward={levelCoinReward(snapshot.tier, snapshot.levelNo + 1)}
         >
-          <button style={btnStyle} onClick={() => api.nextLevel()}>
+          <button className="game-btn" onClick={() => api.nextLevel()}>
             {STR.next}
           </button>
         </LevelEndModal>
@@ -436,21 +424,49 @@ export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone, sound
         >
           {rescueType && (
             <button
-              style={{ ...btnStyle, background: "#b45309" }}
+              className="game-btn game-btn--amber"
               onClick={() => void api.requestHint(rescueType)}
             >
               {snapshot.mode === "klasik" ? STR.rescueTime : snapshot.mode === "dedektif" ? STR.rescueRight : STR.rescueLife}
+              {" · "}
+              {HINT_COSTS[rescueType]} coin
             </button>
           )}
-          <button style={btnStyle} onClick={() => api.restart()}>
+          <button className="game-btn" onClick={() => api.restart()}>
             {STR.restart}
           </button>
         </LevelEndModal>
       )}
 
+      {/* K18: ortak HintSheet — ipuçları + "Coin al" satırı */}
+      <HintSheet
+        open={hintOpen && snapshot.phase === "playing"}
+        onClose={() => setHintOpen(false)}
+      >
+        <HintSheetButton
+          label={snapshot.mode === "klasik" ? STR.hintGlow : STR.hintReveal}
+          cost={
+            HINT_COSTS[
+              snapshot.mode === "klasik" ? "game7.harf-vurgula" : "game7.harf-ac"
+            ]
+          }
+          disabled={
+            coinBalance <
+            HINT_COSTS[snapshot.mode === "klasik" ? "game7.harf-vurgula" : "game7.harf-ac"]
+          }
+          onClick={() => {
+            setHintOpen(false);
+            if (snapshot.mode === "klasik") void runGlowHint();
+            else void runRevealHint();
+          }}
+        />
+      </HintSheet>
+
       {tutorial && tutorialStep >= 0 && snapshot.phase === "playing" && (
-        <TutorialOverlay
+        <TutorialModal
           step={tutorialStep}
+          steps={TUTORIAL_STEPS}
+          skipLabel={STR.skip}
           onNext={() => setTutorialStep((s) => Math.min(s + 1, TUTORIAL_STEPS.length - 1))}
           onDone={closeTutorial}
         />
@@ -606,74 +622,5 @@ function StageInner({
   );
 }
 
-function TutorialOverlay({
-  step,
-  onNext,
-  onDone,
-}: {
-  step: number;
-  onNext: () => void;
-  onDone: () => void;
-}) {
-  const last = step >= TUTORIAL_STEPS.length - 1;
-  return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        display: "grid",
-        placeItems: "center",
-        background: "rgba(0,0,0,0.65)",
-        zIndex: 20,
-      }}
-    >
-      <div
-        style={{
-          background: "#2E3436",
-          border: "2px solid #4f46e5",
-          borderRadius: 12,
-          padding: 24,
-          maxWidth: 300,
-          color: "#eeeeec",
-          textAlign: "center",
-          fontFamily: "system-ui, sans-serif",
-        }}
-      >
-        <p style={{ marginBottom: 8, fontWeight: 700 }}>{`${step + 1}/3`}</p>
-        <p style={{ marginBottom: 16 }}>{TUTORIAL_STEPS[step]}</p>
-        <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-          <button
-            style={{
-              background: "#4f46e5",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: 8,
-              padding: "8px 12px",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-            onClick={last ? onDone : onNext}
-          >
-            {last ? "Başla" : "İleri"}
-          </button>
-          <button
-            style={{
-              background: "transparent",
-              color: "#eeeeec",
-              border: "1px solid #eeeeec",
-              borderRadius: 8,
-              padding: "8px 12px",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-            onClick={onDone}
-          >
-            {STR.skip}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 

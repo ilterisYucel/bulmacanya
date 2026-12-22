@@ -11,7 +11,10 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { Application, extend } from "@pixi/react";
 import { Graphics } from "pixi.js";
 import { GameScreen } from "../../shared/GameScreen";
+import { levelCoinReward } from "@bulmacanya/shared";
 import { LevelEndModal, useEndDelay } from "../../shared/LevelEndModal";
+import { HintSheet, HintSheetButton } from "../../shared/HintSheet";
+import { useCoinBalance } from "../../shared/shopBridge";
 import {
   angleAt,
   calculateLayout,
@@ -375,6 +378,7 @@ export function DesenCarkiStage({ api }: StageProps) {
   const [selected, setSelected] = useState(0);
   const [dragging, setDragging] = useState<number | null>(null);
   const [hintOpen, setHintOpen] = useState(false);
+  const coinBalance = useCoinBalance();
   const [hintMsg, setHintMsg] = useState<string | null>(null);
 
   useEffect(() => api.subscribe(() => setSnapshot(api.getSnapshot())), [api]);
@@ -655,54 +659,22 @@ export function DesenCarkiStage({ api }: StageProps) {
             </div>
           )}
 
-          {hintOpen && snapshot.phase === "playing" && (
-            <div
-              style={{
-                position: "absolute",
-                left: "50%",
-                bottom: 64,
-                transform: "translateX(-50%)",
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-                background: "#111827",
-                border: "1px solid #f59e0b",
-                borderRadius: 12,
-                padding: 12,
-                color: "#e5e7eb",
-                fontFamily: "system-ui, sans-serif",
-                zIndex: 6,
-                minWidth: 240,
-              }}
-            >
-              <strong>İpucu</strong>
-              <HintButton
-                label={`Halka Göster · ${HINT_COSTS["halka-goster"]} coin`}
-                disabled={!snapshot.hintAvailable["halka-goster"]}
+          {/* K18: ortak HintSheet — ipuçları + "Coin al" satırı */}
+          <HintSheet
+            open={hintOpen && snapshot.phase === "playing"}
+            onClose={() => setHintOpen(false)}
+          >
+              <HintSheetButton
+                label="Halka Göster" cost={HINT_COSTS["halka-goster"]}
+                disabled={!snapshot.hintAvailable["halka-goster"] || coinBalance < HINT_COSTS["halka-goster"]}
                 onClick={() => void useHint("halka-goster")}
               />
-              <HintButton
-                label={`Eksen Göster · ${HINT_COSTS["eksen-goster"]} coin`}
-                disabled={!snapshot.hintAvailable["eksen-goster"]}
+              <HintSheetButton
+                label="Eksen Göster" cost={HINT_COSTS["eksen-goster"]}
+                disabled={!snapshot.hintAvailable["eksen-goster"] || coinBalance < HINT_COSTS["eksen-goster"]}
                 onClick={() => void useHint("eksen-goster")}
               />
-              <button
-                type="button"
-                style={{
-                  background: "transparent",
-                  color: "#e5e7eb",
-                  border: "1px solid #6b7280",
-                  borderRadius: 8,
-                  padding: "8px 12px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-                onClick={() => setHintOpen(false)}
-              >
-                Kapat
-              </button>
-            </div>
-          )}
+          </HintSheet>
 
           {hintMsg && (
             <div
@@ -729,6 +701,7 @@ export function DesenCarkiStage({ api }: StageProps) {
               kind="success"
               title="Desen tamam!"
               lines={[`${snapshot.moves} hamle · Kazanç +${snapshot.lastGain}`]}
+              coinReward={levelCoinReward(snapshot.tier, snapshot.levelNo + 1)}
             >
               <ActionButton label="Sonraki" onClick={() => api.nextLevel()} />
               <ActionButton label="Çıkış" variant="ghost" onClick={() => api.exit()} />
@@ -800,35 +773,6 @@ function RoundButton({
   );
 }
 
-function HintButton({
-  label,
-  disabled,
-  onClick,
-}: {
-  label: string;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      style={{
-        background: disabled ? "#374151" : "#f59e0b",
-        color: disabled ? "#9ca3af" : "#111827",
-        border: "none",
-        borderRadius: 8,
-        padding: "8px 12px",
-        fontWeight: 700,
-        cursor: disabled ? "not-allowed" : "pointer",
-        opacity: disabled ? 0.6 : 1,
-      }}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {label}
-    </button>
-  );
-}
 
 function ActionButton({
   label,
@@ -842,15 +786,7 @@ function ActionButton({
   return (
     <button
       type="button"
-      style={{
-        background: variant === "solid" ? "#4f46e5" : "transparent",
-        color: "#eeeeec",
-        border: variant === "solid" ? "none" : "1px solid #eeeeec",
-        borderRadius: 8,
-        padding: "8px 12px",
-        fontWeight: 700,
-        cursor: "pointer",
-      }}
+      className={`game-btn${variant === "ghost" ? " game-btn--ghost" : ""}`}
       onClick={onClick}
     >
       {label}

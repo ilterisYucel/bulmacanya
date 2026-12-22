@@ -347,15 +347,15 @@ const COMBOS: Array<{
   complete: boolean;
   coins: number;
 }> = [
-  { mode: "campaign", label: "Kampanya", tier: "Kolay", difficulty: 0, complete: true, coins: 1 },
+  { mode: "campaign", label: "Kampanya", tier: "Kolay", difficulty: 0, complete: true, coins: 0 }, // K9: kolay 2 bölümde 1
   { mode: "campaign", label: "Kampanya", tier: "Orta", difficulty: 1, complete: false, coins: 0 },
   { mode: "campaign", label: "Kampanya", tier: "Zor", difficulty: 2, complete: false, coins: 0 },
   { mode: "daily", label: "Günlük Puzzle", tier: "Kolay", difficulty: 0, complete: true, coins: 5 },
   { mode: "daily", label: "Günlük Puzzle", tier: "Orta", difficulty: 1, complete: true, coins: 5 },
   { mode: "daily", label: "Günlük Puzzle", tier: "Zor", difficulty: 2, complete: true, coins: 5 },
-  { mode: "endless", label: "Sonsuz Mod", tier: "Kolay", difficulty: 0, complete: true, coins: 1 },
+  { mode: "endless", label: "Sonsuz Mod", tier: "Kolay", difficulty: 0, complete: true, coins: 0 }, // K9
   { mode: "endless", label: "Sonsuz Mod", tier: "Orta", difficulty: 1, complete: true, coins: 1 },
-  { mode: "endless", label: "Sonsuz Mod", tier: "Zor", difficulty: 2, complete: true, coins: 1 },
+  { mode: "endless", label: "Sonsuz Mod", tier: "Zor", difficulty: 2, complete: true, coins: 2 }, // K9: zor → 2
 ];
 
 const suite = RUN ? describe : describe.skip;
@@ -377,6 +377,10 @@ suite("TetroVizyon e2e — mod × kademe + coin", () => {
       async () => {
         const context = await browser.newContext();
         const page = await context.newPage();
+        // K19: TetroVizyon ipuçları artık coin'li (kenar temizleme 1 coin) — çözücü için bakiye seed.
+        await page.addInitScript(() =>
+          localStorage.setItem("bc.profile", JSON.stringify({ coins: 500 })),
+        );
         const errors: string[] = [];
         page.on("pageerror", (e) => errors.push(String(e).slice(0, 160)));
         try {

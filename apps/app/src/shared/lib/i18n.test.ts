@@ -10,5 +10,9 @@ describe("i18n — kontrat (ANA-EKRAN FR-5.3)", () => {
     expect(t("common.coin")).toBe("İpucu");
     expect(t("settings.title")).toBe("Ayarlar");
     expect(t("games.shapetris.title")).toBe("TetroVizyon");
+    expect(t("profile.kelime")).toBe("Kelime");
+    expect(t("profile.rank.efsane")).toBe("Efsane");
+    expect(t("profile.rank.efsane", "en")).toBe("Legend");
+    expect(t("profile.toNextLevel", "en")).toBe("Next level in");
   });
 });

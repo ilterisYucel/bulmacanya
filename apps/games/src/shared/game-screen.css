@@ -58,7 +58,7 @@
   margin: 0;
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.01em;
   white-space: nowrap;
 }
 
@@ -103,6 +103,90 @@
   gap: 6px;
 }
 
+/* K16/K18: oyun içi coin chip'i (bakiye + "+" rozeti) — header <1400, sağ ray ≥1400. */
+.game-coin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--bc-color-secondary);
+  background: color-mix(in srgb, var(--bc-color-secondary) 12%, transparent);
+  color: var(--bc-color-secondary);
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.game-coin-chip__label {
+  display: none;
+}
+
+.game-coin-chip__plus {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bc-color-secondary);
+  color: #1c1b22;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.game-coin-chip--rail {
+  display: none;
+}
+
+@media (min-width: 1400px) {
+  .game-coin-chip--header {
+    display: none;
+  }
+
+  /* Sağ ray: İpucu/Yeniden/Çıkış butonlarıyla aynı genişlikte, farklı renkte (coin/amber) buton. */
+  .game-coin-chip--rail {
+    display: inline-flex;
+    align-self: stretch;
+    width: 100%;
+    min-height: 32px;
+    box-sizing: border-box;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid var(--bc-color-secondary);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bc-color-secondary) 14%, transparent);
+    color: var(--bc-color-secondary);
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .game-coin-chip--rail .game-coin-chip__label {
+    display: inline;
+  }
+
+  .game-coin-chip--rail .game-coin-chip__value {
+    color: var(--bc-color-secondary);
+    font-weight: 800;
+  }
+
+  .game-coin-chip--rail .game-coin-chip__plus {
+    margin-left: auto;
+  }
+
+  .game-coin-chip--rail:hover {
+    border-color: var(--bc-color-secondary);
+    background: color-mix(in srgb, var(--bc-color-secondary) 26%, transparent);
+  }
+}
+
 .game-action {
   display: inline-flex;
   align-items: center;
@@ -116,11 +200,16 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .game-action:hover:not(:disabled) {
   border-color: var(--bc-color-primary);
   background: color-mix(in srgb, var(--bc-color-primary) 28%, transparent);
+  transform: translateY(-1px);
 }
 
 .game-action:disabled {
@@ -180,7 +269,7 @@
   padding: 8px 12px;
   background: var(--bc-color-card);
   border: 1px solid var(--bc-color-border);
-  border-radius: var(--bc-radius-sm);
+  border-radius: var(--bc-radius-md);
 }
 
 .game-screen__rail-stat dt {
@@ -280,5 +369,85 @@
 
   .game-screen__rail-stat dt span {
     display: none;
+  }
+}
+
+/* Ortak oyun-ui buton reçetesi: bölüm sonu, ders, uyarı panelleri (DESIGN-LANGUAGE). */
+.game-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--bc-color-primary);
+  color: var(--bc-contrast-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--bc-color-primary) 30%, transparent);
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.game-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.game-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.game-btn--ghost {
+  background: transparent;
+  border-color: var(--bc-color-border);
+  color: var(--bc-color-text);
+  box-shadow: none;
+}
+
+.game-btn--ghost:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bc-color-primary) 14%, transparent);
+  border-color: var(--bc-color-primary);
+  color: var(--bc-color-primary);
+  filter: none;
+}
+
+.game-btn--amber {
+  background: var(--bc-color-secondary);
+  color: var(--bc-contrast-secondary);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--bc-color-secondary) 30%, transparent);
+}
+
+/* Koyu oyun panellerinde (bölüm sonu / ders) ghost buton metni koyu temada da açık kalır. */
+.level-end .game-btn--ghost,
+.game-tutorial .game-btn--ghost {
+  border-color: rgba(238, 238, 236, 0.4);
+  color: #eeeeec;
+}
+
+.level-end .game-btn--ghost:hover:not(:disabled),
+.game-tutorial .game-btn--ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: #eeeeec;
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-action,
+  .game-coin-chip,
+  .game-btn {
+    transition: none;
+  }
+  .game-action:hover:not(:disabled),
+  .game-btn:hover:not(:disabled) {
+    transform: none;
   }
 }

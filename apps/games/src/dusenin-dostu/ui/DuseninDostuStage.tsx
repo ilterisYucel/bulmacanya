@@ -21,7 +21,11 @@ import {
   type GameAction,
   type GameStat,
 } from "../../shared/GameScreen";
+import { HintSheet, HintSheetButton } from "../../shared/HintSheet";
+import { useCoinBalance } from "../../shared/shopBridge";
+import { HINT_COSTS } from "../model/hints";
 import { LevelEndModal, useEndDelay } from "../../shared/LevelEndModal";
+import { TutorialModal } from "../../shared/TutorialModal";
 import { previewLanding, sweepBreaks } from "../model/preview";
 import type { Brick, GameEvent } from "../model/types";
 import type { DuseninAtlas } from "./atlas";
@@ -30,17 +34,6 @@ import type { DuseninDostuApi, DuseninDostuSnapshot } from "..";
 extend({ Container, Sprite, Graphics });
 
 const TUTORIAL_STEPS = [STR.tutorial1, STR.tutorial2, STR.tutorial3] as const;
-
-const btnStyle: React.CSSProperties = {
-  background: "#7c3aed",
-  color: "#ffffff",
-  border: "none",
-  borderRadius: 8,
-  padding: "8px 12px",
-  fontWeight: 700,
-  fontSize: 14,
-  cursor: "pointer",
-};
 
 const iconStyle: React.CSSProperties = { width: 18, height: 18, verticalAlign: "middle" };
 
@@ -62,6 +55,8 @@ export function DuseninDostuStage({
   const showEnd = useEndDelay(snapshot.phase);
   const [tutorialStep, setTutorialStep] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
+  const [hintOpen, setHintOpen] = useState(false);
+  const coinBalance = useCoinBalance();
   const fxRef = useRef<FxController | null>(null);
 
   useEffect(() => {
@@ -106,21 +101,10 @@ export function DuseninDostuStage({
     {
       id: "hint",
       icon: "hint",
-      label: STR.hint,
+      label: "İpucu",
       disabled: snapshot.phase !== "playing",
-      onClick: () => void api.requestHint("dusenin-dostu.rota-goster"),
+      onClick: () => setHintOpen(true),
     },
-    ...(snapshot.difficulty !== "kolay"
-      ? [
-          {
-            id: "slow",
-            icon: "timer" as const,
-            label: STR.slow,
-            disabled: snapshot.phase !== "playing",
-            onClick: () => void api.requestHint("dusenin-dostu.yavas-zaman"),
-          },
-        ]
-      : []),
     {
       id: "mute",
       icon: effectiveMuted ? ("sound-off" as const) : ("sound-on" as const),
@@ -252,6 +236,31 @@ export function DuseninDostuStage({
         </div>
       )}
 
+      {/* K18: ortak HintSheet — ipuçları + "Coin al" satırı */}
+      <HintSheet
+        open={hintOpen && snapshot.phase === "playing"}
+        onClose={() => setHintOpen(false)}
+      >
+        <HintSheetButton
+          label={STR.hint}
+          cost={HINT_COSTS["dusenin-dostu.rota-goster"]}
+          disabled={coinBalance < HINT_COSTS["dusenin-dostu.rota-goster"]}
+          onClick={() => {
+            setHintOpen(false);
+            void api.requestHint("dusenin-dostu.rota-goster");
+          }}
+        />
+        <HintSheetButton
+          label={STR.slow}
+          cost={HINT_COSTS["dusenin-dostu.yavas-zaman"]}
+          disabled={coinBalance < HINT_COSTS["dusenin-dostu.yavas-zaman"]}
+          onClick={() => {
+            setHintOpen(false);
+            void api.requestHint("dusenin-dostu.yavas-zaman");
+          }}
+        />
+      </HintSheet>
+
       {/* Bölüm sonu modalı — faz değişiminden 700 ms sonra */}
       {showEnd && snapshot.phase === "gameover" && (
         <LevelEndModal
@@ -260,18 +269,20 @@ export function DuseninDostuStage({
           subtitle={reasonText[state.deathReason ?? "fall"] ?? STR.reasonFall}
           lines={[`${STR.score}: ${state.score} · ${STR.floor}: ${state.floor}`]}
         >
-          <button style={btnStyle} onClick={() => api.restart()}>
+          <button className="game-btn" onClick={() => api.restart()}>
             {STR.restart}
           </button>
-          <button style={btnStyle} onClick={() => api.quit()}>
+          <button className="game-btn" onClick={() => api.quit()}>
             {STR.back}
           </button>
         </LevelEndModal>
       )}
 
       {tutorial && tutorialStep >= 0 && snapshot.phase === "playing" && (
-        <TutorialOverlay
+        <TutorialModal
           step={tutorialStep}
+          steps={TUTORIAL_STEPS}
+          skipLabel={STR.skip}
           onNext={() => setTutorialStep((s) => Math.min(s + 1, TUTORIAL_STEPS.length - 1))}
           onDone={closeTutorial}
         />
@@ -530,63 +541,5 @@ function StageInner({
 
 // --- DOM yardımcıları ---
 
-function TutorialOverlay({
-  step,
-  onNext,
-  onDone,
-}: {
-  step: number;
-  onNext: () => void;
-  onDone: () => void;
-}) {
-  const last = step >= TUTORIAL_STEPS.length - 1;
-  return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        display: "grid",
-        placeItems: "center",
-        background: "rgba(0,0,0,0.65)",
-        zIndex: 20,
-      }}
-    >
-      <div
-        style={{
-          background: "#2E2438",
-          border: "2px solid #7c3aed",
-          borderRadius: 12,
-          padding: 24,
-          maxWidth: 300,
-          color: "#eeeeec",
-          textAlign: "center",
-          fontFamily: "system-ui, sans-serif",
-        }}
-      >
-        <p style={{ marginBottom: 8, fontWeight: 700 }}>{`${step + 1}/3`}</p>
-        <p style={{ marginBottom: 16 }}>{TUTORIAL_STEPS[step]}</p>
-        <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-          <button style={btnStyle} onClick={last ? onDone : onNext}>
-            {last ? "Başla" : "İleri"}
-          </button>
-          <button
-            style={{
-              background: "transparent",
-              color: "#eeeeec",
-              border: "1px solid #eeeeec",
-              borderRadius: 8,
-              padding: "8px 12px",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-            onClick={onDone}
-          >
-            {STR.skip}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 

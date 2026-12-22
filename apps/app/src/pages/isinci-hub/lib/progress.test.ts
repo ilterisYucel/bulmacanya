@@ -31,10 +31,10 @@ afterEach(() => {
 describe("isinci progress — checkpoint + coin", () => {
   test("save: coin +1, checkpoint levelNo, ilerleme yazar", () => {
     stub();
-    writeCheckpoint({ mode: "kesif", tier: "kolay", levelNo: 1, completed: true, coins: 1 });
-    expect(loadProfile().coins).toBe(1);
-    expect(readCheckpoint()).toMatchObject({ mode: "kesif", tier: "kolay", levelNo: 1 });
-    expect(levelsDone("kesif", "kolay")).toBe(1);
+    writeCheckpoint({ mode: "kesif", tier: "kolay", levelNo: 2, completed: true });
+    expect(loadProfile().coins).toBe(1); // kolay: 2 bölümde 1 coin (K9)
+    expect(readCheckpoint()).toMatchObject({ mode: "kesif", tier: "kolay", levelNo: 2 });
+    expect(levelsDone("kesif", "kolay")).toBe(2);
     expect(readProgress()).toHaveLength(1);
   });
 
@@ -47,6 +47,16 @@ describe("isinci progress — checkpoint + coin", () => {
     expect(levelsDone("sis", "orta")).toBe(2);
   });
 
+  test("save: skill kazancı zeka + hafıza + dikkat (SKILL-SISTEMI K5)", () => {
+    stub();
+    writeCheckpoint({ mode: "kesif", tier: "kolay", levelNo: 2, completed: true });
+    const skills = loadProfile().skills;
+    expect(skills.zeka).toBe(1); // round(0.8 × 1)
+    expect(skills.hafiza).toBe(1); // round(0.7 × 1)
+    expect(skills.dikkat).toBe(1); // round(0.5 × 1)
+    expect(skills.kelime).toBe(0);
+  });
+
   test("geçersiz payload kredi yazmaz", () => {
     stub();
     writeCheckpoint(null);
@@ -54,6 +64,7 @@ describe("isinci progress — checkpoint + coin", () => {
     writeCheckpoint({ mode: "kesif", tier: "kolay", levelNo: "x" });
     expect(loadProfile().coins).toBe(0);
     expect(readCheckpoint()).toBeNull();
+    expect(loadProfile().skills).toEqual({ zeka: 0, dikkat: 0, refleks: 0, hafiza: 0, hesaplama: 0, kelime: 0 });
   });
 });
 

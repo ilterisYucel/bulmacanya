@@ -58,5 +58,4 @@ export interface DesenCheckpointPayload {
   tier: DesenTier;
   levelNo: number;
   completed?: boolean;
-  coins?: number;
 }

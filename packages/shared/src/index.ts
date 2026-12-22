@@ -13,6 +13,18 @@ export { RU_ALPHABET, RU_WORDS } from "./content/ru-words";
 export { LANGUAGES, type Language } from "./content/language";
 export { CATEGORY_LABELS } from "./content/categories";
 export {
+  AD_COIN_REWARD,
+  AD_DAILY_CAP,
+  COIN_PACKS,
+  DAILY_COIN_REWARD,
+  DAILY_FREE_HINTS,
+  LEVEL_COIN_REWARD,
+  levelCoinReward,
+  type CoinPack,
+  type EconomyTier,
+  type TierCoinRule,
+} from "./content/economy";
+export {
   CILINGIR_STRINGS,
   EZBER_STRINGS,
   type CilingirStrings,

@@ -25,6 +25,7 @@ test("hintAvailable: playing + kapalı yuva + sis limiti + yalnız Fırtına sü
     open: [0],
     length: 4,
     sisUsed: false,
+    sweeping: false,
   } as const;
 
   expect(hintAvailable(base)).toEqual({
@@ -48,6 +49,13 @@ test("hintAvailable: playing + kapalı yuva + sis limiti + yalnız Fırtına sü
 
   // Oyun bitti → hepsi kapalı.
   expect(hintAvailable({ ...base, phase: "victory", mode: "firtina" })).toEqual({
+    "harf-goster": false,
+    "sis-kaldir": false,
+    "sure-ekle": false,
+  });
+
+  // Süpürme sırasında girdi/ipucu kilitli (K11) → hepsi kapalı.
+  expect(hintAvailable({ ...base, sweeping: true, mode: "firtina" })).toEqual({
     "harf-goster": false,
     "sis-kaldir": false,
     "sure-ekle": false,

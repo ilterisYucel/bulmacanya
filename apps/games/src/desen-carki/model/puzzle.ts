@@ -13,17 +13,17 @@
  * yuvasına yazılır, kalan yuvalar doldurulur. Dönüşler tersinir → her bölüm
  * çözülebilir (AK-1.1).
  *
- * Tuzak (K11): halka başına tek dönüş değişkeni olduğundan ışınlar aynı φ'de
- * çözülür; zorluk "yanlış eşleşme"den gelir. Her kademede ψ ≠ φ dönüşünde
+ * Tuzak (K11 — R2): halka başına tek dönüş değişkeni olduğundan ışınlar aynı φ'de
+ * çözülür; zorluk "yanlış eşleşme"den gelir. Orta/Zor'da ψ ≠ φ dönüşünde
  * **son ışın hariç** tüm ışın hedefleri yerleştirilir; son ışının ψ yuvası
- * bilerek yanlış bırakılır. Böylece kademe başına 1 geçiş eklenir:
- * kolay 1 (tuzaksız), orta 2, zor 3, uzman 4.
+ * bilerek yanlış bırakılır. Kolay tuzaksızdır (onboarding — 2 ışın zaten
+ * "bir yön yetmez" dersini doğal verir).
  */
 import { SHAPES, type ShapeId } from "./shapes";
 
 export type { ShapeId } from "./shapes";
 
-export type DesenTier = "kolay" | "orta" | "zor" | "uzman";
+export type DesenTier = "kolay" | "orta" | "zor";
 export type DesenMode = "acik" | "gizli" | "turbo";
 export type RayKind = "kuzey" | "guney" | "dogu" | "bati";
 
@@ -48,13 +48,14 @@ export function raySlot(ray: RayKind, n: number): number {
 export interface TierRules {
   rings: number;
   rays: readonly RayKind[];
+  /** K11 (R2): tuzak dönüşü üretilsin mi (kolay tuzaksız). */
+  trap: boolean;
 }
 
 export const TIER_RULES: Record<DesenTier, TierRules> = {
-  kolay: { rings: 3, rays: ["kuzey"] },
-  orta: { rings: 3, rays: ["kuzey", "guney"] },
-  zor: { rings: 4, rays: ["kuzey", "guney", "dogu"] },
-  uzman: { rings: 4, rays: ["kuzey", "guney", "dogu", "bati"] },
+  kolay: { rings: 3, rays: ["kuzey", "guney"], trap: false },
+  orta: { rings: 3, rays: ["kuzey", "guney", "dogu"], trap: true },
+  zor: { rings: 4, rays: ["kuzey", "guney", "dogu", "bati"], trap: true },
 };
 
 export interface Puzzle {
@@ -69,7 +70,7 @@ export interface Puzzle {
   targets: Record<RayKind, ShapeId>;
   /** Çözüm dönüşleri (halka başına). */
   solution: number[];
-  /** Kademe tuzağı: halka başına yanlış dönüş (kolay/eşleşme yoksa null). */
+  /** Kademe tuzağı: halka başına yanlış dönüş (kolay'da null). */
   traps: (number | null)[];
   /** Başlangıç dönüşleri (çözülmemiş). */
   initial: number[];
@@ -169,7 +170,7 @@ export function generatePuzzle(tier: DesenTier, rng: () => number): Puzzle {
     for (const ray of rules.rays) place(ray, phi, targets[ray]);
 
     let trap: number | null = null;
-    if (rules.rays.length >= 2) {
+    if (rules.trap) {
       const trapRays = rules.rays.slice(0, -1);
       const lastRay = rules.rays[rules.rays.length - 1]!;
       const psi = pickTrapRotation(rng, n, phi, trapRays, used);

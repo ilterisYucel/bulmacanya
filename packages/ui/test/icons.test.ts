@@ -13,6 +13,7 @@ const EXPECTED = [
   "settings",
   "close",
   "hint",
+  "coin",
   "sound-on",
   "sound-off",
   "person",
@@ -24,12 +25,20 @@ const EXPECTED = [
   "rope",
   "fish",
   "bolt",
+  "brain",
+  "eye",
+  "cards",
+  "calculator",
+  "book",
+  "sun",
+  "moon",
+  "auto",
 ] as const;
 
 const PATH_RE = /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/;
 
 describe("icons — sözleşme (FR-3.1, AK-3.1)", () => {
-  test("sözleşmedeki 22 icon tanımlı, fazlası yok", () => {
+  test("sözleşmedeki 31 icon tanımlı, fazlası yok", () => {
     expect(Object.keys(icons).sort()).toEqual([...EXPECTED].sort());
   });
 

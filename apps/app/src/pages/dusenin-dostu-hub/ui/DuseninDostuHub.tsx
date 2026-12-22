@@ -17,6 +17,7 @@ import type {
   Difficulty,
   GameMode,
 } from "@bulmacanya/games/dusenin-dostu";
+import { HINT_COSTS } from "@bulmacanya/games/dusenin-dostu/hints";
 import { CORE } from "@bulmacanya/games/dusenin-dostu";
 import {
   dailyDone,
@@ -26,12 +27,14 @@ import {
   tutorialDone,
 } from "../lib/progress";
 import type { IconName } from "@bulmacanya/ui";
-import { GameHero, Icon } from "../../../shared/ui";
+import { setActiveModule, coinHintHost } from "../../../features/game-shell";
+import { CoinWalletBar } from "../../../features/purchases";
+import { GameHero, Icon, ThemePicker } from "../../../shared/ui";
 import { t, type TrKey } from "../../../shared/lib";
 import { loadSettings } from "../../../features/settings";
 
 // shortcut: shell ipucu ekonomisi FAZ-1'de; şimdilik ipucu onayı her zaman verilir.
-const hintHost: DuseninDostuHintHost = { grant: async () => true };
+const hintHost: DuseninDostuHintHost = coinHintHost(HINT_COSTS);
 
 const TIERS: Array<{ id: Difficulty; name: string }> = [
   { id: "kolay", name: "Kolay" },
@@ -69,6 +72,7 @@ async function launch(
     onTutorialDone: () => setTutorialDone(),
   });
   module.on("saveRequested", (payload) => recordSave(payload.payload));
+  setActiveModule(module);
   await module.init();
   await module.start();
 }
@@ -100,19 +104,22 @@ export function DuseninDostuHub({ onBack }: { onBack: () => void }) {
             title="Düşenin Dostu"
             description={t("games.dusenin-dostu.description")}
             onBack={onBack}
+            wallet={<CoinWalletBar />}
+            aside={<ThemePicker hidden />}
             onHowTo={() => void run("endless", "kolay", true)}
           />
 
-          <div style={{ padding: "8px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
+
+          <div className="hub-modes">
             {MODES.filter((m) => !CORE.endlessOnly || m.id === "endless").map((m) => {
               const modeDone = m.id === "daily" && done;
               return (
                 <IonCard key={m.id}>
-                  <IonCardTitle style={{ padding: "8px 12px" }}>
+                  <IonCardTitle>
                     <Icon name={m.icon} size={20} /> {t(`mode.dusenin.${m.id}.name` as TrKey)}
                   </IonCardTitle>
                   <IonCardContent>
-                    <p>{t(`mode.dusenin.${m.id}.desc` as TrKey)}</p>
+                    <p className="hub-card__desc">{t(`mode.dusenin.${m.id}.desc` as TrKey)}</p>
                     <IonButton
                       expand="block"
                       disabled={busy || modeDone}
@@ -120,14 +127,7 @@ export function DuseninDostuHub({ onBack }: { onBack: () => void }) {
                     >
                       {ctaLabel(m.id)}
                     </IonButton>
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: 6,
-                        flexWrap: "wrap",
-                        marginTop: 8,
-                      }}
-                    >
+                    <div className="hub-card__tiers">
                       {TIERS.map((tier) => {
                         const locked = tierLocked(m.id, tier.id);
                         return (

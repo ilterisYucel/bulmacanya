@@ -16,15 +16,27 @@ export interface TierRule {
   maxLen: number;
   /** Aynı anda açık kalabilecek harf sayısı. */
   m: number;
+  /** Açma tavanı = L − openSlack (K6/K12). */
+  openSlack: number;
+  /** Süpürmede pencere adımı (sn) — K6. */
+  sweepStepSec: number;
 }
 
 export const TIER_RULES: Record<EzberTier, TierRule> = {
-  kolay: { minLen: 4, maxLen: 5, m: 3 },
-  orta: { minLen: 5, maxLen: 6, m: 2 },
-  zor: { minLen: 6, maxLen: 8, m: 1 },
+  kolay: { minLen: 4, maxLen: 5, m: 3, openSlack: 1, sweepStepSec: 1.2 },
+  orta: { minLen: 5, maxLen: 6, m: 2, openSlack: 2, sweepStepSec: 1.0 },
+  zor: { minLen: 6, maxLen: 8, m: 1, openSlack: 2, sweepStepSec: 0.8 },
 };
 
 export const WORDS_PER_LEVEL = 5;
+
+/** Karışık (seç) modunda aday sayısı — hedef + 3 çeldirici (K14). */
+export const CANDIDATE_COUNT = 4;
+
+/** Kelime başına manuel açma tavanı: L − k (K6/K12); her kademede L'den küçük. */
+export function openBudget(tier: EzberTier, length: number): number {
+  return Math.max(0, length - TIER_RULES[tier].openSlack);
+}
 
 /** Harf çokluğunun kanonik anahtarı (anagram sınıfı). */
 export function anagramKey(word: string): string {
@@ -93,6 +105,59 @@ export function pickLevelWords(
     [pool[i], pool[j]] = [pool[j]!, pool[i]!];
   }
   return pool.slice(0, WORDS_PER_LEVEL);
+}
+
+/**
+ * Verilen havuzdan hedef + `count-1` çeldirici seçer (K14, SAF + deterministik).
+ * - Yalnız hedefle aynı uzunluktaki farklı kelimeler aday olur.
+ * - Çeldiriciler önce hedefle ≥1 ortak harf taşıyanlardan seçilir; yetmezse
+ *   aynı uzunluk-only fallback.
+ * - Havuz yetmezse `LEVEL_DATA_EMPTY`.
+ * - Dönen dizi hedef dahil karıştırılmıştır.
+ */
+export function pickCandidatesFrom(
+  target: string,
+  pool: readonly string[],
+  rng: () => number,
+  count: number = CANDIDATE_COUNT,
+): string[] {
+  const wanted = count - 1;
+  const others = [...new Set(pool)].filter(
+    (w) => w !== target && w.length === target.length,
+  );
+  for (let i = others.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [others[i], others[j]] = [others[j]!, others[i]!];
+  }
+  const targetLetters = new Set([...target]);
+  const shared = others.filter((w) => [...w].some((ch) => targetLetters.has(ch)));
+  const sharedSet = new Set(shared);
+  const picked = [...shared, ...others.filter((w) => !sharedSet.has(w))].slice(
+    0,
+    wanted,
+  );
+  if (picked.length < wanted) {
+    throw new Error(
+      `LEVEL_DATA_EMPTY: ${target} için ${count} aday yok (havuz ${others.length})`,
+    );
+  }
+  const all = [target, ...picked];
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [all[i], all[j]] = [all[j]!, all[i]!];
+  }
+  return all;
+}
+
+/** Karışık mod adayları: kademe havuzundan aynı uzunluk (K7/K14). */
+export function pickCandidates(
+  target: string,
+  tier: EzberTier,
+  rng: () => number,
+  language: Language = "tr",
+  count: number = CANDIDATE_COUNT,
+): string[] {
+  return pickCandidatesFrom(target, indexFor(language).pools[tier], rng, count);
 }
 
 /** Kelimenin harflerini deterministik karıştır (orijinalden farklı). */

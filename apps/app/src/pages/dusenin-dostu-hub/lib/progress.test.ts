@@ -45,6 +45,15 @@ describe("progress — günlük kilit + ders", () => {
     expect(loadProfile().coins).toBe(8);
   });
 
+  test("recordSave: geçerli difficulty'de skill kazancı refleks + dikkat", () => {
+    stub();
+    recordSave({ mode: "endless", difficulty: "kolay", floorNo: 2, coins: 0 });
+    const skills = loadProfile().skills;
+    expect(skills.refleks).toBe(1); // ağırlık 1.0 × kolay 1
+    expect(skills.dikkat).toBe(1); // round(0.5 × 1)
+    expect(skills.zeka).toBe(0);
+  });
+
   test("eski tarihli günlük kilidi geçersiz", () => {
     stub();
     store.set("dusenin-dostu.daily", "2000-01-01");

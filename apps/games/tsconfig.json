@@ -8,5 +8,5 @@
       "@bulmacanya/shared": ["../../packages/shared/src/index.ts"]
     }
   },
-  "include": ["src", "scripts"]
+  "include": ["src", "scripts", "e2e"]
 }

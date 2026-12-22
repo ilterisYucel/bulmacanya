@@ -4,7 +4,7 @@
  * - Model saf (`model/`), UI Pixi/DOM (`ui/`).
  * - Modlar: anahtar (kelime açık), bilmece (kategori; kelime gizli), turbo (süreli).
  * - Bölüm sonu: skor + levelCompleted + saveRequested
- *   `{mode,tier,levelNo+1,completed:true,coins:1}`.
+ *   `{mode,tier,levelNo+1,completed:true}`.
  */
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -58,7 +58,6 @@ export interface CilingirCheckpointPayload {
   tier: CilingirTier;
   levelNo: number;
   completed?: boolean;
-  coins?: number;
 }
 
 const TURBO_SECONDS = 90;
@@ -304,7 +303,6 @@ export class CilingirModule extends ModuleLifecycle implements CilingirApi {
         tier: this.tier,
         levelNo: this.levelNo + 1,
         completed: true,
-        coins: 1,
       } satisfies CilingirCheckpointPayload,
     });
     this.notify();

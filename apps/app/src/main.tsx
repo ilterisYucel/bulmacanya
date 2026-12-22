@@ -9,6 +9,7 @@ import "@ionic/react/css/typography.css";
 import "@ionic/react/css/palettes/dark.class.css";
 import "@bulmacanya/ui/tokens.css";
 import "@bulmacanya/ui/base.css";
+import "./app/recipes.css";
 import { App } from "./app/App";
 
 setupIonicReact();

@@ -1,21 +1,24 @@
 /**
- * Profil modalı (ANA-EKRAN FR-4.2): büyük seviye rozeti + ilerleme + 5 skill.
+ * Profil modalı (ANA-EKRAN FR-4.2; SKILL-SISTEMI K10-K14): gamify seviye
+ * madalyonu (SVG halka + glow + mikro bar) + 6 skill kartı (renkli ikon,
+ * rütbe etiketi, N/100 değer, parlayan bar; 100'de yıldız + amber glow).
  * Ortak modal kabuğu (shared/ui/modal.css) ile oyun görünümü.
  */
 import { IonContent, IonModal } from "@ionic/react";
-import type { ProfileState, SkillId } from "../../../entities/profile";
-import { levelProgress, profileScore, SKILL_IDS } from "../../../entities/profile";
-import { t, type TrKey } from "../../../shared/lib";
+import type { ProfileState } from "../../../entities/profile";
+import { levelProgress, profileScore } from "../../../entities/profile";
+import {
+  SKILLS,
+  SKILL_MAX,
+  rewardUnlocked,
+  skillRank,
+} from "../../../entities/skill";
+import { t } from "../../../shared/lib";
 import { Icon } from "../../../shared/ui";
 import "../../../shared/ui/modal.css";
 
-const SKILL_LABELS: Record<SkillId, TrKey> = {
-  zeka: "profile.zeka",
-  hafiza: "profile.hafiza",
-  dikkat: "profile.dikkat",
-  refleks: "profile.refleks",
-  hesaplama: "profile.hesaplama",
-};
+const RING_RADIUS = 46;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export function ProfileModal({
   profile,
@@ -28,13 +31,14 @@ export function ProfileModal({
 }) {
   const score = profileScore(profile);
   const progress = levelProgress(score);
+  const ratio = Math.max(0, Math.min(1, progress.ratio));
 
   return (
     <IonModal
       isOpen={isOpen}
       onDidDismiss={onClose}
       aria-label={t("profile.details")}
-      className="bc-modal"
+      className="bc-modal bc-profile-modal"
     >
       <IonContent className="bc-modal__content">
         <div className="bc-modal__body">
@@ -53,42 +57,104 @@ export function ProfileModal({
             </button>
           </header>
 
-          <section className="bc-modal__card profile-level">
-            <div className="profile-level__badge">
-              <span className="profile-level__badge-label">{t("profile.level")}</span>
-              <span className="profile-level__badge-value">{progress.level}</span>
+          <section className="bc-modal__card profile-hero">
+            <div className="profile-medallion">
+              <svg
+                className="profile-medallion__svg"
+                viewBox="0 0 104 104"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <circle
+                  className="profile-medallion__track"
+                  cx="52"
+                  cy="52"
+                  r={RING_RADIUS}
+                />
+                <circle
+                  className="profile-medallion__ring"
+                  cx="52"
+                  cy="52"
+                  r={RING_RADIUS}
+                  strokeDasharray={RING_CIRCUMFERENCE}
+                  strokeDashoffset={RING_CIRCUMFERENCE * (1 - ratio)}
+                  transform="rotate(-90 52 52)"
+                />
+              </svg>
+              <div className="profile-medallion__badge">
+                <span className="profile-medallion__label">{t("profile.level")}</span>
+                <span className="profile-medallion__value">{progress.level}</span>
+              </div>
             </div>
-            <div className="profile-level__progress">
+            <div className="profile-progress">
               <div
-                className="profile-level__bar"
+                className="profile-progress__bar"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={progress.next ?? progress.score}
                 aria-valuenow={progress.score}
               >
                 <span
-                  className="profile-level__fill"
-                  style={{ width: `${Math.round(progress.ratio * 100)}%` }}
+                  className="profile-progress__fill"
+                  style={{ width: `${Math.round(ratio * 100)}%` }}
                 />
               </div>
-              <small className="profile-level__score">
-                {progress.score}
-                {progress.next !== null ? ` / ${progress.next}` : ""}
-              </small>
+              <div className="profile-progress__meta">
+                <span className="profile-progress__score">
+                  {progress.score}
+                  {progress.next !== null ? ` / ${progress.next}` : ""}
+                </span>
+                <span className="profile-progress__next">
+                  {progress.next !== null
+                    ? `${t("profile.toNextLevel")} ${progress.next - progress.score} ${t("profile.pointsUnit")}`
+                    : t("profile.maxLevel")}
+                </span>
+              </div>
             </div>
           </section>
 
-          <section className="bc-modal__card">
+          <section className="bc-modal__card profile-skills-card">
             <ul className="profile-skills">
-              {SKILL_IDS.map((id) => {
-                const value = Math.max(0, Math.min(100, profile.skills[id] ?? 0));
+              {SKILLS.map(({ id, labelKey, icon }) => {
+                const value = Math.max(0, Math.min(SKILL_MAX, profile.skills[id] ?? 0));
+                const rank = skillRank(value);
+                const unlocked = rewardUnlocked(id, value);
+                const isMax = value >= SKILL_MAX;
                 return (
-                  <li key={id} className="profile-skill">
-                    <span>{t(SKILL_LABELS[id])}</span>
-                    <span className="profile-skill__bar">
-                      <span className="profile-skill__fill" style={{ width: `${value}%` }} />
+                  <li
+                    key={id}
+                    className={`profile-skill profile-skill--${id}${isMax ? " is-max" : ""}`}
+                    data-skill={id}
+                    data-rank={rank.id}
+                  >
+                    <span className="profile-skill__icon">
+                      <Icon name={icon} size={18} />
                     </span>
-                    <span className="profile-skill__value">{value}</span>
+                    <span className="profile-skill__body">
+                      <span className="profile-skill__top">
+                        <span className="profile-skill__name">{t(labelKey)}</span>
+                        <span className="profile-skill__rank">{t(rank.labelKey)}</span>
+                        {unlocked && (
+                          <Icon name="star" size={12} className="profile-skill__reward" />
+                        )}
+                        <span className="profile-skill__value">
+                          {value}
+                          <span className="profile-skill__of">/{SKILL_MAX}</span>
+                        </span>
+                      </span>
+                      <span
+                        className="profile-skill__bar"
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={SKILL_MAX}
+                        aria-valuenow={value}
+                      >
+                        <span
+                          className="profile-skill__fill"
+                          style={{ width: `${value}%` }}
+                        />
+                      </span>
+                    </span>
                   </li>
                 );
               })}

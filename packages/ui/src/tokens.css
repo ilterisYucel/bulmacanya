@@ -24,6 +24,14 @@
   --bc-color-text: #1c1b22;
   --bc-color-border: #e4e4ec;
 
+  /* --- skill renkleri (SKILL-SISTEMI K13 — tek kaynak; dark'ta semantic'ten türer) --- */
+  --bc-skill-zeka: var(--bc-color-primary);
+  --bc-skill-dikkat: var(--bc-color-success);
+  --bc-skill-refleks: var(--bc-color-danger);
+  --bc-skill-hafiza: var(--bc-color-tertiary);
+  --bc-skill-hesaplama: var(--bc-color-warning);
+  --bc-skill-kelime: var(--bc-color-secondary);
+
   /* --- rgb üçlüleri (Ionic rgba() için) --- */
   --bc-rgb-primary: 79, 70, 229;
   --bc-rgb-secondary: 245, 158, 11;

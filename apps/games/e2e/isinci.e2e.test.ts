@@ -162,7 +162,9 @@ describe.skipIf(!RUN)("YolGezer e2e — 3 mod × 3 kademe", () => {
       expect(end.phase).toBe("victory");
       expect(end.moves).toBe(combo.size);
       expect(end.lastGain).toBeGreaterThan(0);
-      expect(await coins(page)).toBe(before + 1);
+      // K9: kolay 2 bölümde 1 (ilk bölüm 0), orta 1, zor 2
+      const reward = combo.tier === "Kolay" ? 0 : combo.tier === "Orta" ? 1 : 2;
+      expect(await coins(page)).toBe(before + reward);
     }, 60000);
   }
 

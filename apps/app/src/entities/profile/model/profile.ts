@@ -5,16 +5,10 @@
  * Oyun save payload'ları cüzdana `creditCoins` ile işlenir (AGENTS-GAMES coin kuralı).
  */
 import { useState } from "react";
+import { SKILL_IDS, SKILL_MAX, type SkillId } from "../../skill/@x/profile";
 
-export type SkillId = "zeka" | "hafiza" | "dikkat" | "refleks" | "hesaplama";
-
-export const SKILL_IDS: readonly SkillId[] = [
-  "zeka",
-  "hafiza",
-  "dikkat",
-  "refleks",
-  "hesaplama",
-];
+export type { SkillId };
+export { SKILL_IDS };
 
 export interface ProfileState {
   /** Skill seviyeleri (0-100). */
@@ -24,7 +18,7 @@ export interface ProfileState {
 }
 
 export const EMPTY_PROFILE: ProfileState = {
-  skills: { zeka: 0, hafiza: 0, dikkat: 0, refleks: 0, hesaplama: 0 },
+  skills: { zeka: 0, dikkat: 0, refleks: 0, hafiza: 0, hesaplama: 0, kelime: 0 },
   coins: 0,
   name: "Oyuncu",
 };
@@ -123,12 +117,23 @@ export function loadProfile(): ProfileState {
   }
 }
 
+/** Coin değişimi dinleyicileri (K16/K18 — oyun içi ve chip'lerde reaktif bakiye). */
+const profileListeners = new Set<() => void>();
+
+export function subscribeProfile(fn: () => void): () => void {
+  profileListeners.add(fn);
+  return () => {
+    profileListeners.delete(fn);
+  };
+}
+
 export function saveProfile(profile: ProfileState): void {
   try {
     globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(profile));
   } catch {
     // Depolama kapalı/erişilemez — profil bu oturumda bellekte kalır.
   }
+  for (const fn of profileListeners) fn();
 }
 
 /**
@@ -142,6 +147,30 @@ export function creditCoins(amount: number): ProfileState {
   const next = { ...profile, coins: profile.coins + add };
   saveProfile(next);
   return next;
+}
+
+/**
+ * Skill kazancı uygular (SKILL-SISTEMI K6): pozitif tam sayı ekleri 0..SKILL_MAX'a
+ * kenetler; 0/negatif/NaN yok sayılır; coin/ad korunur. Değişiklik yoksa yazmaz.
+ */
+export function applySkillGains(gains: Partial<Record<SkillId, number>>): ProfileState {
+  const profile = loadProfile();
+  const skills = { ...profile.skills };
+  let changed = false;
+  for (const id of SKILL_IDS) {
+    const raw = gains[id];
+    const add = typeof raw === "number" && Number.isFinite(raw) ? Math.floor(raw) : 0;
+    if (add <= 0) continue;
+    const next = Math.min(SKILL_MAX, Math.max(0, skills[id] ?? 0) + add);
+    if (next !== skills[id]) {
+      skills[id] = next;
+      changed = true;
+    }
+  }
+  if (!changed) return profile;
+  const updated = { ...profile, skills };
+  saveProfile(updated);
+  return updated;
 }
 
 /**

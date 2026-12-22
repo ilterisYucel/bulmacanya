@@ -9,7 +9,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Application, extend } from "@pixi/react";
 import { Container, Graphics } from "pixi.js";
 import { GameScreen } from "../../shared/GameScreen";
+import { levelCoinReward } from "@bulmacanya/shared";
 import { LevelEndModal, useEndDelay } from "../../shared/LevelEndModal";
+import { HintSheet, HintSheetButton } from "../../shared/HintSheet";
+import { useCoinBalance } from "../../shared/shopBridge";
 import {
   axisIPos,
   axisJPos,
@@ -95,41 +98,7 @@ function cellLabel(snap: IsinciSnapshot, cell: IsinciSnapshot["cells"][number]):
 const STEP_UNIT = 4;
 const B = 0.1;
 
-const hintBtn: React.CSSProperties = {
-  background: "#4f46e5",
-  color: "#ffffff",
-  border: "none",
-  borderRadius: 8,
-  padding: "8px 12px",
-  fontWeight: 700,
-  cursor: "pointer",
-};
 
-function HintButton({
-  label,
-  disabled,
-  onClick,
-}: {
-  label: string;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      style={{
-        ...hintBtn,
-        background: disabled ? "#374151" : "#4f46e5",
-        cursor: disabled ? "not-allowed" : "pointer",
-        opacity: disabled ? 0.6 : 1,
-      }}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {label}
-    </button>
-  );
-}
 
 /** İpucu adımı: hedef düğümün elması üzerinde cyan nabız halkası. */
 function HintRing({
@@ -225,6 +194,7 @@ export function IsinciStage({ api }: StageProps) {
   const [snapshot, setSnapshot] = useState<IsinciSnapshot>(() => api.getSnapshot());
   const showEnd = useEndDelay(snapshot.phase);
   const [hintOpen, setHintOpen] = useState(false);
+  const coinBalance = useCoinBalance();
   const [hintMsg, setHintMsg] = useState<string | null>(null);
 
   useEffect(() => api.subscribe(() => setSnapshot(api.getSnapshot())), [api]);
@@ -397,46 +367,22 @@ export function IsinciStage({ api }: StageProps) {
           <div style={{ position: "absolute", inset: 0 }} onPointerDown={onTap} />
 
           {/* İpucu popover'ı */}
-          {hintOpen && snapshot.phase === "playing" && (
-            <div
-              style={{
-                position: "absolute",
-                left: "50%",
-                bottom: 24,
-                transform: "translateX(-50%)",
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-                background: "#111827",
-                border: "1px solid #38bdf8",
-                borderRadius: 12,
-                padding: 12,
-                color: "#e5e7eb",
-                fontFamily: "system-ui, sans-serif",
-                zIndex: 6,
-                minWidth: 230,
-              }}
-            >
-              <strong>İpucu</strong>
-              <HintButton
-                label={`Tuzak Göster · ${HINT_COSTS["tuzak-goster"]} coin`}
-                disabled={!snapshot.hintAvailable["tuzak-goster"]}
+          {/* K18: ortak HintSheet — ipuçları + "Coin al" satırı */}
+          <HintSheet
+            open={hintOpen && snapshot.phase === "playing"}
+            onClose={() => setHintOpen(false)}
+          >
+              <HintSheetButton
+                label="Tuzak Göster" cost={HINT_COSTS["tuzak-goster"]}
+                disabled={!snapshot.hintAvailable["tuzak-goster"] || coinBalance < HINT_COSTS["tuzak-goster"]}
                 onClick={() => void useHint("tuzak-goster")}
               />
-              <HintButton
-                label={`Rota Adımı · ${HINT_COSTS["rota-adim"]} coin`}
-                disabled={!snapshot.hintAvailable["rota-adim"]}
+              <HintSheetButton
+                label="Rota Adımı" cost={HINT_COSTS["rota-adim"]}
+                disabled={!snapshot.hintAvailable["rota-adim"] || coinBalance < HINT_COSTS["rota-adim"]}
                 onClick={() => void useHint("rota-adim")}
               />
-              <button
-                type="button"
-                style={{ ...hintBtn, background: "transparent", border: "1px solid #6b7280" }}
-                onClick={() => setHintOpen(false)}
-              >
-                Kapat
-              </button>
-            </div>
-          )}
+          </HintSheet>
 
           {hintMsg && (
             <div
@@ -477,33 +423,18 @@ export function IsinciStage({ api }: StageProps) {
               kind="success"
               title="Hedefe ulaştın!"
               lines={[`Hamle: ${snapshot.moves} · Kazanç: +${snapshot.lastGain}`]}
+              coinReward={levelCoinReward(snapshot.tier, snapshot.levelNo + 1)}
             >
               <button
                 type="button"
-                style={{
-                  background: "#4f46e5",
-                  color: "#fff",
-                  border: "none",
-                  borderRadius: 8,
-                  padding: "8px 12px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
+                className="game-btn"
                 onClick={() => api.nextLevel()}
               >
                 Sonraki
               </button>
               <button
                 type="button"
-                style={{
-                  background: "transparent",
-                  color: "#eeeeec",
-                  border: "1px solid #eeeeec",
-                  borderRadius: 8,
-                  padding: "8px 12px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
+                className="game-btn game-btn--ghost"
                 onClick={() => api.exit()}
               >
                 Çıkış

@@ -27,14 +27,28 @@ describe("game7 checkpoint — coin kredisi (K37)", () => {
     writeCheckpoint({
       mode: "klasik",
       tier: "kolay",
-      levelNo: 1,
+      levelNo: 2,
       totalScore: 10,
       completed: false,
-      coins: 1,
     });
     expect(readCheckpoint()?.mode).toBe("klasik");
-    expect(readProgress()[0]?.levelsDone).toBe(1);
-    expect(loadProfile().coins).toBe(1);
+    expect(readProgress()[0]?.levelsDone).toBe(2);
+    expect(loadProfile().coins).toBe(1); // kolay: 2 bölümde 1 coin (K9)
+  });
+
+  test("save: skill kazancı kelime + refleks + dikkat (SKILL-SISTEMI K5)", () => {
+    stub();
+    writeCheckpoint({
+      mode: "klasik",
+      tier: "kolay",
+      levelNo: 2,
+      totalScore: 10,
+      completed: false,
+    });
+    const skills = loadProfile().skills;
+    expect(skills.kelime).toBe(1); // ağırlık 1.0 × kolay 1
+    expect(skills.refleks).toBe(1); // round(0.5 × 1)
+    expect(skills.dikkat).toBe(0); // round(0.3 × 1)
   });
 
   test("delta çift sayılmaz; geçersiz payload kredi yazmaz", () => {
@@ -45,7 +59,6 @@ describe("game7 checkpoint — coin kredisi (K37)", () => {
       levelNo: 1,
       totalScore: 10,
       completed: false,
-      coins: 1,
     });
     writeCheckpoint({
       mode: "dedektif",
@@ -53,9 +66,8 @@ describe("game7 checkpoint — coin kredisi (K37)", () => {
       levelNo: 2,
       totalScore: 20,
       completed: false,
-      coins: 1,
     });
     writeCheckpoint({ mode: "dedektif", coins: 5 });
-    expect(loadProfile().coins).toBe(2);
+    expect(loadProfile().coins).toBe(1); // yalnız 2. kolay bölümü kredi verir
   });
 });

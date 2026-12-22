@@ -6,10 +6,23 @@ import type {
   DesenMode,
   DesenTier,
 } from "@bulmacanya/games/desen-carki";
-import { creditCoins } from "../../../entities/profile";
+import { levelCoinReward } from "@bulmacanya/shared";
+import { applySkillGains, creditCoins } from "../../../entities/profile";
+import { skillGains } from "../../../entities/skill";
 
 const CHECKPOINT_KEY = "desen-carki.checkpoint";
 const PROGRESS_KEY = "desen-carki.progress";
+
+const TIERS: readonly DesenTier[] = ["kolay", "orta", "zor"];
+const MODES: readonly DesenMode[] = ["acik", "gizli", "turbo"];
+
+/** K17 (R2): kaldırılan `uzman` dahil bilinmeyen kademe/mod kayıtları yutulur. */
+function isTier(value: unknown): value is DesenTier {
+  return typeof value === "string" && (TIERS as readonly string[]).includes(value);
+}
+function isMode(value: unknown): value is DesenMode {
+  return typeof value === "string" && (MODES as readonly string[]).includes(value);
+}
 
 export interface DesenProgressEntry {
   mode: DesenMode;
@@ -23,8 +36,8 @@ export function readCheckpoint(): DesenCheckpointPayload | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as DesenCheckpointPayload;
     if (
-      typeof parsed.mode !== "string" ||
-      typeof parsed.tier !== "string" ||
+      !isMode(parsed.mode) ||
+      !isTier(parsed.tier) ||
       typeof parsed.levelNo !== "number"
     ) {
       return null;
@@ -39,8 +52,16 @@ export function readProgress(): DesenProgressEntry[] {
   try {
     const raw = localStorage.getItem(PROGRESS_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw) as DesenProgressEntry[];
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (p): p is DesenProgressEntry =>
+        p !== null &&
+        typeof p === "object" &&
+        isMode((p as DesenProgressEntry).mode) &&
+        isTier((p as DesenProgressEntry).tier) &&
+        typeof (p as DesenProgressEntry).levelsDone === "number",
+    );
   } catch {
     return [];
   }
@@ -51,13 +72,14 @@ export function writeCheckpoint(raw: unknown): void {
   if (
     payload === null ||
     typeof payload !== "object" ||
-    typeof payload.mode !== "string" ||
-    typeof payload.tier !== "string" ||
+    !isMode(payload.mode) ||
+    !isTier(payload.tier) ||
     typeof payload.levelNo !== "number"
   ) {
     return;
   }
-  if (typeof payload.coins === "number") creditCoins(payload.coins);
+  creditCoins(levelCoinReward(payload.tier, payload.levelNo));
+  applySkillGains(skillGains("desen-carki", payload.tier));
   try {
     localStorage.setItem(CHECKPOINT_KEY, JSON.stringify(payload));
     const progress = readProgress();
@@ -87,15 +109,14 @@ export function levelsDone(
   return progress.find((p) => p.mode === mode && p.tier === tier)?.levelsDone ?? 0;
 }
 
-/** Kilit: Kolay açık; Orta bir Kolay, Zor bir Orta, Uzman bir Zor bölümü ister. */
+/** Kilit (R2: 3 kademe): Kolay açık; Orta bir Kolay, Zor bir Orta bölümü ister. */
 export function tierUnlocked(
   mode: DesenMode,
   tier: DesenTier,
   progress: readonly DesenProgressEntry[] = readProgress(),
 ): boolean {
   if (tier === "kolay") return true;
-  const need: DesenTier =
-    tier === "orta" ? "kolay" : tier === "zor" ? "orta" : "zor";
+  const need: DesenTier = tier === "orta" ? "kolay" : "orta";
   return levelsDone(mode, need, progress) >= 1;
 }
 

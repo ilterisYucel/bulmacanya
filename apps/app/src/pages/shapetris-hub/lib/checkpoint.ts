@@ -5,7 +5,9 @@
  * 2026-11-29: `coins` deltası cüzdana işlenir (K25); günlük kademe kilidi
  * `dailyCompleted` haritasına yazılır (K23).
  */
-import { creditCoins } from "../../../entities/profile";
+import { DAILY_COIN_REWARD, levelCoinReward } from "@bulmacanya/shared";
+import { applySkillGains, creditCoins } from "../../../entities/profile";
+import { skillGains } from "../../../entities/skill";
 
 export type CampaignDifficulty = "kolay" | "orta" | "zor";
 
@@ -15,8 +17,6 @@ export interface ShapetrisCheckpoint {
   levelNo: number;
   totalScore: number;
   completed?: boolean;
-  /** Bölüm deltası (K25) — cüzdana `creditCoins` ile yazılır. */
-  coins?: number;
 }
 
 /** Görsel tema — ANA-EKRAN FR-4.11 (varsayılan neon). */
@@ -63,7 +63,13 @@ export function writeCheckpoint(payload: unknown): void {
   if (!store) return;
   if (typeof payload !== "object" || payload === null) return;
   const p = payload as Partial<ShapetrisCheckpoint>;
-  if (typeof p.coins === "number") creditCoins(p.coins);
+  if (p.mode === "daily") {
+    creditCoins(DAILY_COIN_REWARD);
+    if (p.difficulty) applySkillGains(skillGains("shapetris", p.difficulty));
+  } else if (typeof p.levelNo === "number" && p.difficulty) {
+    creditCoins(levelCoinReward(p.difficulty, p.levelNo));
+    applySkillGains(skillGains("shapetris", p.difficulty));
+  }
   if (p.mode === "campaign" && p.difficulty && p.completed) {
     const completed = readCompleted();
     completed[p.difficulty] = true;

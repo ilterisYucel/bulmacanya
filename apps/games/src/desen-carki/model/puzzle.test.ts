@@ -1,9 +1,9 @@
 /**
- * DesenÇarkı puzzle sözleşmesi (RED → GREEN) — revize: 4 kademe, ana yön ışınları.
+ * DesenÇarkı puzzle sözleşmesi (RED → GREEN) — revize R2: 3 kademe (2/3/4 ışın).
  *
  * Garanti: `generatePuzzle` çözümden geriye üretir → `isSolved(puzzle, solution)`
  * her zaman true; `isSolved(puzzle, initial)` her zaman false (başlangıç karışık).
- * Tuzak ("son ışın hariç" ψ): orta K, zor K+G, uzman K+G+D yanar; son ışın yanmaz.
+ * Tuzak (K11 — R2): kolay tuzaksız; orta K+G yanar (D yanmaz), zor K+G+D yanar (B yanmaz).
  */
 import { describe, expect, test } from "bun:test";
 import {
@@ -26,7 +26,7 @@ import {
 } from "./puzzle";
 import { SHAPES } from "./shapes";
 
-const TIERS: DesenTier[] = ["kolay", "orta", "zor", "uzman"];
+const TIERS: DesenTier[] = ["kolay", "orta", "zor"];
 
 function manual(): Puzzle {
   const ring: ShapeId[] = [
@@ -57,6 +57,20 @@ describe("DesenÇarkı üretim — AK-1.1", () => {
     expect([0, 1, 2, 3].map(slotsFor)).toEqual([16, 24, 32, 40]);
   });
 
+  test("kademe profili: 2/3/4 ışın, 3/3/4 halka (K3/K4 — R2)", () => {
+    expect(TIER_RULES.kolay).toEqual({ rings: 3, rays: ["kuzey", "guney"], trap: false });
+    expect(TIER_RULES.orta).toEqual({
+      rings: 3,
+      rays: ["kuzey", "guney", "dogu"],
+      trap: true,
+    });
+    expect(TIER_RULES.zor).toEqual({
+      rings: 4,
+      rays: ["kuzey", "guney", "dogu", "bati"],
+      trap: true,
+    });
+  });
+
   for (const tier of TIERS) {
     test(`${tier}: 1000 seed çözülebilir, başlangıç çözülmemiş`, () => {
       const rules = TIER_RULES[tier];
@@ -80,8 +94,8 @@ describe("DesenÇarkı üretim — AK-1.1", () => {
   }
 
   test("aynı seed aynı bulmacayı üretir", () => {
-    const a = generatePuzzle("uzman", mulberry32(42));
-    const b = generatePuzzle("uzman", mulberry32(42));
+    const a = generatePuzzle("zor", mulberry32(42));
+    const b = generatePuzzle("zor", mulberry32(42));
     expect(a.shapes).toEqual(b.shapes);
     expect(a.solution).toEqual(b.solution);
     expect(a.traps).toEqual(b.traps);
@@ -89,8 +103,8 @@ describe("DesenÇarkı üretim — AK-1.1", () => {
   });
 });
 
-describe("tuzak — AK-1.6 (K11)", () => {
-  test("kolay: tuzak yok (tek ışın)", () => {
+describe("tuzak — AK-1.6 (K11 — R2)", () => {
+  test("kolay: tuzak yok (K+G, tuzaksız onboarding)", () => {
     for (let seed = 1; seed <= 50; seed++) {
       const p = generatePuzzle("kolay", mulberry32(seed));
       expect(p.traps).toEqual([null, null, null]);
@@ -101,9 +115,8 @@ describe("tuzak — AK-1.6 (K11)", () => {
     tier: DesenTier;
     complete: number;
   }> = [
-    { tier: "orta", complete: 1 },
-    { tier: "zor", complete: 2 },
-    { tier: "uzman", complete: 3 },
+    { tier: "orta", complete: 2 },
+    { tier: "zor", complete: 3 },
   ];
 
   for (const { tier, complete } of cases) {
@@ -175,8 +188,9 @@ describe("ışın kontrolü — AK-1.3", () => {
   });
 
   test("çok ışınlı kademede çözüm tüm ışınları yakar", () => {
-    const p = generatePuzzle("uzman", mulberry32(3));
+    const p = generatePuzzle("zor", mulberry32(3));
     expect(rayCompleteMask(p, p.solution)).toEqual([true, true, true, true]);
+    expect(p.rays).toHaveLength(4);
     expect(rayCompleteMask(p, p.initial).some((v) => !v)).toBe(true);
   });
 });

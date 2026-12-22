@@ -9,6 +9,12 @@ ion-modal.bc-modal {
   --border-radius: var(--bc-radius-lg);
 }
 
+/* Profil detayı (SKILL-SISTEMI K14): gamify kartlar için daha geniş. */
+ion-modal.bc-profile-modal {
+  --width: min(94%, 520px);
+  --height: min(88%, 720px);
+}
+
 .bc-modal__content {
   --background: var(--bc-color-card);
   color: var(--bc-color-text);
@@ -69,7 +75,7 @@ ion-modal.bc-modal {
   gap: var(--bc-space-2);
   padding: var(--bc-space-3) var(--bc-space-3) var(--bc-space-4);
   border: 1px solid var(--bc-color-border);
-  border-radius: var(--bc-radius-md);
+  border-radius: var(--bc-radius-lg);
 }
 
 .bc-modal__section-title {
@@ -89,71 +95,119 @@ ion-modal.bc-modal {
   font-weight: 600;
 }
 
-/* --- profil seviye rozeti --- */
-.profile-level {
-  flex-direction: row;
+/* --- profil: seviye madalyonu + mikro bar (K14) --- */
+.profile-hero {
   align-items: center;
   gap: var(--bc-space-3);
-  flex-wrap: wrap;
+  padding: var(--bc-space-4);
+  background: color-mix(in srgb, var(--bc-color-primary) 6%, var(--bc-color-card));
 }
 
-.profile-level__badge {
+.profile-medallion {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  flex: 0 0 auto;
+}
+
+.profile-medallion__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.profile-medallion__track {
+  fill: none;
+  stroke: var(--bc-color-border);
+  stroke-width: 6;
+}
+
+.profile-medallion__ring {
+  fill: none;
+  stroke: var(--bc-color-primary);
+  stroke-width: 6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--bc-color-primary) 55%, transparent));
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+.profile-medallion__badge {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  width: 64px;
-  height: 64px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
-  background: var(--bc-color-primary);
+  background: radial-gradient(circle at 30% 25%, var(--bc-tint-primary), var(--bc-color-primary));
   color: var(--bc-contrast-primary);
   line-height: 1;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--bc-color-primary) 45%, transparent);
+  animation: profile-badge-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
-.profile-level__badge-label {
-  font-size: 0.625rem; /* 10px — rozet içi minik etiket (token ölçeğinde yok) */
+.profile-medallion__label {
+  font-size: 0.625rem; /* 10px — rozet içi minik etiket */
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   opacity: 0.85;
 }
 
-.profile-level__badge-value {
+.profile-medallion__value {
   font-size: var(--bc-font-size-xl);
-  font-weight: 700;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
-.profile-level__progress {
-  flex: 1 1 180px;
-  min-width: 0;
+.profile-progress {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--bc-space-1);
+  gap: 6px;
 }
 
-.profile-level__bar {
+.profile-progress__bar {
   height: 8px;
   background: var(--bc-color-border);
   border-radius: 999px;
   overflow: hidden;
 }
 
-.profile-level__fill {
+.profile-progress__fill {
   display: block;
   height: 100%;
-  background: var(--bc-color-primary);
   border-radius: 999px;
-  transition: width 0.3s ease;
+  background: linear-gradient(90deg, var(--bc-color-primary), var(--bc-color-tertiary));
+  transition: width 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.1);
 }
 
-.profile-level__score {
-  opacity: 0.6;
+.profile-progress__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--bc-space-2);
+  font-size: var(--bc-font-size-sm);
   font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
 }
 
-/* --- skill satırları --- */
+.profile-progress__score {
+  opacity: 0.7;
+}
+
+.profile-progress__next {
+  opacity: 0.6;
+}
+
+/* --- skill kartları (K11-K14) --- */
+.profile-skills-card {
+  padding: var(--bc-space-3);
+}
+
 .profile-skills {
   list-style: none;
   margin: 0;
@@ -163,29 +217,181 @@ ion-modal.bc-modal {
 }
 
 .profile-skill {
-  display: grid;
-  grid-template-columns: 88px 1fr 32px;
+  --skill-color: var(--bc-skill-zeka);
+  display: flex;
   align-items: center;
-  gap: var(--bc-space-2);
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--bc-radius-md);
+  background: color-mix(in srgb, var(--skill-color) 5%, var(--bc-color-card));
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.profile-skill--zeka {
+  --skill-color: var(--bc-skill-zeka);
+}
+.profile-skill--dikkat {
+  --skill-color: var(--bc-skill-dikkat);
+}
+.profile-skill--refleks {
+  --skill-color: var(--bc-skill-refleks);
+}
+.profile-skill--hafiza {
+  --skill-color: var(--bc-skill-hafiza);
+}
+.profile-skill--hesaplama {
+  --skill-color: var(--bc-skill-hesaplama);
+}
+.profile-skill--kelime {
+  --skill-color: var(--bc-skill-kelime);
+}
+
+.profile-skill.is-max {
+  border-color: color-mix(in srgb, var(--bc-color-secondary) 55%, var(--bc-color-border));
+  animation: profile-skill-glow 1.8s ease-in-out infinite;
+}
+
+.profile-skill__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--skill-color) 35%, transparent);
+  background: color-mix(in srgb, var(--skill-color) 16%, var(--bc-color-card));
+  color: var(--skill-color);
+}
+
+.profile-skill__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.profile-skill__top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: var(--bc-font-size-sm);
 }
 
-.profile-skill__bar {
-  height: 6px;
-  background: var(--bc-color-border);
+.profile-skill__name {
+  font-weight: 700;
+}
+
+.profile-skill__rank {
+  padding: 1px 7px;
   border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--skill-color) 30%, transparent);
+  background: color-mix(in srgb, var(--skill-color) 14%, transparent);
+  color: color-mix(in srgb, var(--skill-color) 70%, var(--bc-color-text));
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.profile-skill.is-max .profile-skill__rank {
+  border-color: color-mix(in srgb, var(--bc-color-secondary) 55%, transparent);
+  background: color-mix(in srgb, var(--bc-color-secondary) 24%, transparent);
+  color: var(--bc-color-text);
+}
+
+.profile-skill__reward {
+  color: var(--bc-color-secondary);
+  flex: 0 0 auto;
+}
+
+.profile-skill__value {
+  margin-left: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.profile-skill__of {
+  opacity: 0.55;
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.profile-skill__bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bc-color-border);
   overflow: hidden;
 }
 
 .profile-skill__fill {
+  position: relative;
   display: block;
   height: 100%;
-  background: var(--bc-color-tertiary);
   border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--skill-color) 70%, var(--bc-color-card)),
+    var(--skill-color)
+  );
+  overflow: hidden;
+  transition: width 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1);
 }
 
-.profile-skill__value {
-  text-align: right;
-  opacity: 0.7;
-  font-variant-numeric: tabular-nums;
+.profile-skill__fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  animation: profile-shine 2.4s ease-in-out infinite;
+}
+
+@keyframes profile-badge-pop {
+  from {
+    opacity: 0.6;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes profile-shine {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+@keyframes profile-skill-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 12px color-mix(in srgb, var(--bc-color-secondary) 45%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-medallion__ring,
+  .profile-medallion__badge,
+  .profile-progress__fill,
+  .profile-skill,
+  .profile-skill__fill {
+    animation: none;
+    transition: none;
+  }
+  .profile-skill__fill::after {
+    display: none;
+  }
 }

@@ -5,7 +5,7 @@
  * Stage snapshot + subscribe ile beslenir (shapetris/game7 deseni).
  *
  * Bölüm sonu: `score` + `levelCompleted` + `saveRequested`
- * `{mode,tier,levelNo+1,completed:true,coins:1}` (hub yazar).
+ * `{mode,tier,levelNo+1,completed:true}` (hub yazar).
  */
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -57,7 +57,6 @@ export interface IsinciCheckpointPayload {
   tier: IsinciTier;
   levelNo: number;
   completed?: boolean;
-  coins?: number;
 }
 
 const key = (p: GridPos): string => `${p.x},${p.y}`;
@@ -253,7 +252,6 @@ export class IsinciModule extends ModuleLifecycle implements IsinciApi {
         tier: this.tier,
         levelNo: this.levelNo + 1,
         completed: true,
-        coins: 1,
       } satisfies IsinciCheckpointPayload,
     });
     this.notify();

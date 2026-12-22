@@ -1,0 +1,166 @@
+/* TutorialModal — oyunlarda ortak "Nasıl Oynanır?" adım modalı (DESIGN-LANGUAGE). */
+
+.tutorial-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(2, 6, 23, 0.66);
+  backdrop-filter: blur(2px);
+  animation: tutorial-fade 180ms ease-out both;
+}
+
+.tutorial-modal__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(340px, 100%);
+  padding: 22px 20px 20px;
+  border: 1px solid color-mix(in srgb, var(--bc-color-primary) 55%, #1f2937);
+  border-radius: var(--bc-radius-lg);
+  background: #111827;
+  color: #e5e7eb;
+  text-align: center;
+  font-family: var(--bc-font-family);
+  box-shadow:
+    0 18px 50px rgba(2, 6, 23, 0.55),
+    0 0 26px color-mix(in srgb, var(--bc-color-primary) 18%, transparent);
+  animation: tutorial-pop 220ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+.tutorial-modal__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #4b5563;
+  background: transparent;
+  color: #e5e7eb;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.tutorial-modal__close:hover {
+  border-color: var(--bc-color-primary);
+  background: color-mix(in srgb, var(--bc-color-primary) 22%, transparent);
+}
+
+.tutorial-modal__tile {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--bc-color-primary) 45%, transparent);
+  background: color-mix(in srgb, var(--bc-color-primary) 20%, #111827);
+  color: #a5b4fc;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--bc-color-primary) 35%, transparent);
+}
+
+.tutorial-modal__title {
+  margin: 0;
+  font-size: var(--bc-font-size-md);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #f4f3f8;
+}
+
+.tutorial-modal__dots {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.tutorial-modal__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #374151;
+  transition:
+    width 0.2s ease,
+    background 0.2s ease;
+}
+
+.tutorial-modal__dot.is-done {
+  background: color-mix(in srgb, var(--bc-color-primary) 65%, #374151);
+}
+
+.tutorial-modal__dot.is-active {
+  width: 20px;
+  background: var(--bc-color-primary);
+}
+
+.tutorial-modal__step {
+  margin: 2px 0 0;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.55;
+}
+
+.tutorial-modal__text {
+  margin: 2px 0 10px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #eeeeec;
+}
+
+.tutorial-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.tutorial-modal .game-btn--ghost {
+  border-color: rgba(238, 238, 236, 0.4);
+  color: #eeeeec;
+}
+
+.tutorial-modal .game-btn--ghost:hover:not(:disabled) {
+  border-color: #eeeeec;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+@keyframes tutorial-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tutorial-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-modal,
+  .tutorial-modal__card {
+    animation: none;
+  }
+  .tutorial-modal__close,
+  .tutorial-modal__dot {
+    transition: none;
+  }
+}

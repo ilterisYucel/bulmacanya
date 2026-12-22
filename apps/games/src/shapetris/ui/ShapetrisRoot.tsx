@@ -19,6 +19,10 @@ import {
   Sprite,
   type FederatedPointerEvent,
 } from "pixi.js";
+import { DAILY_COIN_REWARD, levelCoinReward } from "@bulmacanya/shared";
+import { HintSheet, HintSheetButton } from "../../shared/HintSheet";
+import { useCoinBalance } from "../../shared/shopBridge";
+import { HINT_COSTS } from "../model/hints";
 import { LevelEndModal, useEndDelay } from "../../shared/LevelEndModal";
 import { canPlace } from "../model/board";
 import { PIECES, PIECE_ORIGINS, rotateCW } from "../model/pieces";
@@ -36,6 +40,7 @@ import type {
 import type { AtlasFrames } from "./atlas";
 import { STR } from "./strings";
 import { GameScreen } from "../../shared/GameScreen";
+import { TutorialModal } from "../../shared/TutorialModal";
 
 // @pixi/react@8: JSX intrinsic'leri (pixiContainer/pixiSprite) extend ile kaydedilir — S7
 extend({ Container, Graphics, Sprite });
@@ -78,6 +83,8 @@ export function ShapetrisRoot({
   );
   const [drag, setDrag] = useState<DragState | null>(null);
   const [selectMode, setSelectMode] = useState(false);
+  const [hintOpen, setHintOpen] = useState(false);
+  const coinBalance = useCoinBalance();
   const [busy, setBusy] = useState(false);
   const [tutorialStep, setTutorialStep] = useState(0);
   const showEnd = useEndDelay(snapshot.phase);
@@ -186,17 +193,6 @@ export function ShapetrisRoot({
     api.placePiece(drag.slot, cell.x, cell.y);
   };
 
-  const btnStyle: React.CSSProperties = {
-    background: "#4f46e5",
-    color: "#ffffff",
-    border: "none",
-    borderRadius: 8,
-    padding: "8px 12px",
-    fontWeight: 700,
-    fontSize: 14,
-    cursor: "pointer",
-  };
-
   return (
     <div style={{ position: "absolute", inset: 0 }}>
       <GameScreen
@@ -210,19 +206,11 @@ export function ShapetrisRoot({
         ]}
         actions={[
           {
-            id: "hint-border",
+            id: "hint",
             icon: "hint",
-            label: STR.hintBorder,
+            label: "İpucu",
             disabled: busy || snapshot.phase !== "playing",
-            onClick: () => void api.requestBorderClear(),
-          },
-          {
-            id: "hint-cell",
-            icon: "puzzle",
-            label: STR.hintCell,
-            disabled: busy || snapshot.phase !== "playing",
-            active: selectMode,
-            onClick: () => setSelectMode((s) => !s),
+            onClick: () => setHintOpen(true),
           },
           {
             id: "restart",
@@ -328,6 +316,31 @@ export function ShapetrisRoot({
 
       </GameScreen>
 
+      {/* K18: ortak HintSheet — ipuçları + "Coin al" satırı */}
+      <HintSheet
+        open={hintOpen && snapshot.phase === "playing"}
+        onClose={() => setHintOpen(false)}
+      >
+        <HintSheetButton
+          label={STR.hintBorder}
+          cost={HINT_COSTS["shapetris.kenar-temizle"]}
+          disabled={busy || coinBalance < HINT_COSTS["shapetris.kenar-temizle"]}
+          onClick={() => {
+            setHintOpen(false);
+            void api.requestBorderClear();
+          }}
+        />
+        <HintSheetButton
+          label={STR.hintCell}
+          cost={HINT_COSTS["shapetris.hucre-sil"]}
+          disabled={busy || coinBalance < HINT_COSTS["shapetris.hucre-sil"]}
+          onClick={() => {
+            setHintOpen(false);
+            setSelectMode(true);
+          }}
+        />
+      </HintSheet>
+
       {selectMode && (
         <div
           style={{
@@ -349,7 +362,7 @@ export function ShapetrisRoot({
           title={STR.gameOver}
           lines={[`${STR.score}: ${snapshot.totalScore}`]}
         >
-          <button style={btnStyle} onClick={() => api.restartLevel()}>
+          <button className="game-btn" onClick={() => api.restartLevel()}>
             {STR.restart}
           </button>
         </LevelEndModal>
@@ -366,13 +379,21 @@ export function ShapetrisRoot({
                 : STR.victory
           }
           lines={[`${STR.score}: ${snapshot.totalScore}`]}
+          coinReward={
+            snapshot.mode === "daily"
+              ? DAILY_COIN_REWARD
+              : levelCoinReward(
+                  ["kolay", "orta", "zor"][snapshot.difficulty] ?? "kolay",
+                  snapshot.levelNo + 1,
+                )
+          }
         >
           {snapshot.campaignComplete || snapshot.mode === "daily" ? (
-            <button style={btnStyle} onClick={() => api.exit()}>
+            <button className="game-btn" onClick={() => api.exit()}>
               {STR.exit}
             </button>
           ) : (
-            <button style={btnStyle} onClick={() => api.nextLevel()}>
+            <button className="game-btn" onClick={() => api.nextLevel()}>
               {STR.next}
             </button>
           )}
@@ -380,8 +401,10 @@ export function ShapetrisRoot({
       )}
 
       {tutorial && tutorialStep >= 0 && snapshot.phase === "playing" && (
-        <TutorialOverlay
+        <TutorialModal
           step={tutorialStep}
+          steps={TUTORIAL_STEPS}
+          skipLabel={STR.skip}
           onNext={() => setTutorialStep((s) => Math.min(s + 1, TUTORIAL_STEPS.length - 1))}
           onDone={closeTutorial}
         />
@@ -396,75 +419,6 @@ const TUTORIAL_STEPS = [
   "Satır veya sütun tam dolunca silinir; tüm yeşilleri doldur, kırmızıları boş bırak!",
 ] as const;
 
-function TutorialOverlay({
-  step,
-  onNext,
-  onDone,
-}: {
-  step: number;
-  onNext: () => void;
-  onDone: () => void;
-}) {
-  const last = step >= TUTORIAL_STEPS.length - 1;
-  return (
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        display: "grid",
-        placeItems: "center",
-        background: "rgba(0,0,0,0.65)",
-        zIndex: 20,
-      }}
-    >
-      <div
-        style={{
-          background: "#2E3436",
-          border: "2px solid #4f46e5",
-          borderRadius: 12,
-          padding: 24,
-          maxWidth: 300,
-          color: "#eeeeec",
-          textAlign: "center",
-          fontFamily: "system-ui, sans-serif",
-        }}
-      >
-        <p style={{ marginBottom: 8, fontWeight: 700 }}>{`${step + 1}/3`}</p>
-        <p style={{ marginBottom: 16 }}>{TUTORIAL_STEPS[step]}</p>
-        <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-          <button
-            style={{
-              background: "#4f46e5",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: 8,
-              padding: "8px 12px",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-            onClick={last ? onDone : onNext}
-          >
-            {last ? "Başla" : "İleri"}
-          </button>
-          <button
-            style={{
-              background: "transparent",
-              color: "#eeeeec",
-              border: "1px solid #eeeeec",
-              borderRadius: 8,
-              padding: "8px 12px",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-            onClick={onDone}
-          >
-            {STR.skip}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 
 

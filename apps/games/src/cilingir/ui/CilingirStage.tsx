@@ -12,9 +12,11 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Application, extend } from "@pixi/react";
 import { Graphics, Text, type TextStyleOptions } from "pixi.js";
-import { CATEGORY_LABELS, CILINGIR_STRINGS } from "@bulmacanya/shared";
+import { CATEGORY_LABELS, CILINGIR_STRINGS, levelCoinReward } from "@bulmacanya/shared";
 import { GameScreen } from "../../shared/GameScreen";
 import { LevelEndModal, useEndDelay } from "../../shared/LevelEndModal";
+import { HintSheet, HintSheetButton } from "../../shared/HintSheet";
+import { useCoinBalance } from "../../shared/shopBridge";
 import {
   angleAt,
   calculateLayout,
@@ -262,6 +264,7 @@ export function CilingirStage({ api }: StageProps) {
   const [selected, setSelected] = useState(0);
   const [dragging, setDragging] = useState<number | null>(null);
   const [hintOpen, setHintOpen] = useState(false);
+  const coinBalance = useCoinBalance();
   const [hintMsg, setHintMsg] = useState<string | null>(null);
 
   useEffect(() => api.subscribe(() => setSnapshot(api.getSnapshot())), [api]);
@@ -676,54 +679,23 @@ export function CilingirStage({ api }: StageProps) {
             </div>
           )}
 
-          {hintOpen && snapshot.phase === "playing" && (
-            <div
-              style={{
-                position: "absolute",
-                left: "50%",
-                bottom: 64,
-                transform: "translateX(-50%)",
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-                background: "#111827",
-                border: "1px solid #f59e0b",
-                borderRadius: 12,
-                padding: 12,
-                color: "#e5e7eb",
-                fontFamily: "system-ui, sans-serif",
-                zIndex: 6,
-                minWidth: 240,
-              }}
-            >
-              <strong>{S.hint}</strong>
-              <HintButton
-                label={`${S.hintHarf} · ${HINT_COSTS["harf-goster"]} coin`}
-                disabled={!snapshot.hintAvailable["harf-goster"]}
+          {/* K18: ortak HintSheet — ipuçları + "Coin al" satırı */}
+          <HintSheet
+            open={hintOpen && snapshot.phase === "playing"}
+            onClose={() => setHintOpen(false)}
+            language={snapshot.language}
+          >
+              <HintSheetButton
+                label={S.hintHarf} cost={HINT_COSTS["harf-goster"]}
+                disabled={!snapshot.hintAvailable["harf-goster"] || coinBalance < HINT_COSTS["harf-goster"]}
                 onClick={() => void useHint("harf-goster")}
               />
-              <HintButton
-                label={`${S.hintKelime} · ${HINT_COSTS["kelime-goster"]} coin`}
-                disabled={!snapshot.hintAvailable["kelime-goster"]}
+              <HintSheetButton
+                label={S.hintKelime} cost={HINT_COSTS["kelime-goster"]}
+                disabled={!snapshot.hintAvailable["kelime-goster"] || coinBalance < HINT_COSTS["kelime-goster"]}
                 onClick={() => void useHint("kelime-goster")}
               />
-              <button
-                type="button"
-                style={{
-                  background: "transparent",
-                  color: "#e5e7eb",
-                  border: "1px solid #6b7280",
-                  borderRadius: 8,
-                  padding: "8px 12px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-                onClick={() => setHintOpen(false)}
-              >
-                {S.close}
-              </button>
-            </div>
-          )}
+          </HintSheet>
 
           {hintMsg && (
             <div
@@ -751,6 +723,7 @@ export function CilingirStage({ api }: StageProps) {
               title={S.won}
               subtitle={snapshot.lastWord ?? snapshot.word ?? undefined}
               lines={[`${snapshot.moves} ${S.moves} · ${S.gain} +${snapshot.lastGain}`]}
+              coinReward={levelCoinReward(snapshot.tier, snapshot.levelNo + 1)}
             >
               <ActionButton label={S.next} onClick={() => api.nextLevel()} />
               <ActionButton
@@ -826,35 +799,6 @@ function RoundButton({
   );
 }
 
-function HintButton({
-  label,
-  disabled,
-  onClick,
-}: {
-  label: string;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      style={{
-        background: disabled ? "#374151" : "#f59e0b",
-        color: disabled ? "#9ca3af" : "#111827",
-        border: "none",
-        borderRadius: 8,
-        padding: "8px 12px",
-        fontWeight: 700,
-        cursor: disabled ? "not-allowed" : "pointer",
-        opacity: disabled ? 0.6 : 1,
-      }}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {label}
-    </button>
-  );
-}
 
 function ActionButton({
   label,
@@ -868,15 +812,7 @@ function ActionButton({
   return (
     <button
       type="button"
-      style={{
-        background: variant === "solid" ? "#4f46e5" : "transparent",
-        color: "#eeeeec",
-        border: variant === "solid" ? "none" : "1px solid #eeeeec",
-        borderRadius: 8,
-        padding: "8px 12px",
-        fontWeight: 700,
-        cursor: "pointer",
-      }}
+      className={`game-btn${variant === "ghost" ? " game-btn--ghost" : ""}`}
       onClick={onClick}
     >
       {label}

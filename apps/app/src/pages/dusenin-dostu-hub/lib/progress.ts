@@ -6,7 +6,8 @@
  * Kademe kilidi (K13): Kolay açık; Orta, Kolay'da 10. kata; Zor, Orta'da 20. kata
  * ulaşınca açılır. Dev'de tüm kilitler otomatik açık (`devLocksBypassed`).
  */
-import { creditCoins } from "../../../entities/profile";
+import { applySkillGains, creditCoins } from "../../../entities/profile";
+import { skillGains } from "../../../entities/skill";
 import { devLocksBypassed } from "../../../features/game-shell";
 
 const TUTORIAL_KEY = "dusenin-dostu.tutorialDone";
@@ -78,6 +79,7 @@ export function recordSave(raw: unknown): void {
     typeof floorNo === "number" &&
     Number.isFinite(floorNo)
   ) {
+    applySkillGains(skillGains("dusenin-dostu", tier));
     try {
       const best = readBest();
       const perMode = { ...(best[mode] ?? {}) };

@@ -1,0 +1,153 @@
+/**
+ * Uygulama geneli bileşen reçeteleri (DESIGN-LANGUAGE §3).
+ * Hub'lardaki Ionic kart/başlık/butonlar "oyun kabini" diline taşınır:
+ * borderlı iğne-kart (lg radius) + accent başlık + pill CTA + tintli tier chip'i.
+ * Tüm renk/ölçü değerleri packages/ui token'larından gelir.
+ */
+
+/* --- hub mod listesi --- */
+.hub-modes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bc-space-3);
+  padding: 0 var(--bc-space-4) var(--bc-space-6);
+}
+
+.hub-card__desc {
+  margin: 0 0 var(--bc-space-2);
+  font-size: var(--bc-font-size-sm);
+  line-height: 1.45;
+  opacity: 0.72;
+}
+
+.hub-card__tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bc-space-2);
+  margin-top: var(--bc-space-2);
+}
+
+.hub-card__progress {
+  margin: var(--bc-space-2) 0 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+}
+
+/* --- Ionic kart / başlık / buton: hub reçetesi --- */
+.bc-container ion-card {
+  margin: 0;
+  border: 1px solid var(--bc-color-border);
+  border-radius: var(--bc-radius-lg);
+  background: var(--bc-color-card);
+  color: var(--bc-color-text);
+  box-shadow: none;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.bc-container ion-card:hover {
+  border-color: color-mix(in srgb, var(--bc-color-primary) 32%, var(--bc-color-border));
+}
+
+.bc-container ion-card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--bc-space-2);
+  padding: var(--bc-space-3) var(--bc-space-4) 0;
+  font-size: var(--bc-font-size-md);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--bc-color-text);
+}
+
+.bc-container ion-card-title::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 4px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--bc-color-primary);
+}
+
+.bc-container ion-card-title svg {
+  color: var(--bc-color-primary);
+}
+
+.bc-container ion-card-content {
+  padding: var(--bc-space-2) var(--bc-space-4) var(--bc-space-4);
+}
+
+.bc-container ion-button {
+  --background: linear-gradient(
+    135deg,
+    var(--bc-color-primary),
+    color-mix(in srgb, var(--bc-color-primary) 68%, var(--bc-color-tertiary))
+  );
+  --background-hover: var(--bc-tint-primary);
+  --background-activated: var(--bc-shade-primary);
+  --color: var(--bc-contrast-primary);
+  --border-radius: 999px;
+  --padding-top: 12px;
+  --padding-bottom: 12px;
+  --padding-start: 20px;
+  --padding-end: 20px;
+  --box-shadow: 0 6px 18px color-mix(in srgb, var(--bc-color-primary) 32%, transparent);
+  --ripple-color: transparent;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.bc-container ion-button:hover:not([disabled]) {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  --box-shadow: 0 8px 22px color-mix(in srgb, var(--bc-color-primary) 40%, transparent);
+}
+
+.bc-container ion-button[size="small"] {
+  --background: color-mix(in srgb, var(--bc-color-primary) 10%, var(--bc-color-card));
+  --background-hover: color-mix(in srgb, var(--bc-color-primary) 18%, var(--bc-color-card));
+  --background-activated: color-mix(in srgb, var(--bc-color-primary) 24%, var(--bc-color-card));
+  --color: var(--bc-color-primary);
+  --border-color: color-mix(in srgb, var(--bc-color-primary) 35%, var(--bc-color-border));
+  --border-style: solid;
+  --border-width: 1px;
+  --box-shadow: none;
+  --padding-top: 8px;
+  --padding-bottom: 8px;
+  --padding-start: 16px;
+  --padding-end: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.bc-container ion-button[disabled] {
+  opacity: 0.48;
+}
+
+.bc-container ion-button svg {
+  margin-left: 4px;
+}
+
+/* --- Ionic alert (ör. SözKilit uzman kademe uyarısı) --- */
+ion-alert {
+  --background: var(--bc-color-card);
+  --color: var(--bc-color-text);
+  --button-color: var(--bc-color-primary);
+  --backdrop-opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc-container ion-card,
+  .bc-container ion-button {
+    transition: none;
+  }
+}

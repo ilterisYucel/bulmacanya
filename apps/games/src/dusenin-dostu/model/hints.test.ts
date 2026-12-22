@@ -12,8 +12,8 @@ describe("isHintValid", () => {
     expect(isHintValid("dusenin-dostu.rota-goster", "playing", "zor")).toBe(true);
   });
 
-  test("yavas-zaman Kolay'da YOK; Orta/Zor'da var", () => {
-    expect(isHintValid("dusenin-dostu.yavas-zaman", "playing", "kolay")).toBe(false);
+  test("yavas-zaman her kademede geçerli (K19)", () => {
+    expect(isHintValid("dusenin-dostu.yavas-zaman", "playing", "kolay")).toBe(true);
     expect(isHintValid("dusenin-dostu.yavas-zaman", "playing", "orta")).toBe(true);
     expect(isHintValid("dusenin-dostu.yavas-zaman", "playing", "zor")).toBe(true);
   });

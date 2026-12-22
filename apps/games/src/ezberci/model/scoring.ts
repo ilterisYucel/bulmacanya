@@ -8,3 +8,11 @@ export function wordScore(opens: number): number {
 
 /** Fırtına modunda kilitlenen kelime başına sabit puan. */
 export const FIRTINA_WORD_SCORE = 50;
+
+/** Yanlış kilit/seçim cezası — kelime kazancından düşülür (K4/K13). */
+export const WRONG_LOCK_PENALTY = 20;
+
+/** Kelime net kazancı: taban − yanlış × 20, taban 0 (K4/K13). */
+export function wordGain(base: number, wrongLocks: number): number {
+  return Math.max(0, base - WRONG_LOCK_PENALTY * wrongLocks);
+}

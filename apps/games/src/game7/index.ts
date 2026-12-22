@@ -33,7 +33,7 @@ import { SlotBoard } from "./model/slots";
 import { BalloonField } from "./model/balloons";
 import { balloonSize, calculateLayout } from "./model/layout";
 import type { LayoutMetrics } from "./model/layout";
-import { addScore, applyHintPenalty, completionBonus, levelCoins, wordScore } from "./model/scoring";
+import { addScore, applyHintPenalty, completionBonus, wordScore } from "./model/scoring";
 import { TIER_LEVELS, tierParams } from "./model/progression";
 import type { TierParams } from "./model/progression";
 import type {
@@ -582,7 +582,6 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
         levelNo: this.levelNo + 1,
         totalScore: this.totalScore,
         completed: this.levelNo + 1 >= TIER_LEVELS,
-        coins: levelCoins(),
       },
     });
     this.notify();

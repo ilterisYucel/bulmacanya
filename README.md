@@ -1,8 +1,8 @@
 # Bulmacanya — Komple Ürün, Teknik, Skill, İçerik Açılımı ve Monetizasyon Dokümanı
 
-> Sürüm: 0.16
+> Sürüm: 0.28
 > Kapsam: Ürün vizyonu, oyun portföyü, teknik mimari, skill sistemi, profil seviyesi ve içerik açılımı, achievement sistemi, monetizasyon, 5 yıllık sadakat modeli, yol haritası, riskler
-> Değişiklik notu: Ana sayfadaki düz "Bulmacanya" yazısı marka banner görseliyle değiştirildi (`bulmacanya-header.png`); Android uygulama ikonu `bulmacanya-logo.jpeg`'ten üretildi (adaptive + legacy + round, 5 yoğunluk); release APK imzalama yapılandırıldı (yerel keystore — android/ gitignore'lu). Tüm oyunların bölüm sonu modalları tek bileşene taşındı (`LevelEndModal`): başarı = altın çerçeve + zümrüt/amber şerit + yıldız rozet, başarısızlık = kırmızı çerçeve + close rozet; modal faz değişiminden 700 ms sonra iner (sonuç önce sahnede görünür). Ezberci ipucu ekonomisi eklendi — Gözetle (1 coin: seçilen kapalı yuvayı 3 sn gösterir, açma saymaz), Sis Kalktı (2 coin: tüm harfler 2 sn, kelime başına 1 kez), Süre Ekle (2 coin: Fırtına +15 sn); ipuçları `opens`/skoru değiştirmez, bedel yalnız coin (shell `coinHintHost`). Arayüz TR/EN/RU çevrildi — uygulama kabuğu (ana ekran, ayarlar, profil, katalog) ve 7 hub (mod/kademe adları+açıklamaları, butonlar, uyarılar) tam çevrili; SözKilit ve Ezberci oyun içi metinleri de dile bağlı (shared UI_STRINGS). Dil değişimi ayarlardan anında uygulanır. Kalan (oyun içi sahne metinleri TR): HarfGüder, TetroVizyon, Düşenin Dostu, YolGezer, DesenÇarkı. Çok dilli içerik: EN (456) ve RU (372) kelime listeleri eklendi (EN: FrequencyWords en_50k + dwyl/english-words Unlicense; RU: danakt/russian-words MIT + FrequencyWords ru_50k; veri CC BY-SA 4.0 atıflı, küratörlü seçim). Alfabeler (TR 29 / EN 26 / RU 33 — Ё ayrı), dil başına kategori görünen adları ve `language` modül opsiyonu eklendi; SözKilit, HarfGüder ve Ezberci artık ayarlardaki dilin sözlüğünü/alfabesini kullanıyor. UI metinleri hâlâ TR (tam çeviri A1). Kelime havuzu genişletildi (62 → 414): frekans derlemleriyle çapraz doğrulanmış küratörlü parti (hermitdave/FrequencyWords MIT, csariyildiz/turkish-wordlist MIT); tier uzunluğa göre (3-4 kolay, 5 orta, 6-8 zor) ve 298 kelimeye 21 kategori atandı. SözKilit artık moda-duyarlı havuz kullanıyor: Bilmece kategorili (298), Anahtar/Turbo tüm kelimeler (414); HarfGüder havuzları da 414'e çıktı. Ezberci havuzları ~300 kelime. Ezberci (sisli harf penceresi; Sıralı/Karışık/Fırtına × Kolay/Orta/Zor) portföye eklendi — tek kelime, maks m harf açık, en eski açık otomatik kapanır, alfabe tepsisinden sürükle-bırak, doğru kilitte sis kalkar, yanlış kilitte +2 açma; bölüm 5 kelime, coin +1/bölüm. DesenÇarkı (halka + yön ışını hizalama) portföye eklendi — 3 mod (Açık/Gizli/Turbo) × 4 kademe (Kolay K, Orta K+G, Zor K+G+D, Uzman K+G+D+B), tam dolu halkalar (16…40 yuva), çözümden üretim garantisi, tuzak merdiveni (1/2/3/4 geçiş), segment ışıma, merkez pusula madalyonu, coin +1/bölüm, ipuçları coin ile (halka 1 / eksen 2). Çilingir → SözKilit isim değişikliği yapıldı (modül ID `cilingir` sabit); aşağıdaki eski notlarda geçen "Çilingir" oyunun eski adıdır. Çilingir'e Uzman kademesi (7-8 harf), kademe aralıkları (3-4/4-5/5-6/7-8), küçük ekran uyarısı ve okuma penceresi büyütmesi eklendi. Çilingir (dönen harf halkaları) portföye eklendi — 3 mod × 3 kademe, coin +1/bölüm; TR sözlük shared paketine taşındı. YolGezer (eski adı Işıncı, teleport labirenti) portföye eklendi — 3 mod × 3 kademe, coin +1/bölüm; ipuçları coin ile (tuzak 1 / rota 2). Platformer kapsamdan çıkarıldı. Profil seviyesi + içerik açılımı + achievement getirildi. Monetizasyon 25 TL/ay, 250 TL/yıl (10 aylık bedel), abone günlük 15 ipucu, sadece ödüllü video, ücretsiz deneme eklendi. Coin yalnızca ipucu alımı için; aboneye coin indirimi kaldırıldı. Komisyon fiyata yansıtıldı. Aboneye her ay +5 coin bonus. İpucu maliyeti oyuna göre değişken.
+> Değişiklik notu: İpucu Paketleri modalı + hub butonları + Nasıl Oynanır modalları (2026-12-22): coin vitrini baştan tasarlandı — amber coin medallionlu bakiye kartı, ikonlu/etiketli/fiyat chip'li paket tile'ları (hover lift+amber glow), pill reklam satırı, 460px lg kart; hub CTA'ları primary→tertiary gradient pill (glow, 15px), kademe chip'leri 31px+, `Nasıl Oynanır?` pill butonu; ortak `games/shared/TutorialModal` — TetroVizyon/HarfGüder/Düşenin Dostu ders overlay'leri koyu modal (ikon dairesi, adım noktaları 1/3, `game-btn` pill + ghost, kapat). Uygulama geneli tasarım dili birleştirmesi (2026-12-22): `app/recipes.css` — 7 hub'ın Ionic kartları borderlı lg kart + primary accent başlık, CTA'lar primary pill (glow), kademe butonları tintli outline pill; hub'lardaki tüm inline style/hardcoded `#999999` kaldırıldı. Oyun içi ortak `game-btn` (solid/ghost/amber pill) — LevelEndModal + tutorial + rehber butonları tek sınıf; `game-chip`/`game-coin-chip`/`game-action`/ray stat'ları (md kart) tokenize edildi ve hover geçişleri eklendi. HintSheet paneli lg radius + primary tint border + pill butonlar (44px) + amber token chip'leri; CoinShopModal ikonlu başlık (amber coin kutusu) + lg kart + hover lift glow paketleri + pill reklam satırı. Ana ekran oyun kartları lg radius + primary hover glow; modal bölümleri lg kart. DESIGN-LANGUAGE §2-4 reçeteleri güncellendi. Ana ekran header gamify (2026-12-22): seviye göstergesi SVG halkalı mini madalyon + `Seviye`/`X / Y` puan (mobilde yalnız madalyon), profil detay + ayarlar butonları 44px primary-tint kare tile'lar (hover lift/glow), ipucu/coin butonu amber pill (dairesel coin ikonu + bakiye + `İpucu` + amber `+` rozeti); tümü 44px yükseklikte, 360px'e kadar tek satır. Ayarlar modalı gamify görünüm (2026-12-22): dil seçimi bayraklı kartlar (TR/EN/RU özel SVG bayraklar), tema seçimi ikonlu kartlar (`sun`/`moon`/`auto` — icon seti 31), ses satırı durum ikonu (`sound-on`/`sound-off`) + özel erişilebilir switch (`role=switch`); aktif seçimde primary kenarlık/tint + check rozeti; modal 520px. Profil/Seviye detay modalı gamify (SKILL-SISTEMI K11-K14): 5 yeni el çizimi skill ikonu (beyin/göz/kart destesi/hesap makinesi/kitap; refleks mevcut şimşek) — set 28 ikon; skill rütbeleri (`Çaylak 0-24 · Amatör 25-49 · Usta 50-74 · Efsane 75-99 · MAX 100`); SVG halkalı + glow'lu seviye madalyonu, `Sonraki seviyeye Z puan` mikro barı, renkli ikonlu skill kartları + gradyan parlayan bar + 100'de yıldız/amber glow; modal 520px; `--bc-skill-*` renk token'ları tek kaynak. Skill sistemi (2026-12-22): 6 skill (zeka, dikkat, refleks, hafiza, hesaplama, kelime) + 7 oyunluk onaylı katsayı matrisi `GAME_CATALOG.skills`'te tek kaynak; kazanım formülü `gain = round(BASE × weight × tierMult)` (BASE 1; kolay 1 · orta 1.5 · zor 2 · uzman 2.5) — 7 hub save yolu `skillGains` + `applySkillGains` ile profildeki skill'lere yazar (0–100 kenetli, coin'den bağımsız); ana ekran kartlarında skill tag chip'leri (açıklamalardaki eski skill ibareleri kaldırıldı), profil modalında 6 skill + `0/100` göstergesi; `SKILL_REWARDS` boş harita (ödül oyunu yalnız developer belirtince bağlanır). Coin UX özen (K19-K21): TetroVizyon/HarfGüder/Düşenin Dostu ipuçları da coin'e bağlandı (TetroVizyon 1/1 · HarfGüder 1/2/kurtarma 2 · Düşenin Dostu 2/1); ipucu butonlarında sağda ortak coin fiyat chip'i, bakiye yetersizse disabled; hub'larda tam genişlik `CoinWalletBar`; ikon setine `coin` ikonu (23 ikon) — coin her yüzeyde aynı ikon, tabular-nums standart tipografi/ölçek. Coin UX bütünlüğü (K18): tüm oyunlarda tek `HintSheet` (ipucu butonları + "Coin al" satırı: bakiye + vitrine gidiş); oyun içi coin chip'i (bakiye + "+" rozeti, header/sağ ray); home/hub coin chip'lerine "+" affordansı + ilk açılış pulse'ı (onboarding); `shopBridge` v2 reaktif bakiye. İpucu ekonomisi v2 (FAZ-ODEME-ENTEGRASYONU): abonelik modeli kaldırıldı; tek gelir coin paketleri (20/100/500/1000 coin = 10/40/150/250 TL) + ödüllü reklam (1 izleme = 1 coin, günlük 8 tavan). `ECONOMY` tek kayar shared'de (`levelCoinReward`: kolay 2 bölümde 1 · orta 1'de 1 · zor/uzman 1'de 2, `DAILY_COIN_REWARD=5`, `AD_*`, `COIN_PACKS`, `DAILY_FREE_HINTS=2`); oyun modülleri coin yaymayı bıraktı, hub'lar kademe tablosundan krediliyor (düşenin-dostu oyun içi coinleri korunur). Bölüm sonu modalında animasyonlu "+N" coin rozeti + ana ekran coin rozeti pop animasyonu (UC-7). Günlük ücretsiz ipucu herkese 2. Marka görselleri (`tools/build-brand-assets.mjs` — banner'dan deterministik üretim): dark tema banner varyantı (`bulmacanya-header-dark.png`; krem gölge → soğuk mavi ışıma, harfler açılır — `data-theme` ile CSS'ten geçiş), kare uygulama logosu (lacivert zemin + banner'daki "B" glifi, `apps/app/assets/bulmacanya-logo.png`), favicon (`apps/app/public/favicon.png` + `index.html` linkleri), Android ikonları (legacy/round/adaptive foreground, 5 yoğunluk + `ic_launcher_background.xml` lacivert). DesenÇarkı kademe revizyonu (R2): 4 kademe → 3 kademe (AGENTS "3 mod × 3 kademe" kuralı) — Kolay K+G (tuzaksız, 3 halka), Orta K+G+D (tuzaklı, 3 halka), Zor K+G+D+B (tuzaklı, 4 halka); Uzman kalkar (içeriği Zor olur), eski `uzman` checkpoint/ilerleme kayıtları yutulur (K17). Ezberci mekanik revizyonu (Revizyon 2) — "aç-yaz" kopyalama döngüsünü kırmak için: kelime başına 1 ücretsiz "Göster" süpürmesi (m penceresi kelime üzerinden adım adım kayar, süpürme sırasında girdi kilitli), manuel açma bütçesi (Kolay L−1, Orta/Zor L−2), yanlış kilit/seçimde emniyet supabı (ilk kapalı kutu açılır, bütçe/opens artmaz, kelime kazancından −20), Karışık modu artık yazdırmıyor — 4 aday arasından seçtiriyor (aynı uzunluk, ortak harfli çeldiriciler), Sis Kalktı ipucu ikinci süpürme. Ezberci görsel netlik (R2.1): bütçe bittiğinde yanlış kilit supabının ulaşamadığı kapalı yuvalar kilitsiz/yanlış bilgi vermemesi için kilit ikonuyla işaretlenir (ek metin yok; bütçe göstergesi tükenince kırmızı). Ana sayfadaki düz "Bulmacanya" yazısı marka banner görseliyle değiştirildi (`bulmacanya-header.png`); Android uygulama ikonu `bulmacanya-logo.jpeg`'ten üretildi (adaptive + legacy + round, 5 yoğunluk); release APK imzalama yapılandırıldı (yerel keystore — android/ gitignore'lu). Tüm oyunların bölüm sonu modalları tek bileşene taşındı (`LevelEndModal`): başarı = altın çerçeve + zümrüt/amber şerit + yıldız rozet, başarısızlık = kırmızı çerçeve + close rozet; modal faz değişiminden 700 ms sonra iner (sonuç önce sahnede görünür). Ezberci ipucu ekonomisi eklendi — Gözetle (1 coin: seçilen kapalı yuvayı 3 sn gösterir, açma saymaz), Sis Kalktı (2 coin: tüm harfler 2 sn, kelime başına 1 kez), Süre Ekle (2 coin: Fırtına +15 sn); ipuçları `opens`/skoru değiştirmez, bedel yalnız coin (shell `coinHintHost`). Arayüz TR/EN/RU çevrildi — uygulama kabuğu (ana ekran, ayarlar, profil, katalog) ve 7 hub (mod/kademe adları+açıklamaları, butonlar, uyarılar) tam çevrili; SözKilit ve Ezberci oyun içi metinleri de dile bağlı (shared UI_STRINGS). Dil değişimi ayarlardan anında uygulanır. Kalan (oyun içi sahne metinleri TR): HarfGüder, TetroVizyon, Düşenin Dostu, YolGezer, DesenÇarkı. Çok dilli içerik: EN (456) ve RU (372) kelime listeleri eklendi (EN: FrequencyWords en_50k + dwyl/english-words Unlicense; RU: danakt/russian-words MIT + FrequencyWords ru_50k; veri CC BY-SA 4.0 atıflı, küratörlü seçim). Alfabeler (TR 29 / EN 26 / RU 33 — Ё ayrı), dil başına kategori görünen adları ve `language` modül opsiyonu eklendi; SözKilit, HarfGüder ve Ezberci artık ayarlardaki dilin sözlüğünü/alfabesini kullanıyor. UI metinleri hâlâ TR (tam çeviri A1). Kelime havuzu genişletildi (62 → 414): frekans derlemleriyle çapraz doğrulanmış küratörlü parti (hermitdave/FrequencyWords MIT, csariyildiz/turkish-wordlist MIT); tier uzunluğa göre (3-4 kolay, 5 orta, 6-8 zor) ve 298 kelimeye 21 kategori atandı. SözKilit artık moda-duyarlı havuz kullanıyor: Bilmece kategorili (298), Anahtar/Turbo tüm kelimeler (414); HarfGüder havuzları da 414'e çıktı. Ezberci havuzları ~300 kelime. Ezberci (sisli harf penceresi; Sıralı/Karışık/Fırtına × Kolay/Orta/Zor) portföye eklendi — tek kelime, maks m harf açık, en eski açık otomatik kapanır, alfabe tepsisinden sürükle-bırak, doğru kilitte sis kalkar, yanlış kilitte +2 açma; bölüm 5 kelime, coin +1/bölüm. DesenÇarkı (halka + yön ışını hizalama) portföye eklendi — 3 mod (Açık/Gizli/Turbo) × 4 kademe (Kolay K, Orta K+G, Zor K+G+D, Uzman K+G+D+B), tam dolu halkalar (16…40 yuva), çözümden üretim garantisi, tuzak merdiveni (1/2/3/4 geçiş), segment ışıma, merkez pusula madalyonu, coin +1/bölüm, ipuçları coin ile (halka 1 / eksen 2). Çilingir → SözKilit isim değişikliği yapıldı (modül ID `cilingir` sabit); aşağıdaki eski notlarda geçen "Çilingir" oyunun eski adıdır. Çilingir'e Uzman kademesi (7-8 harf), kademe aralıkları (3-4/4-5/5-6/7-8), küçük ekran uyarısı ve okuma penceresi büyütmesi eklendi. Çilingir (dönen harf halkaları) portföye eklendi — 3 mod × 3 kademe, coin +1/bölüm; TR sözlük shared paketine taşındı. YolGezer (eski adı Işıncı, teleport labirenti) portföye eklendi — 3 mod × 3 kademe, coin +1/bölüm; ipuçları coin ile (tuzak 1 / rota 2). Platformer kapsamdan çıkarıldı. Profil seviyesi + içerik açılımı + achievement getirildi. Monetizasyon 25 TL/ay, 250 TL/yıl (10 aylık bedel), abone günlük 15 ipucu, sadece ödüllü video, ücretsiz deneme eklendi. Coin yalnızca ipucu alımı için; aboneye coin indirimi kaldırıldı. Komisyon fiyata yansıtıldı. Aboneye her ay +5 coin bonus. İpucu maliyeti oyuna göre değişken.
 
 ---
 
@@ -110,60 +110,78 @@ Rastgele bulmaca yığını değil, **nitelik temelli ilerleme sistemi** ve bunu
 
 ## 4. Skill Sistemi
 
-### 4.1 Ana Nitelikler (5 aktif + 1 ileri faz)
+> Uygulama sözleşmesi: [docs/SKILL-SISTEMI-SPEC.md](docs/SKILL-SISTEMI-SPEC.md). Tek kaynak: `apps/app/src/entities/skill` + `GAME_CATALOG.skills`.
+
+### 4.1 Ana Nitelikler (6 skill)
 
 | Skill | Tanım | Ana Kaynak Oyunlar |
 |-------|-------|--------------------|
-| **Zeka (Z)** | Mantık, problem çözme, strateji | Görüntü oluşturma, kelime, programlama, labirent |
-| **Hafıza (H)** | Kısa/uzun vadeli hatırlama, eşleştirme | Hafıza, kelime |
-| **Dikkat (D)** | Odaklanma, detay yakalama, süreklilik | Görüntü oluşturma, labirent, refleks |
-| **Refleks (R)** | Tepki hızı, el-göz koordinasyonu | Refleks, hesaplama |
-| **Hesaplama (HS)** | Sayısal/pratik işlem hızı ve doğruluğu | Hesaplama |
-| Sezgi (S) | Örüntü tanıma, hızlı çıkarım (ileri faz) | Labirent, kelime, programlama |
+| **Zeka** | Mantık, problem çözme, strateji | TetroVizyon, YolGezer, SözKilit, DesenÇarkı |
+| **Dikkat** | Odaklanma, detay yakalama, süreklilik | DesenÇarkı, TetroVizyon, Düşenin Dostu, YolGezer, HarfGüder |
+| **Refleks** | Tepki hızı, el-göz koordinasyonu | Düşenin Dostu, HarfGüder, TetroVizyon |
+| **Hafıza** | Kısa/uzun vadeli hatırlama, eşleştirme | Ezberci, YolGezer, DesenÇarkı |
+| **Hesaplama** | Sayısal/pratik işlem hızı ve doğruluğu | (henüz oyun yok — ileri faz) |
+| **Kelime** | Sözcük tanıma, yazma, anlamlandırma | HarfGüder, SözKilit, Ezberci |
 
-> "Sezgi" ilk sürümde pasif tutulur; Faz 2-3'te aktifleştirilir.
+> Sezgi skill'i ileri fazdadır (A2). Yeni skill eklemek: `SKILLS` + `SKILL_LABEL_KEYS` + i18n `profile.<id>`.
 
-### 4.2 Skill Alt Kırılımları (opsiyonel derinlik, ileri faz)
+### 4.2 Oyun–Skill Katsayı Matrisi (onaylı 2026-12-22 — katalog tek kaynak)
 
-- **Zeka**: mantık (Z-m), planlama (Z-p)
-- **Hafıza**: görsel (H-g), sözel (H-s), sıra (H-q)
-- **Dikkat**: süreklilik (D-s), detay (D-d)
-- **Refleks**: tepki süresi (R-t), isabet (R-i)
-- **Hesaplama**: hız (HS-h), doğruluk (HS-d)
+Her oyun `GAME_CATALOG` girdisinde `skills: { id, weight }[]` taşır; kontrat testi (`catalog.test.ts`) her oyun için ≥1 etiket, tanımlı skill, `0 < weight ≤ 1` ve tekrar olmamasını zorlar.
 
-### 4.3 Oyun–Skill Katsayı Matrisi
+| Oyun (ID) | Zeka | Dikkat | Refleks | Hafıza | Hesaplama | Kelime |
+|-----------|-----:|------:|--------:|------:|----------:|------:|
+| TetroVizyon (`shapetris`) | 1.0 | 0.6 | 0.2 | — | — | — |
+| HarfGüder (`game7`) | — | 0.3 | 0.5 | — | — | 1.0 |
+| Düşenin Dostu (`dusenin-dostu`) | — | 0.5 | 1.0 | — | — | — |
+| YolGezer (`isinci`) | 0.8 | 0.5 | — | 0.7 | — | — |
+| SözKilit (`cilingir`) | 0.6 | — | — | — | — | 1.0 |
+| DesenÇarkı (`desen-carki`) | 0.4 | 1.0 | — | 0.6 | — | — |
+| Ezberci (`ezberci`) | — | — | — | 1.0 | — | 0.5 |
 
-| Oyun | Zeka | Hafıza | Dikkat | Refleks | Hesaplama | Sezgi |
-|------|------|--------|--------|---------|-----------|-------|
-| Görüntü oluşturma | 1.0 | 0.2 | 0.6 | 0.2 | 0.1 | 0.1 |
-| Refleks | 0.2 | 0.1 | 0.6 | 1.0 | 0.3 | 0.1 |
-| Hesaplama | 0.5 | 0.1 | 0.3 | 0.6 | 1.0 | 0.1 |
-| Hafıza | 0.3 | 1.0 | 0.4 | 0.1 | 0.1 | 0.2 |
-| Kelime | 0.8 | 0.6 | 0.3 | 0.1 | 0.1 | 0.4 |
-| Labirent | 0.7 | 0.2 | 0.7 | 0.2 | 0.1 | 0.6 |
-| Programlama | 1.0 | 0.3 | 0.5 | 0.1 | 0.4 | 0.3 |
+> Değerler başlangıç katsayılarıdır; oyun kartlarında bu etiketler renkli skill tag chip'leri olarak gösterilir (kart açıklamasında skill metni tekrar edilmez).
 
-> Katsayılar denge testleriyle ayarlanacak; tablo başlangıç değerleridir.
+### 4.3 Kazanım Formülü (ispatlanabilir)
 
-### 4.4 Skill Puanı Formülü
-
-Formül aşağıdaki gibidir:
+Her başarılı bölüm/oturum kaydında hub'ın save katmanı (`writeCheckpoint` / `recordSave`) coin kredisinin yanında `applySkillGains(skillGains(gameId, tier))` çağırır:
 
 ```text
-skill_puanı = temel_puan × katsayı × başarı_çarpanı × zorluk_çarpanı
+gain(skill, game, tier) = round(BASE × weight × tierMult)     BASE = 1
+tierMult: kolay = 1 · orta = 1.5 · zor = 2 · uzman = 2.5
 ```
 
-Formüldeki değişkenler:
+- Kazanım tam sayıdır; bilinmeyen kademe/oyun veya geçersiz ağırlık → `0` (yazma yok).
+- Skill değerleri `0..100` aralığına kenetlenir; 0/negatif/NaN kazanım yok sayılır; coin/ad korunur.
+- Oyun modülleri profile yazmaz; tek yazma noktası hub save katmanıdır.
+- Shapetris günlük puzzle (`daily`) ve kampanya/sonsuz save'leri ile Düşenin Dostu `recordSave` (geçerli difficulty) da aynı yoldan kazanım verir.
 
-- **temel_puan**: oyun türüne göre sabit (ör. 10)
-- **başarı_çarpanı**: 0.5–1.5 (tamamlama, süre, hata)
-- **zorluk_çarpanı**: 1.0–2.0 (bölüm zorluğu)
+**Pacing (birincil ağırlık 1.0 → 100 skill):**
 
-### 4.5 İlerleme Eğrisi
+| Kademe | Kazanım / bölüm | 100'e ulaşma |
+|--------|----------------:|-------------:|
+| Kolay | +1 | 100 bölüm |
+| Orta | +2 (round 1.5) | 50 bölüm |
+| Zor | +2 | 50 bölüm |
+| Uzman | +3 (round 2.5) | 34 bölüm |
 
-- Seviye eşiği: `eşik(n) = taban × n^1.5` (azalan getiri)
-- Günlük kazanım tavanı: istismarı önlemek için skill başına günlük üst sınır
-- Tekrar oynama: aynı bölümden azalan puan (ilk çözüm tam, tekrar %20)
+İkincil skill'ler ağırlıklarına göre daha yavaş ilerler (ör. TetroVizyon dikkat: kolay +1, orta +1, zor +1, uzman +2); YolGezer birincil zeka ağırlığı 0.8 olduğu için kolay/orta +1, zor/uzman +2 verir (100/100/50/50 bölüm). Bu tablolar `skill.test.ts` özellik testleriyle sabitlenir (determinizm, sınır, monotonluk, 100 simülasyonu).
+
+### 4.4 Skill 100 → Ödül Oyunu
+
+```ts
+SKILL_REWARDS: Partial<Record<SkillId, { gameId: string; threshold: number }>>
+rewardUnlocked(skill, value, rewards?)
+```
+
+- Harita **boştur** (K7): mevcut 7 oyun ödül oyunu olarak ayrılmaz. Developer "bu X'in 100/100 ödülü" dediğinde tek satır eklenir; `rewardUnlocked` eşiği (100) kontrol eder.
+- Profil modalı 6 skill'i `0/100` çubuğu ve değeriyle gösterir; eşleme açılan skill'de yıldız belirir.
+
+### 4.5 İleri Faz (bu pakette yok)
+
+- Tekrar oynama azalımı: aynı bölümden azalan puan (ilk çözüm tam, tekrar %20) — bölüm başına geçmiş kaydı gerektirir.
+- Günlük kazanım tavanı / istismar önleme (backend/sync ile).
+- Sezgi skill'i ve skill alt kırılımları (Z-m, H-g, D-s, R-t, HS-h…).
+- Hesaplama skill'ine kaynak oyun.
 
 ---
 
@@ -241,80 +259,30 @@ Eşik tablosu aşağıdadır:
 
 ## 7. Monetizasyon Planı
 
+> **Revizyon (2026-12-22):** Abonelik modeli **kaldırıldı** (K12). Tek gelir: **coin paketleri** (ipucu satın alma) + **ödüllü reklam**. Kaynak SPEC: [FAZ-ODEME-ENTEGRASYONU-SPEC.md](docs/FAZ-ODEME-ENTEGRASYONU-SPEC.md).
+
 ### 7.1 Gelir Modeli Özeti
 
 | Model | Fiyat | Rol | Kullanıcı Profili |
 |-------|-------|-----|-------------------|
-| Ödüllü video reklam | Ücretsiz (izle-kazan) | Kapı / acil ihtiyaç | İpucu lazım, para vermek istemez |
-| Abonelik | **25 TL/ay**, **250 TL/yıl** | Ana gelir | Düzenli oynar, reklamsız + senkron ister |
-| Oyun coini | 10 / 25 / 50 TL paketler | İkincil | İpucu lazım, reklam izlemek istemez |
+| Coin paketleri | 10 / 40 / 150 / 250 TL (20/100/500/1000 coin) | **Ana gelir** | İpucu lazım, reklam izlemek istemez |
+| Ödüllü video reklam | Ücretsiz — 1 izleme = 1 coin (günlük 8 tavan) | İkincil | İpucu lazım, para vermek istemez |
 | (Opsiyonel) Kozmetik | İleri faz | Ek gelir | Sadık, görünüm önemseyen |
 
-> **Banner reklam yok. Geçiş reklamı yok. Sadece ödüllü video.**
+> **Banner reklam yok. Geçiş reklamı yok. Sadece ödüllü video.** Eski abonelik modeli (25 TL/ay, 250 TL/yıl, 7 gün deneme, günlük 15 ipucu, aylık +5 coin bonusu, "senkron abone avantajı") kaldırıldı — günlük ücretsiz ipucu herkese 2'dir.
 
-### 7.2 Abonelik Sistemi
+### 7.2 Bölüm Ödülleri (K9)
 
-#### 7.2.1 Fiyatlandırma
+| Kademe | Kural | Örnek |
+|--------|-------|-------|
+| Kolay | 2 bölümde 1 coin | 2., 4., 6. bölüm sonu +1 |
+| Orta | 1 bölümde 1 coin | her bölüm sonu +1 |
+| Zor | 1 bölümde 2 coin | her bölüm sonu +2 |
+| Uzman | 1 bölümde 2 coin | her bölüm sonu +2 |
 
-| Plan | Fiyat | İçerik | Aylık eşdeğer |
-|------|-------|--------|---------------|
-| Aylık | **25 TL** | 1 ay | 25 TL |
-| Yıllık | **250 TL** | 12 ay (10 aylık bedel) | ~20,8 TL |
-
-**Net gelir hesabı (komisyon fiyata yansıtılmış):**
-
-Fiyatlar, mağaza komisyonu ve stopaj sonrası hedeflenen net gelire göre belirlenmiştir. 25 TL brüt fiyat üzerinden:
-
-- Google Play komisyonu %15 → 3,75 TL
-- Gelir vergisi istisnası kapsamında %15 stopaj (kalan üzerinden)
-- **Net ~18 TL/abone/ay** (aylık plan)
-- Yıllık planda aylık eşdeğer net: **~15 TL**
-
-> Not: Komisyon oranları ülke ve gelir bandına göre değişebilir; fiyatlar gerektiğinde yeniden değerlendirilir.
-
-#### 7.2.2 Ücretsiz Deneme
-
-- **7 günlük ücretsiz deneme** sunulur.
-- Deneme başlatmak için geçerli ödeme yöntemi gerekir (Google Play standardı).
-- Deneme süresi boyunca abone avantajlarının tamamı geçerlidir (reklamsız, günlük 15 ipucu, web senkron, günlük puzzle hız avantajı, aylık +5 coin).
-- Deneme bitmeden 1-2 gün önce hatırlatma bildirimi gönderilir.
-- Deneme içinde iptal edilirse ücret alınmaz; süre sonuna kadar avantajlar devam eder.
-- **Dönüşüm izleme**: deneme başlatanların ücretli aboneye geçiş oranı takip edilir; %20 altındaysa süre veya kapsam gözden geçirilir.
-
-#### 7.2.3 Abonelik Avantajları
-
-| Özellik | Ücretsiz | Abone (25 TL/ay) |
-|---------|----------|------------------|
-| Günlük ücretsiz ipucu | 2 | **15** |
-| Reklamla ek ipucu | +8 (günlük 8 reklam tavanı) | +8 (isteğe bağlı) |
-| Günlük toplam ipucu tavanı | 10 (reklamla) + coin | **23** (reklamla) + coin |
-| Reklam gösterimi | Var (ödüllü, isteğe bağlı) | **Yok** |
-| Web–mobil senkron | **Yok** | **Var** |
-| Günlük puzzle'da ekstra ilerleme puanı | Yok | **Var** |
-| Aylık coin bonusu | Yok | **+5 coin/ay** |
-| Coin satın alma | Var | Var (indirim yok) |
-
-**Kritik kararlar**:
-- Abonelik "sınırsız ipucu" değil, **"günlük 15 ipucu + reklamsız + web senkron + günlük puzzle hız avantajı + aylık +5 coin"**.
-- **Aboneye coin indirimi yok.** Abonelik ve coin birbirinden bağımsız iki ayrı üründür; iç içe geçirilmez. Bu, hem ekonomi modelini hem iletişimi basitleştirir.
-- **Aylık +5 coin bonusu**: aboneliğin sadakat teşvikidir; coin'i doğrudan satın almaya alternatif değil, ekstra bir avantajdır. Abone kalınan her ay için +5 coin eklenir.
-
-#### 7.2.4 Web–Mobil Senkronizasyon (Aboneliğin Ana Teşviki)
-
-- Web backend maliyeti aboneye yansıtılır.
-- **Ücretsiz kullanıcı**: Sadece mobilde VEYA sadece web'de oynar; cihazlar arası geçiş yok.
-- **Abone**: Mobil + web arasında ilerleme, skill, coin, ipucu, seri senkronize.
-- Bu, aboneliğin **en somut kullanım değeri**; fiyat direncini kırar ve "ekosistem kilidi" yaratır.
-
-#### 7.2.5 Adil Kullanım Maddesi
-
-Abonelik şartlarına eklenecek: *"Günlük 15 ipucu hakkı makul kullanım içindir; otomasyon/bot tespitinde hak kısıtlanabilir."*
-
-#### 7.2.6 Dönüşüm Hedefi
-
-- Hedef dönüşüm: aktif kullanıcıların **%2-4'ü**.
-- İlk 3 ay lansman: 25 TL sabit, ek indirim yok.
-- Yıllık plan teşviki: "10 aylık bedelle 12 ay" vurgusu.
+- Tek kaynak: `ECONOMY.levelCoinReward` (`packages/shared/content/economy.ts`) — hub `writeCheckpoint` krediler; oyun modülleri coin yaymaz.
+- Shapetris günlük mod: +5 coin (`DAILY_COIN_REWARD`). Düşenin Dostu oyun içi topladığı coinler korunur.
+- **Görsel kazanım (UC-7):** bölüm sonu başarı modalında animasyonlu "+N" altın coin rozeti; ana ekranda header coin rozeti dönüşte pop animasyonu.
 
 ### 7.3 İpucu Ekonomisi
 
@@ -322,8 +290,7 @@ Abonelik şartlarına eklenecek: *"Günlük 15 ipucu hakkı makul kullanım içi
 
 | Kullanıcı | Günlük ücretsiz | Reklamla ek | Coin ile | Günlük toplam tavan |
 |-----------|----------------|-------------|----------|---------------------|
-| Ücretsiz | 2 | +8 (8 reklam) | Sınırsız (coin varsa) | 10 (reklamla) + coin |
-| Abone | **15** | +8 (isteğe bağlı) | Sınırsız (coin varsa) | **23** (reklamla) + coin |
+| Herkes | 2 | +8 (1 coin/izleme, günlük 8 tavan) | Sınırsız (coin varsa) | 10 + coin |
 
 #### 7.3.2 İpucu Maliyeti (Coin Cinsinden)
 
@@ -340,58 +307,39 @@ Abonelik şartlarına eklenecek: *"Günlük 15 ipucu hakkı makul kullanım içi
 | Programlama | 2-3 | Mantık zinciri karmaşık |
 | Günlük puzzle (zor/özel mod) | 2-3 | Sınırlı ve değerli içerik |
 
-> Kesin maliyetler oyun tasarımıyla birlikte netleştirilecek. Temel ilke: **1 coin = 1 standart ipucu**; zor oyunlarda 2-3 coin.
-
-#### 7.3.3 Neden Abone İçin 15?
-
-- **Ücretsizle fark hissedilir**: 2 → 15 = 7,5 kat.
-- **"Sınırsız" değil, "bol ama sınırlı"**: Çoğu kullanıcı günde 3-5 ipucu kullanır; 15 pratikte "sınırsız" gibi çalışır ama kağıt üzerinde sınırlıdır.
-- **Coin'e alan bırakır**: Abone bile ekstra ihtiyaç durumunda reklam izleyebilir veya coin alabilir.
-- **5 yıllık sadakat için yeterince cömert**: Ayda 450 ipucu potansiyeli.
-
-#### 7.3.4 İpucu Tüketim Kuralları
+#### 7.3.3 İpucu Tüketim Kuralları
 
 - İpucu, takılma anında kullanılır; olmadan çözüm zor ama imkânsız değil.
 - İpucu tüketimi oyun türüne göre farklı (yukarıdaki tablo).
-- Günlük kota gece yarısı sıfırlanır (yerel saat).
-- Kullanılmayan ücretsiz ipucu biriktirilmez (günlük kota mantığı).
+- Günlük ücretsiz kota gece yarısı sıfırlanır (yerel saat); kullanılmayan ücretsiz ipucu biriktirilmez.
 - Coin ile alınan ipucu birikir (coin bakiyesi gibi).
 
-### 7.4 Oyun Coini Fiyatlandırması
+### 7.4 Coin Paketleri
 
-#### 7.4.1 Referans Mantığı
+| Paket | Fiyat | Coin | Birim fiyat | Konumlandırma |
+|-------|-------|------|-------------|---------------|
+| Küçük | **10 TL** | 20 coin | 0,50 TL/coin | Deneme ("tanesi 50 kuruş") |
+| Orta | **40 TL** | 100 coin | 0,40 TL/coin | **En çok satan** |
+| Büyük | **150 TL** | 500 coin | 0,30 TL/coin | Değer |
+| En büyük | **250 TL** | 1000 coin | 0,25 TL/coin | En avantajlı |
 
-Coin'in tek işlevi: **reklam izlemeden ipucu almak**. Fiyat, "30 saniyelik reklamı satın almak" üzerinden kurgulanır. Coin, aboneliğe göre **dezavantajlı** tutulur ki abonelik daha cazip olsun. **Aboneye coin indirimi yoktur**; iki ürün birbirinden bağımsızdır.
-
-#### 7.4.2 Coin Paketleri
-
-| Paket | Fiyat | Coin | Birim fiyat | Aboneliğe oran | Konumlandırma |
-|-------|-------|------|-------------|----------------|---------------|
-| Küçük | **10 TL** | 6 coin | 1,67 TL/coin | 0,4× aylık | Deneme |
-| Orta | **25 TL** | 18 coin | 1,39 TL/coin | 1,0× aylık | **En çok satan** |
-| Büyük | **50 TL** | 40 coin | 1,25 TL/coin | 2,0× aylık | Değer |
-
-> 1 coin = 1 standart ipucu. Zor oyunlarda ipucu 2-3 coin olduğu için, coin'in gerçek "ipucu karşılığı" oyuna göre değişir.
-
-#### 7.4.3 Coin vs Abonelik Dengesi
-
-- Orta paket (25 TL = 18 coin) ile abonelik (25 TL = günde 15 ipucu + reklamsız + senkron + aylık +5 coin) yan yana konunca **abonelik bariz daha avantajlı**.
-- Coin, "küçük acil ihtiyaç" olarak konumlandırılır; aboneliği yemez.
-- **Aboneye coin indirimi yok**; abonelik zaten coin bonusu içeriyor (+5 coin/ay).
+- 1 coin = 1 standart ipucu; zor oyunlarda ipucu 2-3 coin olduğu için gerçek ipucu karşılığı oyuna göre değişir.
+- **Komisyon:** Google Play ~%15 (yıllık ilk 1M $ bandı; üstü %30; KDV tüketici fiyatına eklenir) · iyzico ~%2,9-3,3 + işlem başı sabit ücret (küçük pakette yüzdeyi şişirir).
+- **Kanallar:** Android → Google Play Billing (consumable) · web → iyzico. Tek backend ledger (3b); coin/ipucu bakiyesi + ilerleme **herkeste senkron**.
+- **Lansman sırası:** 3a mobil-ilk backendsiz (Play Billing + AdMob + yerel cüzdan) → 3b backend (iyzico + ledger + senkron + yerel bakiyenin göçü).
 
 ### 7.5 Reklam Kurgusu
 
-- **Sadece ödüllü video**: ipucu, ek can, tekrar deneme için.
+- **Sadece ödüllü video**, yalnız mobil: 1 izleme = 1 coin.
 - **Banner yok, geçiş reklamı yok.**
-- **Günlük tavan**: 8 ödüllü reklam/gün (ücretsiz ve abone için aynı; abone zorunda değil).
+- **Günlük tavan**: 8 ödüllü reklam/gün.
 - Kişi başı günlük ortalama hedef: 2-3 ödüllü reklam.
-- Reklam teklifi yalnızca ipucu/ek can gibi **kullanıcının kendi talebi** üzerine gösterilir.
+- Reklam teklifi yalnız kullanıcının kendi talebi üzerine gösterilir.
 
 ### 7.6 Monetizasyonun İçerik Açılımıyla Bağlantısı
 
-- İçerik açılımı **oynanarak** elde edilir; abonelik **hızlandırıcıdır**, kilit değil.
-- Abone avantajı: reklamsız + web senkron + günlük 15 ipucu + günlük puzzle'da ekstra ilerleme puanı + aylık +5 coin.
-- "Pay to win" algısından kaçınmak için: abone olmayan kullanıcı da tüm içeriğe **zamanla** ulaşabilir.
+- İçerik açılımı **oynanarak** elde edilir; coin/ipucu satın alma **hızlandırıcıdır**, kilit değil.
+- "Pay to win" algısından kaçınmak için: satın alma yapmayan kullanıcı da tüm içeriğe **zamanla** ulaşabilir.
 
 ---
 
@@ -500,14 +448,9 @@ Net gelir: ~18 TL/abone/ay (aylık plan), ~15 TL/abone/ay (yıllık plan ortalam
 
 ### Faz 3 — Monetizasyon Altyapısı
 
-- İpucu ekonomisi (2 ücretsiz / 15 abone / 8 reklam tavanı).
-- İpucu maliyetlerinin oyun bazlı tanımlanması (1-3 coin).
-- Ödüllü reklam entegrasyonu (banner yok).
-- Abonelik altyapısı (25 TL/ay, 250 TL/yıl, 7 gün ücretsiz deneme).
-- Aylık +5 coin bonusu mekanizması.
-- Coin paketleri (10/25/50 TL).
-- Web senkronizasyonunun aboneye kilitlenmesi.
-- Adil kullanım maddesi.
+- 3a (mobil-ilk, backendsiz): coin paketleri (`COIN_PACKS`) vitrini, Google Play Billing consumable, AdMob ödüllü reklam (1 izleme = 1 coin, günlük 8 tavan), kademe bazlı bölüm ödülleri (`ECONOMY.levelCoinReward`), coin kazanım görseli (UC-7).
+- 3b (backend): iyzico web satışı, tek ledger + idempotent kredi, coin/ipucu + ilerleme herkeste senkron, 3a yerel bakiyesinin sunucuya taşınması.
+- Abonelik modeli kaldırıldı (2026-12-22).
 
 ### Faz 4 — Optimizasyon ve Derinleştirme
 

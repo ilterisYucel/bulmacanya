@@ -6,6 +6,7 @@
 import { IonButton, IonCard, IonCardContent, IonCardTitle, IonContent, IonPage } from "@ionic/react";
 import { useState } from "react";
 import type { ShapetrisHintHost } from "@bulmacanya/games/shapetris";
+import { HINT_COSTS } from "@bulmacanya/games/shapetris/hints";
 import {
   readCheckpoint,
   readTheme,
@@ -20,13 +21,14 @@ import {
   type CampaignDifficulty,
   type ShapetrisTheme,
 } from "../lib/checkpoint";
-import { GameHero, Icon } from "../../../shared/ui";
+import { GameHero, Icon, ThemePicker } from "../../../shared/ui";
 import { t, type TrKey } from "../../../shared/lib";
-import { devLocksBypassed } from "../../../features/game-shell";
+import { CoinWalletBar } from "../../../features/purchases";
+import { devLocksBypassed, setActiveModule, coinHintHost } from "../../../features/game-shell";
 
 // shortcut: shell ipucu ekonomisi (coin/reklam kararı) FAZ-1'de geliyor;
 //           şimdilik ipucu onayı her zaman verilir.
-const hintHost: ShapetrisHintHost = { grant: async () => true };
+const hintHost: ShapetrisHintHost = coinHintHost(HINT_COSTS);
 
 const DIFFICULTIES: Array<{ id: CampaignDifficulty; name: string }> = [
   { id: "kolay", name: "Kolay" },
@@ -57,6 +59,7 @@ async function launch(opts: LaunchOptions): Promise<void> {
     theme: opts.theme ?? "neon",
   });
   module.on("saveRequested", (payload) => writeCheckpoint(payload.payload));
+  setActiveModule(module);
   await module.init();
   await module.start();
 }
@@ -125,41 +128,27 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
             onHowTo={() =>
               void run({ mode: "campaign", campaignDifficulty: "kolay", tutorial: true })
             }
+            wallet={<CoinWalletBar />}
             aside={
-              <div className="theme-picker" role="group" aria-label={t("hub.theme")}>
-                <button
-                  type="button"
-                  className={`theme-picker__item${theme === "casual" ? " is-active" : ""}`}
-                  aria-pressed={theme === "casual"}
-                  aria-label={`${t("hub.theme")} Casual`}
-                  title="Casual"
-                  onClick={() => {
-                    setTheme("casual");
-                    writeTheme("casual");
-                  }}
-                >
-                  <Icon name="fish" size={18} />
-                </button>
-                <button
-                  type="button"
-                  className={`theme-picker__item${theme === "neon" ? " is-active" : ""}`}
-                  aria-pressed={theme === "neon"}
-                  aria-label={`${t("hub.theme")} Neon`}
-                  title="Neon"
-                  onClick={() => {
-                    setTheme("neon");
-                    writeTheme("neon");
-                  }}
-                >
-                  <Icon name="bolt" size={18} />
-                </button>
-              </div>
+              <ThemePicker
+                themes={[
+                  { id: "casual", icon: "fish", label: "Casual" },
+                  { id: "neon", icon: "bolt", label: "Neon" },
+                ]}
+                value={theme}
+                onChange={(id) => {
+                  const next = id as ShapetrisTheme;
+                  setTheme(next);
+                  writeTheme(next);
+                }}
+              />
             }
           />
 
-          <div style={{ padding: "8px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
+
+          <div className="hub-modes">
             <IonCard>
-              <IonCardTitle style={{ padding: "8px 12px" }}>{t("hub.campaign")}</IonCardTitle>
+              <IonCardTitle>{t("hub.campaign")}</IonCardTitle>
               <IonCardContent>
                 <p>Bölümleri sırayla çöz; üst zorluklar tamamlanınca açılır.</p>
                 <IonButton
@@ -179,7 +168,7 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
                 >
                   {campaignLabel}
                 </IonButton>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                <div className="hub-card__tiers">
                   {DIFFICULTIES.map((d, i) => (
                     <IonButton
                       key={d.id}
@@ -200,7 +189,7 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
                     </IonButton>
                   ))}
                 </div>
-                <p style={{ fontSize: 12, color: "#999999", marginTop: 6 }}>
+                <p className="hub-card__progress">
                   {DIFFICULTIES.filter((d) => !locked(d.id))
                     .map((d) => `${t(`tier.${d.id}` as TrKey)} ${difficultyProgress(d.id)}/100`)
                     .join(" · ")}
@@ -209,11 +198,11 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
             </IonCard>
 
             <IonCard>
-              <IonCardTitle style={{ padding: "8px 12px" }}>
+              <IonCardTitle>
                 {t("hub.dailyPuzzle")} {todayDone ? <Icon name="check" size={16} /> : ""}
               </IonCardTitle>
               <IonCardContent>
-                <p>{todayDone ? t("hub.todayDone") : t("hub.todayPuzzle")}</p>
+                <p className="hub-card__desc">{todayDone ? t("hub.todayDone") : t("hub.todayPuzzle")}</p>
                 <IonButton
                   expand="block"
                   disabled={busy || todayDone}
@@ -221,7 +210,7 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
                 >
                   Oyna
                 </IonButton>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                <div className="hub-card__tiers">
                   {DIFFICULTIES.map((d, i) => (
                     <IonButton
                       key={d.id}
@@ -238,11 +227,11 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
             </IonCard>
 
             <IonCard>
-              <IonCardTitle style={{ padding: "8px 12px" }}>
+              <IonCardTitle>
                 Sonsuz Mod {endlessOpen ? "" : <Icon name="lock" size={16} />}
               </IonCardTitle>
               <IonCardContent>
-                <p>
+                <p className="hub-card__desc">
                   {endlessOpen
                     ? t("hub.endlessPuzzle")
                     : t("hub.endlessLocked")}
@@ -254,7 +243,7 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
                 >
                   Başla
                 </IonButton>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                <div className="hub-card__tiers">
                   {DIFFICULTIES.map((d, i) => (
                     <IonButton
                       key={d.id}

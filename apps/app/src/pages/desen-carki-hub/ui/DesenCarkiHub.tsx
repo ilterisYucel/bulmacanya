@@ -1,6 +1,6 @@
 /**
- * DesenCarkiHub — DesenÇarkı giriş ekranı: 3 mod (Açık/Gizli/Turbo) × 4 kademe,
- * mod başına Kolay→Orta→Zor→Uzman kilidi + dev bypass, checkpoint "Devam Et", coin.
+ * DesenCarkiHub — DesenÇarkı giriş ekranı: 3 mod (Açık/Gizli/Turbo) × 3 kademe (R2),
+ * mod başına Kolay→Orta→Zor kilidi + dev bypass, checkpoint "Devam Et", coin.
  * Mod kartı kalıbı diğer hub'larla ortak (ANA-EKRAN FR-4.7).
  */
 import {
@@ -21,9 +21,10 @@ import {
   tierUnlocked,
   writeCheckpoint,
 } from "../lib/progress";
-import { GameHero, Icon } from "../../../shared/ui";
+import { GameHero, Icon, ThemePicker } from "../../../shared/ui";
 import { t, type TrKey } from "../../../shared/lib";
-import { coinHintHost, devLocksBypassed } from "../../../features/game-shell";
+import { CoinWalletBar } from "../../../features/purchases";
+import { coinHintHost, devLocksBypassed, setActiveModule } from "../../../features/game-shell";
 
 const hintHost = coinHintHost(HINT_COSTS);
 
@@ -49,15 +50,7 @@ const TIERS: Array<{ id: DesenTier; name: string }> = [
   { id: "kolay", name: "Kolay" },
   { id: "orta", name: "Orta" },
   { id: "zor", name: "Zor" },
-  { id: "uzman", name: "Uzman" },
 ];
-
-const TIER_NAME: Record<DesenTier, string> = {
-  kolay: "Kolay",
-  orta: "Orta",
-  zor: "Zor",
-  uzman: "Uzman",
-};
 
 function scrollToTop(): void {
   window.scrollTo(0, 0);
@@ -75,6 +68,7 @@ async function launch(
   const { DesenCarkiModule } = await import("@bulmacanya/games/desen-carki");
   const module = new DesenCarkiModule({ mode, tier, levelNo, hintHost });
   module.on("saveRequested", (payload) => writeCheckpoint(payload.payload));
+  setActiveModule(module);
   await module.init();
   await module.start();
 }
@@ -107,18 +101,21 @@ export function DesenCarkiHub({ onBack }: { onBack: () => void }) {
             title="DesenÇarkı"
             description={t("games.desen-carki.description")}
             onBack={onBack}
+            wallet={<CoinWalletBar />}
+            aside={<ThemePicker hidden />}
             onHowTo={() => void run("acik", "kolay", 0)}
           />
 
-          <div style={{ padding: "0 16px", display: "flex", flexDirection: "column", gap: 8 }}>
+
+          <div className="hub-modes">
             {MODES.map((m) => {
               const rp = resumePoint(m.id);
               const fresh = rp.tier === "kolay" && rp.levelNo === 0;
               return (
                 <IonCard key={m.id}>
-                  <IonCardTitle style={{ padding: "8px 12px" }}>{t(`mode.desen.${m.id}.name` as TrKey)}</IonCardTitle>
+                  <IonCardTitle>{t(`mode.desen.${m.id}.name` as TrKey)}</IonCardTitle>
                   <IonCardContent>
-                    <p>{t(`mode.desen.${m.id}.desc` as TrKey)}</p>
+                    <p className="hub-card__desc">{t(`mode.desen.${m.id}.desc` as TrKey)}</p>
                     <IonButton
                       expand="block"
                       disabled={busy}
@@ -128,7 +125,7 @@ export function DesenCarkiHub({ onBack }: { onBack: () => void }) {
                         ? t("common.start")
                         : `${t("common.continue")} (${t(`tier.${rp.tier}` as TrKey)} ${rp.levelNo + 1})`}
                     </IonButton>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                    <div className="hub-card__tiers">
                       {TIERS.map((tier) => {
                         const isLocked = locked(m.id, tier.id);
                         return (
@@ -144,7 +141,7 @@ export function DesenCarkiHub({ onBack }: { onBack: () => void }) {
                         );
                       })}
                     </div>
-                    <p style={{ fontSize: 12, color: "#999999", marginTop: 6 }}>
+                    <p className="hub-card__progress">
                       {TIERS.filter((tier) => !locked(m.id, tier.id))
                         .map((tier) => `${t(`tier.${tier.id}` as TrKey)} ${levelsDone(m.id, tier.id, progress)}`)
                         .join(" · ")}
