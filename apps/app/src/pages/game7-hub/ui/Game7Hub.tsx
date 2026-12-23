@@ -25,7 +25,7 @@ import {
 } from "../lib/checkpoint";
 import { GameHero, Icon, ThemePicker } from "../../../shared/ui";
 import { t, type TrKey } from "../../../shared/lib";
-import { CoinWalletBar } from "../../../features/purchases";
+import { CoinButton } from "../../../features/purchases";
 import { devLocksBypassed, setActiveModule, coinHintHost } from "../../../features/game-shell";
 import { loadSettings } from "../../../features/settings";
 
@@ -119,7 +119,7 @@ export function Game7Hub({ onBack }: { onBack: () => void }) {
             title="HarfGüder"
             description="Süzülen harf balonlarını tut, sağdaki yuvalara doğru sırayla diz, kelimeyi tamamla."
             onBack={onBack}
-            wallet={<CoinWalletBar />}
+            wallet={<CoinButton variant="wallet" />}
             aside={<ThemePicker hidden />}
             onHowTo={() => void run("klasik", "kolay", 0, true)}
           />

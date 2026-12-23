@@ -202,7 +202,7 @@ describe.skipIf(!RUN)("YolGezer e2e — 3 mod × 3 kademe", () => {
     await launch(page, "Keşif", "Zor");
     expect(await coins(page)).toBe(5);
 
-    await page.getByRole("button", { name: "İpucu" }).first().click();
+    await page.locator('.game-screen__actions .game-action[title="İpucu"]').click();
     await page.getByRole("button", { name: /Tuzak Göster/ }).click();
     await page.waitForFunction(
       () =>
@@ -213,7 +213,7 @@ describe.skipIf(!RUN)("YolGezer e2e — 3 mod × 3 kademe", () => {
     );
     expect(await coins(page)).toBe(4);
 
-    await page.getByRole("button", { name: "İpucu" }).first().click();
+    await page.locator('.game-screen__actions .game-action[title="İpucu"]').click();
     await page.getByRole("button", { name: /Rota Adımı/ }).click();
     await page.waitForFunction(
       () =>

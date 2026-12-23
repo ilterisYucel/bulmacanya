@@ -22,7 +22,7 @@ import {
 } from "../lib/progress";
 import { GameHero, Icon, ThemePicker } from "../../../shared/ui";
 import { t, type TrKey } from "../../../shared/lib";
-import { CoinWalletBar } from "../../../features/purchases";
+import { CoinButton } from "../../../features/purchases";
 import { coinHintHost, devLocksBypassed, setActiveModule } from "../../../features/game-shell";
 import { HINT_COSTS } from "@bulmacanya/games/isinci/hints";
 
@@ -107,7 +107,7 @@ export function IsinciHub({ onBack }: { onBack: () => void }) {
             title="YolGezer"
             description={t("games.isinci.description")}
             onBack={onBack}
-            wallet={<CoinWalletBar />}
+            wallet={<CoinButton variant="wallet" />}
             aside={<ThemePicker hidden />}
             onHowTo={() => void run("kesif", "kolay", 0)}
           />

@@ -5,7 +5,7 @@ export {
   subscribeCoinShop,
 } from "./model/shopStore";
 export { CoinShopModal } from "./ui/CoinShopModal";
-export { CoinWalletBar } from "./ui/CoinWalletBar";
+export { CoinButton, type CoinButtonVariant } from "./ui/CoinButton";
 export {
   adWatchesLeft,
   adWatchesToday,

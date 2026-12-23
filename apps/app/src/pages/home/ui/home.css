@@ -157,113 +157,11 @@
   gap: var(--bc-space-2);
 }
 
-/* Coin (ipucu) pill'i: hub cüzdanıyla aynı amber dil. */
-.home-header__coins {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 44px;
-  box-sizing: border-box;
-  padding: 0 6px 0 6px;
-  background: color-mix(in srgb, var(--bc-color-secondary) 10%, var(--bc-color-card));
-  border: 1px solid color-mix(in srgb, var(--bc-color-secondary) 45%, var(--bc-color-border));
-  border-radius: 999px;
-  color: var(--bc-color-text);
-  font: inherit;
-  cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
-  /* UC-7: ana ekrana dönüşte (bölüm sonrası) coin rozeti kısa pop animasyonu. */
-  animation: home-coin-pop 520ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
-  animation-delay: 120ms;
-}
-
-.home-header__coins:hover {
-  border-color: var(--bc-color-secondary);
-  background: color-mix(in srgb, var(--bc-color-secondary) 18%, var(--bc-color-card));
-}
-
-.home-header__coin-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--bc-color-secondary) 32%, transparent);
-  background: color-mix(in srgb, var(--bc-color-secondary) 16%, var(--bc-color-card));
-  color: var(--bc-color-secondary);
-}
-
-@keyframes home-coin-pop {
-  0% {
-    transform: scale(0.88);
-    box-shadow: 0 0 0 rgba(251, 191, 36, 0);
-  }
-  55% {
-    transform: scale(1.12);
-    box-shadow: 0 0 18px rgba(251, 191, 36, 0.55);
-  }
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 rgba(251, 191, 36, 0);
-  }
-}
-
-.home-header__coin-plus {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: var(--bc-color-secondary);
-  color: #1c1b22;
-  font-size: 15px;
-  font-weight: 900;
-  line-height: 1;
-}
-
-.home-header__coins--pulse {
-  animation:
-    home-coin-pop 520ms cubic-bezier(0.2, 1.4, 0.4, 1) 120ms both,
-    home-coin-pulse 1.4s ease-in-out 3 700ms both;
-}
-
-@keyframes home-coin-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 rgba(245, 158, 11, 0);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.35);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .home-header__coins,
-  .home-header__coins--pulse {
-    animation: none;
-  }
   .home-header__level-fill,
-  .home-header__tile,
-  .home-header__coins {
+  .home-header__tile {
     transition: none;
   }
-}
-
-.home-header__coin-value {
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.home-header__coin-label {
-  color: var(--bc-color-text);
-  opacity: 0.65;
-  font-weight: 500;
-  font-size: var(--bc-font-size-sm);
-  white-space: nowrap;
 }
 
 @media (max-width: 420px) {
@@ -274,19 +172,6 @@
   }
   .home-header__level-text {
     display: none;
-  }
-  .home-header__coins {
-    gap: 4px;
-    padding: 0 4px;
-  }
-  .home-header__coin-icon {
-    width: 28px;
-    height: 28px;
-  }
-  .home-header__coin-plus {
-    width: 22px;
-    height: 22px;
-    font-size: 14px;
   }
 }
 

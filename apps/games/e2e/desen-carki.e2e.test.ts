@@ -236,7 +236,7 @@ describe.skipIf(!RUN)("DesenÇarkı e2e — 3 mod × 3 kademe", () => {
     expect(await coins(page)).toBe(5);
 
     const before = await snap(page);
-    await page.getByRole("button", { name: "İpucu" }).first().click();
+    await page.locator('.game-screen__actions .game-action[title="İpucu"]').click();
     await page.getByRole("button", { name: /Halka Göster/ }).click();
     await page.waitForFunction(
       (previous) => {
@@ -248,7 +248,7 @@ describe.skipIf(!RUN)("DesenÇarkı e2e — 3 mod × 3 kademe", () => {
     );
     expect(await coins(page)).toBe(4);
 
-    await page.getByRole("button", { name: "İpucu" }).first().click();
+    await page.locator('.game-screen__actions .game-action[title="İpucu"]').click();
     await page.getByRole("button", { name: /Eksen Göster/ }).click();
     await page.waitForFunction(
       () =>

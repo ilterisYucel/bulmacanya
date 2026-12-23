@@ -24,7 +24,7 @@ import {
 } from "../lib/progress";
 import { GameHero, Icon, ThemePicker } from "../../../shared/ui";
 import { t, type TrKey } from "../../../shared/lib";
-import { CoinWalletBar } from "../../../features/purchases";
+import { CoinButton } from "../../../features/purchases";
 import { coinHintHost, devLocksBypassed, setActiveModule } from "../../../features/game-shell";
 import { loadSettings } from "../../../features/settings";
 
@@ -135,7 +135,7 @@ export function CilingirHub({ onBack }: { onBack: () => void }) {
             title="SözKilit"
             description={t("games.cilingir.description")}
             onBack={onBack}
-            wallet={<CoinWalletBar />}
+            wallet={<CoinButton variant="wallet" />}
             aside={<ThemePicker hidden />}
             onHowTo={() => run("anahtar", "kolay", 0)}
           />

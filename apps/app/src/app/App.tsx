@@ -25,12 +25,14 @@ import { IsinciHub } from "../pages/isinci-hub";
 import { CilingirHub } from "../pages/cilingir-hub";
 import { DesenCarkiHub } from "../pages/desen-carki-hub";
 import { EzberciHub } from "../pages/ezberci-hub";
+import { TasUstasiHub } from "../pages/tas-ustasi-hub";
 import type { ShapetrisHintHost } from "@bulmacanya/games/shapetris";
 import type { Game7HintHost } from "@bulmacanya/games/game7";
 import type { DuseninDostuHintHost } from "@bulmacanya/games/dusenin-dostu";
 import type { EzberHintHost } from "@bulmacanya/games/ezberci";
 import { HINT_COSTS as ISINCI_HINT_COSTS } from "@bulmacanya/games/isinci/hints";
 import { HINT_COSTS as EZBER_HINT_COSTS } from "@bulmacanya/games/ezberci/hints";
+import { HINT_COSTS as TAS_USTASI_HINT_COSTS } from "@bulmacanya/games/tas-ustasi/hints";
 import { HINT_COSTS as SHAPETRIS_HINT_COSTS } from "@bulmacanya/games/shapetris/hints";
 import { HINT_COSTS as GAME7_HINT_COSTS } from "@bulmacanya/games/game7/hints";
 import { HINT_COSTS as DUSENIN_HINT_COSTS } from "@bulmacanya/games/dusenin-dostu/hints";
@@ -51,6 +53,8 @@ const duseninDostuHintHost: DuseninDostuHintHost = coinHintHost(DUSENIN_HINT_COS
 const isinciHintHost = coinHintHost(ISINCI_HINT_COSTS);
 // Ezberci ipuçları coin ile (Hafıza: gözetle 1 / sis 2 / süre 2).
 const ezberciHintHost: EzberHintHost = coinHintHost(EZBER_HINT_COSTS);
+// TaşUstası ipucu coin ile: Çifti Göster 1 coin (K9).
+const tasUstasiHintHost = coinHintHost(TAS_USTASI_HINT_COSTS);
 
 // Faz 1: Shapetris — apps/games paketinden lazy yüklenir (FR-4.2).
 registerGame("shapetris", async () => {
@@ -94,6 +98,12 @@ registerGame("ezberci", async () => {
   return { default: new EzberciModule({ hintHost: ezberciHintHost }) };
 });
 
+// TaşUstası — düşük profil hesaplama (taş füzyonu/yeme); ipuçları coin ile.
+registerGame("tas-ustasi", async () => {
+  const { TasUstasiModule } = await import("@bulmacanya/games/tas-ustasi");
+  return { default: new TasUstasiModule({ hintHost: tasUstasiHintHost }) };
+});
+
 type View =
   | "home"
   | "shapetris-hub"
@@ -102,7 +112,8 @@ type View =
   | "isinci-hub"
   | "cilingir-hub"
   | "desen-carki-hub"
-  | "ezberci-hub";
+  | "ezberci-hub"
+  | "tas-ustasi-hub";
 
 const HUB_VIEWS: Record<GameId, View> = {
   shapetris: "shapetris-hub",
@@ -112,6 +123,7 @@ const HUB_VIEWS: Record<GameId, View> = {
   cilingir: "cilingir-hub",
   "desen-carki": "desen-carki-hub",
   ezberci: "ezberci-hub",
+  "tas-ustasi": "tas-ustasi-hub",
 };
 
 export function App() {
@@ -152,8 +164,10 @@ export function App() {
               <CilingirHub onBack={() => setView("home")} />
             ) : view === "desen-carki-hub" ? (
               <DesenCarkiHub onBack={() => setView("home")} />
-            ) : (
+            ) : view === "ezberci-hub" ? (
               <EzberciHub onBack={() => setView("home")} />
+            ) : (
+              <TasUstasiHub onBack={() => setView("home")} />
             )}
           </IonContent>
         </IonPage>

@@ -157,6 +157,11 @@ export const icons = {
     fill: "M12 3a9 9 0 0 0 0 18V3Z",
     stroke: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
   },
+  merge: {
+    // Taş füzyonu (TaşUstası): solda iki küçük taş, sağda birleşmiş büyük taş.
+    fill: "M4 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM4 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM17.5 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z",
+    stroke: "M7.5 6.6c1.9.3 3.2 1.4 4.4 3M7.5 17.4c1.9-.3 3.2-1.4 4.4-3",
+  },
 } as const satisfies Record<string, IconShape>;
 
 export type IconName = keyof typeof icons;

@@ -3,7 +3,7 @@ import { SKILL_IDS, type SkillId } from "../../skill";
 import { GAME_CATALOG, gameSkills, visibleGames } from "./catalog";
 
 describe("game catalog — kayıt filtresi (ANA-EKRAN FR-4.5, AK-4.2)", () => {
-  test("katalog yedi oyun içerir", () => {
+  test("katalog sekiz oyun içerir", () => {
     expect(GAME_CATALOG.map((game) => game.id)).toEqual([
       "shapetris",
       "game7",
@@ -12,6 +12,7 @@ describe("game catalog — kayıt filtresi (ANA-EKRAN FR-4.5, AK-4.2)", () => {
       "cilingir",
       "desen-carki",
       "ezberci",
+      "tas-ustasi",
     ]);
   });
 
@@ -78,6 +79,10 @@ describe("game catalog — skill etiketleri (SKILL-SISTEMI K2/K3)", () => {
       ezberci: [
         { id: "hafiza", weight: 1 },
         { id: "kelime", weight: 0.5 },
+      ],
+      "tas-ustasi": [
+        { id: "hesaplama", weight: 1 },
+        { id: "zeka", weight: 0.5 },
       ],
     });
   });

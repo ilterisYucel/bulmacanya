@@ -1,0 +1,172 @@
+/* CoinButton — ana ekran + hub'ların ortak coin butonu; ana ekran (amber pill) dili baz alınır. */
+
+.coin-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  background: color-mix(in srgb, var(--bc-color-secondary) 10%, var(--bc-color-card));
+  border: 1px solid color-mix(in srgb, var(--bc-color-secondary) 45%, var(--bc-color-border));
+  border-radius: 999px;
+  color: var(--bc-color-text);
+  font: inherit;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+  /* UC-7: ana ekrana dönüşte (bölüm sonrası) coin rozeti kısa pop animasyonu. */
+  animation: coin-button-pop 520ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  animation-delay: 120ms;
+}
+
+.coin-button:hover {
+  border-color: var(--bc-color-secondary);
+  background: color-mix(in srgb, var(--bc-color-secondary) 18%, var(--bc-color-card));
+}
+
+.coin-button__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--bc-color-secondary) 32%, transparent);
+  background: color-mix(in srgb, var(--bc-color-secondary) 16%, var(--bc-color-card));
+  color: var(--bc-color-secondary);
+}
+
+.coin-button__value {
+  font-weight: 800;
+}
+
+.coin-button__label {
+  color: var(--bc-color-text);
+  opacity: 0.65;
+  font-weight: 500;
+  font-size: var(--bc-font-size-sm);
+  white-space: nowrap;
+}
+
+.coin-button__plus {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--bc-color-secondary);
+}
+
+/* Artı metin glifi yerine çizim: font metriğinden bağımsız tam ortada. */
+.coin-button__plus::before,
+.coin-button__plus::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 1px;
+  background: #1c1b22;
+}
+
+.coin-button__plus::before {
+  width: 10px;
+  height: 2px;
+}
+
+.coin-button__plus::after {
+  width: 2px;
+  height: 10px;
+}
+
+/* Hub cüzdanı: GameHero sağ sütununda tam genişlik, etiketsiz. */
+.coin-button--wallet {
+  width: 100%;
+  height: 40px;
+  padding: 0 5px;
+  font-size: var(--bc-font-size-md);
+  animation: none;
+}
+
+.coin-button--wallet .coin-button__icon {
+  width: 28px;
+  height: 28px;
+}
+
+.coin-button--wallet .coin-button__label {
+  display: none;
+}
+
+.coin-button--wallet .coin-button__plus {
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+}
+
+.coin-button--wallet .coin-button__plus::before {
+  width: 9px;
+}
+
+.coin-button--wallet .coin-button__plus::after {
+  height: 9px;
+}
+
+.coin-button--pulse {
+  animation:
+    coin-button-pop 520ms cubic-bezier(0.2, 1.4, 0.4, 1) 120ms both,
+    coin-button-pulse 1.4s ease-in-out 3 700ms both;
+}
+
+@keyframes coin-button-pop {
+  0% {
+    transform: scale(0.88);
+    box-shadow: 0 0 0 rgba(251, 191, 36, 0);
+  }
+  55% {
+    transform: scale(1.12);
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.55);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(251, 191, 36, 0);
+  }
+}
+
+@keyframes coin-button-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(245, 158, 11, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.35);
+  }
+}
+
+@media (max-width: 420px) {
+  .coin-button--header {
+    gap: 4px;
+    padding: 0 4px;
+  }
+  .coin-button--header .coin-button__icon {
+    width: 28px;
+    height: 28px;
+  }
+  .coin-button--header .coin-button__plus {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coin-button,
+  .coin-button--pulse {
+    animation: none;
+  }
+  .coin-button {
+    transition: none;
+  }
+}

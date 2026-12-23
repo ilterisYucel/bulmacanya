@@ -28,7 +28,7 @@ import {
 } from "../lib/progress";
 import type { IconName } from "@bulmacanya/ui";
 import { setActiveModule, coinHintHost } from "../../../features/game-shell";
-import { CoinWalletBar } from "../../../features/purchases";
+import { CoinButton } from "../../../features/purchases";
 import { GameHero, Icon, ThemePicker } from "../../../shared/ui";
 import { t, type TrKey } from "../../../shared/lib";
 import { loadSettings } from "../../../features/settings";
@@ -104,7 +104,7 @@ export function DuseninDostuHub({ onBack }: { onBack: () => void }) {
             title="Düşenin Dostu"
             description={t("games.dusenin-dostu.description")}
             onBack={onBack}
-            wallet={<CoinWalletBar />}
+            wallet={<CoinButton variant="wallet" />}
             aside={<ThemePicker hidden />}
             onHowTo={() => void run("endless", "kolay", true)}
           />

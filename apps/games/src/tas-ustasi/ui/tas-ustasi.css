@@ -1,0 +1,604 @@
+/**
+ * Denktaş sahne stilleri (K2/K13/K17-K19/K25): koyu oyun paneli, pip'li taşlar,
+ * operatör butonları, dama matrisi (Zincir + Kırık Tablet). Taş boyutu K25'te
+ * `calculateTasLayout` ile JS'ten gelir (--tas-tile / --tas-gap / --tas-pad /
+ * --tas-gutter); CSS'te tahminî piksel yoktur.
+ */
+
+.tas-stage {
+  --tas-tile: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  font-family: var(--bc-font-family);
+}
+
+/* --- taş --- */
+.tas-stone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--tas-tile);
+  height: var(--tas-tile);
+  padding: calc(var(--tas-tile) * 0.09);
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  border: 1px solid #334155;
+  border-radius: min(18px, calc(var(--tas-tile) * 0.24));
+  background: linear-gradient(160deg, #1f2937, #111827);
+  color: #e5e7eb;
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+  animation: tas-stone-in 160ms ease-out both;
+}
+
+.tas-stone.is-static {
+  cursor: default;
+}
+
+.tas-stone:hover:not(:disabled):not(.is-static) {
+  border-color: #64748b;
+  transform: translateY(-1px);
+}
+
+.tas-stone:active:not(:disabled):not(.is-static) {
+  transform: scale(0.97);
+}
+
+.tas-stone.is-selected {
+  border-color: var(--bc-color-primary);
+  background: color-mix(in srgb, var(--bc-color-primary) 26%, #111827);
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bc-color-primary) 35%, transparent);
+}
+
+.tas-stone.is-hint {
+  border-color: var(--bc-color-secondary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bc-color-secondary) 35%, transparent);
+  animation: tas-hint-pulse 0.5s ease-in-out 3;
+}
+
+.tas-stone.is-hungry {
+  border-color: var(--bc-color-secondary);
+  background: color-mix(in srgb, var(--bc-color-secondary) 14%, #111827);
+  color: #fde68a;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--bc-color-secondary) 30%, transparent);
+}
+
+.tas-stone.is-hungry.is-selected {
+  border-color: var(--bc-color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bc-color-primary) 35%, transparent);
+}
+
+.tas-pips {
+  width: 62%;
+  height: 62%;
+  fill: currentColor;
+}
+
+.tas-pips--ten {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.tas-ten-bar {
+  display: block;
+  width: 34px;
+  height: 12px;
+  border-radius: 4px;
+  background-image: radial-gradient(circle, #3b2505 1.3px, transparent 1.8px);
+  background-size: 6px 5px;
+  background-position: 1px 1px;
+  background-color: var(--bc-color-secondary);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--bc-color-secondary) 40%, transparent);
+}
+
+.tas-stone.is-ten {
+  border-color: color-mix(in srgb, var(--bc-color-secondary) 45%, #334155);
+  color: var(--bc-color-secondary);
+}
+
+.tas-stone.is-ten .tas-pips {
+  width: auto;
+  height: auto;
+  margin-top: -8px;
+}
+
+.tas-stone__num {
+  position: absolute;
+  right: max(5px, calc(var(--tas-tile) * 0.07));
+  bottom: max(4px, calc(var(--tas-tile) * 0.05));
+  font-size: max(11px, calc(var(--tas-tile) * 0.15));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+  line-height: 1;
+}
+
+.tas-stone.is-ten .tas-stone__num {
+  right: max(6px, calc(var(--tas-tile) * 0.08));
+  bottom: max(5px, calc(var(--tas-tile) * 0.06));
+  font-size: max(15px, calc(var(--tas-tile) * 0.17));
+  color: var(--bc-color-secondary);
+  opacity: 0.95;
+}
+
+.tas-stone__mark {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--bc-color-secondary);
+}
+
+.tas-cell--empty {
+  display: block;
+  width: var(--tas-tile);
+  height: var(--tas-tile);
+  box-sizing: border-box;
+  border-radius: min(18px, calc(var(--tas-tile) * 0.24));
+  border: 1px dashed #1f2937;
+}
+
+/* --- operatör butonu tabanı --- */
+.tas-opbtn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--bc-color-primary) 55%, #1f2937);
+  background: color-mix(in srgb, var(--bc-color-primary) 20%, #111827);
+  color: #e0e7ff;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.tas-opbtn.is-sub {
+  border-color: color-mix(in srgb, var(--bc-color-secondary) 55%, #1f2937);
+  background: color-mix(in srgb, var(--bc-color-secondary) 18%, #111827);
+  color: #fde68a;
+}
+
+.tas-opbtn:hover {
+  border-color: #c7d2fe;
+  transform: translateY(-1px);
+}
+
+.tas-opbtn.is-hint {
+  border-color: var(--bc-color-secondary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bc-color-secondary) 40%, transparent);
+  animation: tas-hint-pulse 0.5s ease-in-out 3;
+}
+
+/* --- ortak tahta alanı: kalan yüksekliği kaplar, ızgarayı ortalar (K25) --- */
+.tas-boardwrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tas-panel {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border: 1px solid color-mix(in srgb, var(--bc-color-primary) 55%, #1f2937);
+  border-radius: 999px;
+  background: #111827;
+  color: #e5e7eb;
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+}
+
+.tas-panel__label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+}
+
+.tas-panel__value {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bc-color-primary) 22%, #111827);
+  color: #e0e7ff;
+  font-size: 20px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.tas-panel__value.is-hit {
+  background: linear-gradient(135deg, #86efac, var(--bc-color-success));
+  color: #052e16;
+}
+
+.tas-panel__value.is-target {
+  background: linear-gradient(135deg, #fde68a, var(--bc-color-secondary));
+  color: #3b2505;
+}
+
+.tas-panel__eq {
+  font-size: 20px;
+  font-weight: 800;
+  color: #a5b4fc;
+}
+
+.tas-deadend {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--bc-color-danger) 55%, transparent);
+  background: color-mix(in srgb, var(--bc-color-danger) 16%, #111827);
+  color: #fca5a5;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* --- İşlem Zinciri: matris labirenti (K21/K25) --- */
+.tas-maze {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+.tas-maze__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--tas-mcols, 6), var(--tas-tile));
+  gap: var(--tas-gap, 4px);
+  padding: var(--tas-pad, 8px);
+  border: 1px solid #1f2937;
+  border-radius: var(--bc-radius-lg);
+  background: #0b1220;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+}
+
+.tas-maze__op {
+  width: var(--tas-tile);
+  height: var(--tas-tile);
+  min-width: 0;
+  padding: 0;
+  border-radius: min(18px, calc(var(--tas-tile) * 0.24));
+  font-size: calc(var(--tas-tile) * 0.38);
+}
+
+.tas-maze__op.is-path {
+  border-color: var(--bc-color-primary);
+  background: color-mix(in srgb, var(--bc-color-primary) 26%, #111827);
+  color: #e0e7ff;
+}
+
+.tas-maze__op.is-path.is-sub {
+  border-color: var(--bc-color-secondary);
+  background: color-mix(in srgb, var(--bc-color-secondary) 20%, #111827);
+  color: #fde68a;
+}
+
+.tas-maze .tas-stone.is-selected {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--bc-color-primary);
+  background: color-mix(in srgb, var(--bc-color-primary) 20%, #111827);
+}
+
+.tas-maze__op.is-current,
+.tas-maze .tas-stone.is-current {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bc-color-primary) 45%, transparent);
+}
+
+.tas-maze__op.is-hint,
+.tas-maze .tas-stone.is-hint {
+  border-color: var(--bc-color-secondary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bc-color-secondary) 38%, transparent);
+  animation: tas-hint-pulse 0.5s ease-in-out 3;
+}
+
+/* --- Kırık Taş: Kırık Tablet (K25) --- */
+.tas-kirik {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+.tas-kt__grid {
+  display: grid;
+  grid-template-columns:
+    var(--tas-gutter) repeat(var(--tas-kcols, 5), var(--tas-tile))
+    var(--tas-gutter);
+  grid-template-rows:
+    var(--tas-gutter) repeat(var(--tas-krows, 5), var(--tas-tile))
+    var(--tas-gutter);
+  gap: var(--tas-gap, 4px);
+  padding: var(--tas-pad, 8px);
+  border: 1px solid #1f2937;
+  border-radius: var(--bc-radius-lg);
+  background: #0b1220;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+}
+
+.tas-kt__grid .tas-stone {
+  border-radius: min(18px, calc(var(--tas-tile) * 0.24));
+}
+
+.tas-kt__op {
+  width: var(--tas-tile);
+  height: var(--tas-tile);
+  min-width: 0;
+  padding: 0;
+  border-radius: min(18px, calc(var(--tas-tile) * 0.26));
+  font-size: calc(var(--tas-tile) * 0.42);
+}
+
+.tas-kt__dead {
+  width: var(--tas-tile);
+  height: var(--tas-tile);
+  box-sizing: border-box;
+  border: 1px solid #1e293b;
+  border-radius: min(18px, calc(var(--tas-tile) * 0.24));
+  background: #0f172a;
+}
+
+/* Kenar hedef taşları: satır/sütun ucunda; eşitlenince yeşil. */
+.tas-side {
+  place-self: center;
+  display: inline-grid;
+  place-items: center;
+  width: var(--tas-gutter);
+  height: var(--tas-gutter);
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--bc-color-secondary) 45%, transparent);
+  background: color-mix(in srgb, var(--bc-color-secondary) 14%, #111827);
+  color: #fde68a;
+  font-size: calc(var(--tas-gutter) * 0.42);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.tas-side--empty {
+  border-color: transparent;
+  background: transparent;
+}
+
+.tas-side.is-hit {
+  border-color: color-mix(in srgb, var(--bc-color-success) 60%, transparent);
+  background: color-mix(in srgb, var(--bc-color-success) 22%, #111827);
+  color: #86efac;
+}
+
+/* Küçük ekranda taşlar sıkışınca: pip'ler gizlenir, rakam ortada büyür. */
+.tas-kt__grid.is-compact .tas-stone {
+  padding: 0;
+}
+
+.tas-kt__grid.is-compact .tas-pips {
+  display: none;
+}
+
+.tas-kt__grid.is-compact .tas-stone__num {
+  position: static;
+  font-size: calc(var(--tas-tile) * 0.42);
+  font-weight: 800;
+  opacity: 0.95;
+}
+
+/* --- Aç Taş --- */
+.tas-ac {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+.tas-hud {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.tas-recipe {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border: 1px solid color-mix(in srgb, var(--bc-color-primary) 55%, #1f2937);
+  border-radius: 999px;
+  background: #111827;
+  color: #e5e7eb;
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+}
+
+.tas-recipe__slot {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px dashed #475569;
+  color: #64748b;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.tas-recipe__op,
+.tas-recipe__eq {
+  font-size: 22px;
+  font-weight: 800;
+  color: #a5b4fc;
+}
+
+.tas-recipe__target {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fde68a, var(--bc-color-secondary));
+  color: #3b2505;
+  font-size: 22px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--bc-color-secondary) 40%, transparent);
+}
+
+.tas-stages {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tas-stage-pill {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid #334155;
+  background: #111827;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tas-stage-pill.is-current {
+  border-color: var(--bc-color-secondary);
+  background: color-mix(in srgb, var(--bc-color-secondary) 18%, #111827);
+  color: #fde68a;
+}
+
+.tas-stage-pill.is-done {
+  border-color: color-mix(in srgb, var(--bc-color-success) 55%, transparent);
+  background: color-mix(in srgb, var(--bc-color-success) 18%, #111827);
+  color: #86efac;
+}
+
+.tas-hud__hint {
+  font-size: 12px;
+  font-weight: 600;
+  color: #a5b4fc;
+  opacity: 0.85;
+  text-align: center;
+}
+
+.tas-board {
+  display: grid;
+  grid-template-columns: repeat(var(--tas-cols, 4), var(--tas-tile));
+  gap: var(--tas-gap, 4px);
+  padding: var(--tas-pad, 8px);
+  box-sizing: border-box;
+  border: 1px solid #1f2937;
+  border-radius: var(--bc-radius-lg);
+  background: #0b1220;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+}
+
+.tas-stage.is-shaking .tas-board,
+.tas-stage.is-shaking .tas-maze__grid,
+.tas-stage.is-shaking .tas-kt__grid {
+  animation: tas-shake 220ms ease;
+}
+
+@keyframes tas-stone-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes tas-hint-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--bc-color-secondary) 20%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--bc-color-secondary) 50%, transparent);
+  }
+}
+
+@keyframes tas-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tas-stone,
+  .tas-opbtn {
+    transition: none;
+    animation: none;
+  }
+  .tas-stone:hover:not(:disabled):not(.is-static),
+  .tas-stone.is-selected,
+  .tas-opbtn:hover {
+    transform: none;
+  }
+  .tas-stage.is-shaking .tas-board,
+  .tas-stage.is-shaking .tas-maze__grid,
+  .tas-stage.is-shaking .tas-kt__grid {
+    animation: none;
+  }
+  .tas-stone.is-hint,
+  .tas-opbtn.is-hint {
+    animation: none;
+  }
+}

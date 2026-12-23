@@ -21,7 +21,7 @@ import {
 } from "../lib/progress";
 import { GameHero, Icon, ThemePicker } from "../../../shared/ui";
 import { t, type TrKey } from "../../../shared/lib";
-import { CoinWalletBar } from "../../../features/purchases";
+import { CoinButton } from "../../../features/purchases";
 import { coinHintHost, devLocksBypassed, setActiveModule } from "../../../features/game-shell";
 import { HINT_COSTS } from "@bulmacanya/games/ezberci/hints";
 import { loadSettings } from "../../../features/settings";
@@ -114,7 +114,7 @@ export function EzberciHub({ onBack }: { onBack: () => void }) {
             title="Ezberci"
             description={t("games.ezberci.description")}
             onBack={onBack}
-            wallet={<CoinWalletBar />}
+            wallet={<CoinButton variant="wallet" />}
             aside={<ThemePicker hidden />}
             onHowTo={() => void run("sirali", "kolay", 0)}
           />

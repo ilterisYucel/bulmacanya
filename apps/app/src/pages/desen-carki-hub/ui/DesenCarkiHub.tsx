@@ -23,7 +23,7 @@ import {
 } from "../lib/progress";
 import { GameHero, Icon, ThemePicker } from "../../../shared/ui";
 import { t, type TrKey } from "../../../shared/lib";
-import { CoinWalletBar } from "../../../features/purchases";
+import { CoinButton } from "../../../features/purchases";
 import { coinHintHost, devLocksBypassed, setActiveModule } from "../../../features/game-shell";
 
 const hintHost = coinHintHost(HINT_COSTS);
@@ -101,7 +101,7 @@ export function DesenCarkiHub({ onBack }: { onBack: () => void }) {
             title="DesenÇarkı"
             description={t("games.desen-carki.description")}
             onBack={onBack}
-            wallet={<CoinWalletBar />}
+            wallet={<CoinButton variant="wallet" />}
             aside={<ThemePicker hidden />}
             onHowTo={() => void run("acik", "kolay", 0)}
           />

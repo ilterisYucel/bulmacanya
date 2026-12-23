@@ -129,16 +129,33 @@
 }
 
 .game-coin-chip__plus {
-  display: inline-grid;
-  place-items: center;
+  position: relative;
   width: 16px;
   height: 16px;
   border-radius: 50%;
   background: var(--bc-color-secondary);
-  color: #1c1b22;
-  font-size: 12px;
-  font-weight: 900;
-  line-height: 1;
+  flex: 0 0 auto;
+}
+
+/* Artı metin glifi yerine çizim: font metriğinden bağımsız tam ortada. */
+.game-coin-chip__plus::before,
+.game-coin-chip__plus::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 1px;
+  background: #1c1b22;
+}
+
+.game-coin-chip__plus::before {
+  width: 8px;
+  height: 2px;
+}
+
+.game-coin-chip__plus::after {
+  width: 2px;
+  height: 8px;
 }
 
 .game-coin-chip--rail {
@@ -296,6 +313,7 @@
 .game-action--stack {
   justify-content: flex-start;
   width: 100%;
+  white-space: nowrap;
 }
 
 /* --- küçük ekran: tam ekran çerçeve, ikon-only eylemler --- */

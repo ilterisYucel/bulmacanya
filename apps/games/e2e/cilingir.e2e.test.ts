@@ -434,7 +434,7 @@ describe.skipIf(!RUN)("SözKilit e2e — 3 mod × 3 kademe", () => {
     await launch(page, "Bilmece", "Orta");
     expect(await coins(page)).toBe(5);
 
-    await page.getByRole("button", { name: "İpucu" }).first().click();
+    await page.locator('.game-screen__actions .game-action[title="İpucu"]').click();
     await page.getByRole("button", { name: /Harf Göster/ }).click();
     await page.waitForFunction(
       () => {
@@ -446,7 +446,7 @@ describe.skipIf(!RUN)("SözKilit e2e — 3 mod × 3 kademe", () => {
     );
     expect(await coins(page)).toBe(4);
 
-    await page.getByRole("button", { name: "İpucu" }).first().click();
+    await page.locator('.game-screen__actions .game-action[title="İpucu"]').click();
     await page.getByRole("button", { name: /Kelime Göster/ }).click();
     await page.waitForFunction(
       () =>

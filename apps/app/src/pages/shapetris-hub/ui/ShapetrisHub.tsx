@@ -23,7 +23,7 @@ import {
 } from "../lib/checkpoint";
 import { GameHero, Icon, ThemePicker } from "../../../shared/ui";
 import { t, type TrKey } from "../../../shared/lib";
-import { CoinWalletBar } from "../../../features/purchases";
+import { CoinButton } from "../../../features/purchases";
 import { devLocksBypassed, setActiveModule, coinHintHost } from "../../../features/game-shell";
 
 // shortcut: shell ipucu ekonomisi (coin/reklam kararı) FAZ-1'de geliyor;
@@ -128,7 +128,7 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
             onHowTo={() =>
               void run({ mode: "campaign", campaignDifficulty: "kolay", tutorial: true })
             }
-            wallet={<CoinWalletBar />}
+            wallet={<CoinButton variant="wallet" />}
             aside={
               <ThemePicker
                 themes={[

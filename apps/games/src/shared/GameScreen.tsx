@@ -67,9 +67,7 @@ function CoinChip({ variant }: { variant: "header" | "rail" }) {
       <GameIcon name="coin" size={16} />
       <span className="game-coin-chip__label">Coin</span>
       <span className="game-coin-chip__value">{balance}</span>
-      <span className="game-coin-chip__plus" aria-hidden="true">
-        +
-      </span>
+      <span className="game-coin-chip__plus" aria-hidden="true" />
     </button>
   );
 }

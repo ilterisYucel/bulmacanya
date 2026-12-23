@@ -4,11 +4,7 @@
  * Coin adı TR "İpucu" (EN "hint" — K4), değer profilden gelir.
  */
 import { useState } from "react";
-import {
-  markCoinChipSeen,
-  openCoinShop,
-  shouldPulseCoinChip,
-} from "../../../features/purchases";
+import { CoinButton } from "../../../features/purchases";
 import {
   levelProgress,
   profileScore,
@@ -25,7 +21,6 @@ const LEVEL_RING_CIRCUMFERENCE = 2 * Math.PI * LEVEL_RING_RADIUS;
 export function HomeHeader({ profile }: { profile: ProfileState }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [coinPulse, setCoinPulse] = useState(() => shouldPulseCoinChip());
   const score = profileScore(profile);
   const progress = levelProgress(score);
   const ratio = Math.max(0, Math.min(1, progress.ratio));
@@ -81,29 +76,7 @@ export function HomeHeader({ profile }: { profile: ProfileState }) {
       </div>
 
       <div className="home-header__actions">
-        <button
-          type="button"
-          className={`home-header__coins${coinPulse ? " home-header__coins--pulse" : ""}`}
-          data-coin-shop-open
-          aria-label={`${t("common.coin")}: ${profile.coins}`}
-          title="Coin al"
-          onClick={() => {
-            if (coinPulse) {
-              markCoinChipSeen();
-              setCoinPulse(false);
-            }
-            openCoinShop();
-          }}
-        >
-          <span className="home-header__coin-icon">
-            <Icon name="coin" size={17} />
-          </span>
-          <span className="home-header__coin-value">{profile.coins}</span>
-          <span className="home-header__coin-label">{t("common.coin")}</span>
-          <span className="home-header__coin-plus" aria-hidden="true">
-            +
-          </span>
-        </button>
+        <CoinButton />
         <button
           type="button"
           className="home-header__tile"

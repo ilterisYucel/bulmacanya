@@ -7,6 +7,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
+      // Ana chunk 2 MiB workbox sınırını aşıyor (Ionic + app); 3 MiB yeterli.
+      workbox: { maximumFileSizeToCacheInBytes: 3 * 1024 * 1024 },
       manifest: {
         name: "Bulmacanya",
         short_name: "Bulmacanya",

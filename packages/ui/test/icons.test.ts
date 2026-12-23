@@ -33,12 +33,13 @@ const EXPECTED = [
   "sun",
   "moon",
   "auto",
+  "merge",
 ] as const;
 
 const PATH_RE = /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/;
 
 describe("icons — sözleşme (FR-3.1, AK-3.1)", () => {
-  test("sözleşmedeki 31 icon tanımlı, fazlası yok", () => {
+  test("sözleşmedeki 32 icon tanımlı, fazlası yok", () => {
     expect(Object.keys(icons).sort()).toEqual([...EXPECTED].sort());
   });
 
