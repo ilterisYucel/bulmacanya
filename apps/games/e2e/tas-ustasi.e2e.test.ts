@@ -297,6 +297,8 @@ describe.skipIf(!RUN)("Denktaş e2e — 3 mod × 3 kademe", () => {
           expect(start.colTargets!.every((t) => t > 0)).toBe(true);
           expect(start.rowSide).toHaveLength(size);
           expect(start.colSide).toHaveLength(size);
+          expect(new Set(start.rowSide).size).toBe(1); // K26: tek yön
+          expect(new Set(start.colSide).size).toBe(1);
           expect(start.deadCells).toHaveLength(size === 6 ? 2 : 0);
           expect(start.clicks).toBe(0);
         } else {

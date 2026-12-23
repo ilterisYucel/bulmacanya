@@ -2,15 +2,16 @@
  * layout — Denktaş step hesabı (SPEC K25, TetroVizyon deseni): SAF.
  *
  * Konteyner ölçüsünden ızgara taş kenarı `step`'i hesaplar; CSS'te sabit piksel
- * yoktur. Kırık Tablet'te kenar hedefleri için sol/sağ/üst/alt guterler de
- * step'e oranlı büyür. `valid=false` → oynanamaz (step < TAS_MIN_STEP).
+ * yoktur. Kırık Tablet'te hedefler tek yöndedir (K26): bir yatay (sol ya da
+ * sağ) + bir dikey (üst ya da alt) guter, step'e oranlı büyür.
+ * `valid=false` → oynanamaz (step < TAS_MIN_STEP).
  */
 export interface TasLayoutInput {
   width: number;
   height: number;
   cols: number;
   rows: number;
-  /** Kenar hedef guterleri var mı (Kırık Tablet: 4 yan). */
+  /** Kenar hedef guteri var mı (Kırık Tablet: tek yatay + tek dikey yan). */
   gutters?: boolean;
   /** Taş üst sınırı (px). */
   maxStep?: number;
@@ -44,18 +45,19 @@ export function calculateTasLayout(input: TasLayoutInput): TasLayout {
     return { step, gap: GAP, pad: PAD, gutter: 0, valid: step >= TAS_MIN_STEP };
   }
   // Guter step'e oranlıdır (min MIN_GUTTER) — sabit noktaya birkaç adımda yakınsar.
+  // Izgara: cols taş + 1 guter (yatayda cols boşluk), rows taş + 1 guter (dikeyde rows boşluk).
   let s = Math.min(
     maxStep,
-    (width - 2 * PAD - (cols + 1) * GAP) / (cols + 2 * GUTTER_RATIO),
-    (height - 2 * PAD - (rows + 1) * GAP) / (rows + 2 * GUTTER_RATIO),
+    (width - 2 * PAD - cols * GAP) / (cols + GUTTER_RATIO),
+    (height - 2 * PAD - rows * GAP) / (rows + GUTTER_RATIO),
   );
   let gutter = MIN_GUTTER;
   for (let i = 0; i < 4; i++) {
     gutter = Math.max(MIN_GUTTER, Math.round(s * GUTTER_RATIO));
     s = Math.min(
       maxStep,
-      (width - 2 * PAD - (cols + 1) * GAP - 2 * gutter) / cols,
-      (height - 2 * PAD - (rows + 1) * GAP - 2 * gutter) / rows,
+      (width - 2 * PAD - cols * GAP - gutter) / cols,
+      (height - 2 * PAD - rows * GAP - gutter) / rows,
     );
   }
   const step = Math.max(0, Math.floor(s));

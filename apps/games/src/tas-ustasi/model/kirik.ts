@@ -322,6 +322,9 @@ function tryGenerate(
     const idx = geom.opCells[j]!;
     scrambled[idx] = { kind: "operator", op: flipOp(cellOp(scrambled[idx]!)) };
   }
+  // Hedef uçları: oyun başına tek yön (K26 — tüm satırlar aynı yanda, tüm sütunlar aynı uçta).
+  const rowSideValue: "left" | "right" = rng.next() < 0.5 ? "left" : "right";
+  const colSideValue: "top" | "bottom" = rng.next() < 0.5 ? "top" : "bottom";
   const provisional: Omit<KirikState, "tier" | "levelNo"> = {
     mode: "kirik-tas",
     phase: "playing",
@@ -330,14 +333,8 @@ function tryGenerate(
     cells: scrambled,
     rowTargets,
     colTargets,
-    rowSide: Array.from(
-      { length: size },
-      () => (rng.next() < 0.5 ? "left" : "right") as "left" | "right",
-    ),
-    colSide: Array.from(
-      { length: size },
-      () => (rng.next() < 0.5 ? "top" : "bottom") as "top" | "bottom",
-    ),
+    rowSide: Array.from({ length: size }, () => rowSideValue),
+    colSide: Array.from({ length: size }, () => colSideValue),
     clicks: 0,
     par: 0,
     clickLimit: 0,
@@ -384,14 +381,8 @@ function fallbackKirik(rule: KirikRule): Omit<KirikState, "tier" | "levelNo"> {
     cells,
     rowTargets,
     colTargets,
-    rowSide: Array.from(
-      { length: size },
-      (_, i) => (i % 2 === 0 ? "left" : "right") as "left" | "right",
-    ),
-    colSide: Array.from(
-      { length: size },
-      (_, i) => (i % 2 === 0 ? "top" : "bottom") as "top" | "bottom",
-    ),
+    rowSide: Array.from({ length: size }, () => (size % 2 === 0 ? "left" : "right") as "left" | "right"),
+    colSide: Array.from({ length: size }, () => (size % 2 === 0 ? "top" : "bottom") as "top" | "bottom"),
     clicks: 0,
     par: 1,
     clickLimit: 1 + rule.clickMargin,

@@ -283,10 +283,6 @@
   grid-template-columns: repeat(var(--tas-mcols, 6), var(--tas-tile));
   gap: var(--tas-gap, 4px);
   padding: var(--tas-pad, 8px);
-  border: 1px solid #1f2937;
-  border-radius: var(--bc-radius-lg);
-  background: #0b1220;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
 }
 
 .tas-maze__op {
@@ -342,18 +338,8 @@
 
 .tas-kt__grid {
   display: grid;
-  grid-template-columns:
-    var(--tas-gutter) repeat(var(--tas-kcols, 5), var(--tas-tile))
-    var(--tas-gutter);
-  grid-template-rows:
-    var(--tas-gutter) repeat(var(--tas-krows, 5), var(--tas-tile))
-    var(--tas-gutter);
   gap: var(--tas-gap, 4px);
   padding: var(--tas-pad, 8px);
-  border: 1px solid #1f2937;
-  border-radius: var(--bc-radius-lg);
-  background: #0b1220;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
 }
 
 .tas-kt__grid .tas-stone {
@@ -387,24 +373,35 @@
   height: var(--tas-gutter);
   box-sizing: border-box;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--bc-color-secondary) 45%, transparent);
-  background: color-mix(in srgb, var(--bc-color-secondary) 14%, #111827);
-  color: #fde68a;
+  border: 1px solid color-mix(in srgb, var(--bc-color-secondary) 35%, transparent);
+  background: #111827;
+  color: #fcd34d;
   font-size: calc(var(--tas-gutter) * 0.42);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+  opacity: 0.8;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease,
+    transform 0.15s ease;
 }
 
 .tas-side--empty {
   border-color: transparent;
   background: transparent;
+  opacity: 1;
 }
 
+/* Tamamlanmış zincir: dolu yeşil — yapılmış/yapılmamış anında ayrılır (K26). */
 .tas-side.is-hit {
-  border-color: color-mix(in srgb, var(--bc-color-success) 60%, transparent);
-  background: color-mix(in srgb, var(--bc-color-success) 22%, #111827);
-  color: #86efac;
+  border-color: var(--bc-color-success);
+  background: linear-gradient(135deg, #86efac, var(--bc-color-success));
+  color: #052e16;
+  opacity: 1;
+  transform: scale(1.06);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--bc-color-success) 55%, transparent);
 }
 
 /* Küçük ekranda taşlar sıkışınca: pip'ler gizlenir, rakam ortada büyür. */

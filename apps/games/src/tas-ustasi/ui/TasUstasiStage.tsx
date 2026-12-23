@@ -380,61 +380,56 @@ export function TasUstasiStage({ api }: { api: TasApi }) {
     } = snapshot;
     const deadSet = new Set(deadCells);
     const compact = layout.step > 0 && layout.step < 48;
+    // K26: uçlar oyun başına tek yön — tüm satırlar aynı yanda, tüm sütunlar aynı uçta.
+    const rowSideNow = rowSide[0] ?? "left";
+    const colSideNow = colSide[0] ?? "top";
+    const colOffset = rowSideNow === "left" ? 1 : 0;
+    const rowOffset = colSideNow === "top" ? 1 : 0;
+    const gridStyle: CSSProperties = {
+      gridTemplateColumns: `${rowSideNow === "left" ? "var(--tas-gutter) " : ""}repeat(${cols}, var(--tas-tile))${rowSideNow === "right" ? " var(--tas-gutter)" : ""}`,
+      gridTemplateRows: `${colSideNow === "top" ? "var(--tas-gutter) " : ""}repeat(${rows}, var(--tas-tile))${colSideNow === "bottom" ? " var(--tas-gutter)" : ""}`,
+    };
     const gridItems: ReactNode[] = [];
-    for (let r = 0; r < rows + 2; r++) {
-      for (let c = 0; c < cols + 2; c++) {
-        const inRowGutter = c === 0 || c === cols + 1;
-        const inColGutter = r === 0 || r === rows + 1;
-        if (inRowGutter && inColGutter) {
+    for (let r = 0; r < rows + 1; r++) {
+      for (let c = 0; c < cols + 1; c++) {
+        const isColTargetRow = colSideNow === "top" ? r === 0 : r === rows + rowOffset;
+        const isRowTargetCol = rowSideNow === "left" ? c === 0 : c === cols + colOffset;
+        if (isColTargetRow && isRowTargetCol) {
           gridItems.push(<span key={`k-${r}-${c}`} className="tas-side tas-side--empty" />);
           continue;
         }
-        if (inColGutter) {
-          const cc = c - 1;
-          const side = r === 0 ? "top" : "bottom";
-          if (colSide[cc] === side) {
-            gridItems.push(
-              <span
-                key={`ct-${cc}`}
-                className={`tas-side${colResults[cc] === colTargets[cc] ? " is-hit" : ""}`}
-                data-col-target={cc}
-                data-side-target={colTargets[cc]}
-                aria-label={STR.colTargetLabel(cc, colTargets[cc]!)}
-              >
-                {colTargets[cc]}
-              </span>,
-            );
-          } else {
-            gridItems.push(
-              <span key={`ce-${r}-${cc}`} className="tas-side tas-side--empty" />,
-            );
-          }
+        if (isColTargetRow) {
+          const cc = c - colOffset;
+          gridItems.push(
+            <span
+              key={`ct-${cc}`}
+              className={`tas-side${colResults[cc] === colTargets[cc] ? " is-hit" : ""}`}
+              data-col-target={cc}
+              data-side-target={colTargets[cc]}
+              aria-label={STR.colTargetLabel(cc, colTargets[cc]!)}
+            >
+              {colTargets[cc]}
+            </span>,
+          );
           continue;
         }
-        if (inRowGutter) {
-          const rr = r - 1;
-          const side = c === 0 ? "left" : "right";
-          if (rowSide[rr] === side) {
-            gridItems.push(
-              <span
-                key={`rt-${rr}`}
-                className={`tas-side${rowResults[rr] === rowTargets[rr] ? " is-hit" : ""}`}
-                data-row-target={rr}
-                data-side-target={rowTargets[rr]}
-                aria-label={STR.rowTargetLabel(rr, rowTargets[rr]!)}
-              >
-                {rowTargets[rr]}
-              </span>,
-            );
-          } else {
-            gridItems.push(
-              <span key={`re-${rr}-${c}`} className="tas-side tas-side--empty" />,
-            );
-          }
+        if (isRowTargetCol) {
+          const rr = r - rowOffset;
+          gridItems.push(
+            <span
+              key={`rt-${rr}`}
+              className={`tas-side${rowResults[rr] === rowTargets[rr] ? " is-hit" : ""}`}
+              data-row-target={rr}
+              data-side-target={rowTargets[rr]}
+              aria-label={STR.rowTargetLabel(rr, rowTargets[rr]!)}
+            >
+              {rowTargets[rr]}
+            </span>,
+          );
           continue;
         }
-        const rr = r - 1;
-        const cc = c - 1;
+        const rr = r - rowOffset;
+        const cc = c - colOffset;
         const idx = rr * cols + cc;
         const cell = cells[idx]!;
         if (cell.kind === "number") {
@@ -488,7 +483,9 @@ export function TasUstasiStage({ api }: { api: TasApi }) {
             <div
               className={`tas-kt__grid${compact ? " is-compact" : ""}`}
               data-tas-kirik-grid
-              style={{ "--tas-kcols": cols, "--tas-krows": rows } as CSSProperties}
+              data-row-side={rowSideNow}
+              data-col-side={colSideNow}
+              style={gridStyle}
             >
               {gridItems}
             </div>

@@ -8,7 +8,7 @@ review_date: 2026-12-23
 # TAŞUSTASI — SPEC
 
 > **İş akışı aşaması:** 1/5 — SPEC (AGENTS.md "Geliştirme İş Akışı").
-> **Durum:** ✅ Approved (2026-12-23) + **Revizyon K15** + **K16–K20** + **K21** + **K22** + **K23** + **K24** + **Revizyon K25 (Kırık Taş → Kırık Tablet: dama + paylaşımlı işaret, hedef uçları rastgele, 5/6/7 merdiveni; TetroVizyon tarzı step hesabı tüm modlarda — 2026-12-23 onaylı — yürürlükteki tasarım)** — geliştirme sürüyor.
+> **Durum:** ✅ Approved (2026-12-23) + **Revizyon K15** + **K16–K20** + **K21** + **K22** + **K23** + **K24** + **K25** + **Revizyon K26 (Kırık Tablet: hedef uçları oyun başına tek yön + tamamlanmışlık için dolgun yeşil chip — 2026-12-23 onaylı — yürürlükteki tasarım)** — geliştirme sürüyor.
 > **Karar tarihi:** 2026-12-23 (plan görüşmesi: isim, pip temsili, füzyon/yeme, mod seti, yeme yerleşimi onaylandı).
 > **İlişkili:** [SPEC-SABLONU](SPEC-SABLONU.md), [DESIGN-LANGUAGE](DESIGN-LANGUAGE.md), [SKILL-SISTEMI-SPEC](SKILL-SISTEMI-SPEC.md), [README §2 / §4 / §7](../README.md), [AGENTS-GAMES.md](../AGENTS-GAMES.md)
 > **Kardeş paket:** `DENKLEM-KURDU-SPEC.md` (orta profil, ayrı SPEC — bu paketten sonra).
@@ -139,6 +139,22 @@ review_date: 2026-12-23
 5. **AK-25.5 — GIVEN** bütçe tükenir / kalan tıkla çözüm yok **WHEN** durum incelenir **THEN** kayıp (`gameover`) veya `deadEnd=true` + `hintAvailable=false`; "Yeniden" yeni tahta üretir.
 6. **AK-25.6 — GIVEN** 200 tohum × 3 kademe rastgele çevirme **WHEN** ipucu/çıkmaz kontrol edilir **THEN** ipucu çözüme götürür ya da `deadEnd` doğrudur (fuzz).
 7. **AK-25.7 — GIVEN** herhangi bir Denktaş modu **WHEN** ekran ölçülür **THEN** `calculateTasLayout` step'i 360px'lik kutuda 7×7 ve 6×6 için taşmadan sığar (valid, step ≥ 28); masaüstünde `maxStep=112`; sıfır/aşırı küçük kutu `valid=false`.
+
+## 0.6 REVİZYON K26 — TEK YÖN HEDEF UÇLARI + TAMAMLANMIŞLIK VURGUSU (2026-12-23)
+
+> K25'in rastgele uç yerleşimi sadeleşir: her oyunda tüm satır hedefleri aynı yanda, tüm sütun hedefleri aynı uçta (yön oyun başına tohumla random seçilir). Tamamlanan zincir görsel olarak anında ayrılır.
+
+| Kod | Karar | Sonuç |
+| :-- | :---- | :---- |
+| K26.1 | **Uçlar oyun başına tek yön:** tüm satır hedefleri sol ya da sağ; tüm sütun hedefleri üst ya da alt (tohumla rastgele, oyun içinde uniform). Izgara yerleşimi 1 yatay + 1 dikey guter kullanır → taşlar büyür (mobil 7×7: ~38px → **42px**) | `rowSide`/`colSide` uniform, `calculateTasLayout` tek guter/eksen, grid template dinamik |
+| K26.2 | **Tamamlanmışlık vurgusu:** eşitlenen hedef chip'i **dolgun yeşil** (koyu metin + yeşil glow, hafif büyür); yapılmamış chip sönük koyu-amber. "Hedef x/y" sayacı aynen | `.tas-side` / `.tas-side.is-hit` |
+| K26.3 | **Kilit YOK (bilinçli):** hedef eşitliği canlıdır; tamamlanan satır/sütunun zincirindeki bir işaret çevrilirse sonuç değişir ve satır bozulabilir. Paylaşımlı işaret yüzünden sütunu düzeltmek için tamamlanmış satırı geçici bozmak gerekebilir; her çevirmede tüm satır/sütun sonuçları yeniden hesaplanır | `flipKirik` (canlı sonuçlar) |
+
+**K26 GWT:**
+
+1. **AK-26.1 — GIVEN** herhangi bir Kırık Tablet oyunu **WHEN** başlar **THEN** `rowSide` tüm satırlar için aynı (left|right), `colSide` tüm sütunlar için aynı (top|bottom); 30 tohumda her iki yön de görülür.
+2. **AK-26.2 — GIVEN** hedefe eşitlenen zincir **WHEN** render edilir **THEN** hedef chip'i `is-hit` (dolgun yeşil) olur; eşitlik bozulunca eski hâline döner.
+3. **AK-26.3 — GIVEN** 7×7 duvar (336×560 kutu) **WHEN** step hesaplanır **THEN** tek guterli düzenle `2·pad + gutter + 7·step + 7·gap ≤ 336` ve `step ≥ 28`.
 
 ## 1. Amaç ve Bağlam
 

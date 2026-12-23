@@ -7,9 +7,10 @@ describe("tas-ustasi layout — step hesabı (K25, TetroVizyon deseni)", () => {
     expect(l.valid).toBe(true);
     expect(l.step).toBeGreaterThanOrEqual(TAS_MIN_STEP);
     expect(l.gutter).toBeGreaterThanOrEqual(22);
-    // Taşma yok: 2·pad + 2·gutter + 7·step + 8·gap ≤ genişlik
-    expect(2 * l.pad + 2 * l.gutter + 7 * l.step + 8 * l.gap).toBeLessThanOrEqual(336);
-    expect(2 * l.pad + 2 * l.gutter + 7 * l.step + 8 * l.gap).toBeLessThanOrEqual(560);
+    // K26: tek yatay + tek dikey guter. Taşma yok:
+    // 2·pad + gutter + 7·step + 7·gap ≤ genişlik (ve yükseklik)
+    expect(2 * l.pad + l.gutter + 7 * l.step + 7 * l.gap).toBeLessThanOrEqual(336);
+    expect(2 * l.pad + l.gutter + 7 * l.step + 7 * l.gap).toBeLessThanOrEqual(560);
   });
 
   test("kademe merdiveni: aynı kutuda 5×5 > 6×6 > 7×7", () => {

@@ -46,6 +46,9 @@ describe("Kırık Taş — Kırık Tablet üretimi (K25)", () => {
       expect(s.colSide).toHaveLength(size);
       for (const side of s.rowSide) expect(["left", "right"]).toContain(side);
       for (const side of s.colSide) expect(["top", "bottom"]).toContain(side);
+      // K26: uçlar tek yön — tüm satırlar aynı yanda, tüm sütunlar aynı uçta.
+      expect(new Set(s.rowSide).size).toBe(1);
+      expect(new Set(s.colSide).size).toBe(1);
       const snap = toKirikSnapshot(s);
       expect(snap.deadCells).toHaveLength(dead);
       if (size === 6) expect([...snap.deadCells].sort((a, b) => a - b)).toEqual([5, 30]);
@@ -86,13 +89,15 @@ describe("Kırık Taş — Kırık Tablet üretimi (K25)", () => {
     expect(found).toBe(true);
   });
 
-  test("hedef uçları tohumla değişir (çeşitlilik): her iki uç da görülür", () => {
+  test("hedef uçları oyun başına tek yön + tohumla değişir (her iki yön de görülür)", () => {
     const rowSides = new Set<string>();
     const colSides = new Set<string>();
     for (let seed = 1; seed <= 30; seed++) {
       const s = createKirik("kolay", 0, new Rng(seed));
-      for (const side of s.rowSide) rowSides.add(side);
-      for (const side of s.colSide) colSides.add(side);
+      expect(new Set(s.rowSide).size).toBe(1);
+      expect(new Set(s.colSide).size).toBe(1);
+      rowSides.add(s.rowSide[0]!);
+      colSides.add(s.colSide[0]!);
     }
     expect([...rowSides].sort()).toEqual(["left", "right"]);
     expect([...colSides].sort()).toEqual(["bottom", "top"]);
