@@ -12,6 +12,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 import { levelCoinReward } from "@bulmacanya/shared";
@@ -26,6 +27,7 @@ import { readerSlot } from "../model/puzzle";
 import { TIER_RULES } from "../model/tiers";
 import type { DenkApi, DenkSnapshot } from "../model/types";
 import { DenkDial, DIR_GLYPH } from "./Dial";
+import { termColor, termIndexForRing } from "./termColors";
 import { STR, TUTORIAL } from "./strings";
 import "./denkilit.css";
 
@@ -42,8 +44,8 @@ interface DragState {
 function readerLabel(snapshot: DenkSnapshot, index: number): string {
   const reader = snapshot.readers[index]!;
   if (snapshot.mode !== "isin") return STR.target;
-  const op = reader.op === "-" ? "−" : "+";
-  return `${DIR_GLYPH[reader.dir]} ${op}`;
+  // K29: yalnız yön oku — işaret artık çip çerçevesi + renkle anlatılıyor.
+  return DIR_GLYPH[reader.dir];
 }
 
 function modeHint(mode: DenkSnapshot["mode"]): string {
@@ -141,6 +143,8 @@ export function DenkilitStage({ api }: { api: DenkApi }) {
   const layout = calculateLayout(size, snapshot.mode, snapshot.rings);
   const playing = snapshot.phase === "playing" && !snapshot.showTutorial;
   const selectedRing = Math.min(selected, snapshot.rings - 1);
+  const selectedTerm =
+    snapshot.mode === "isin" ? null : termIndexForRing(snapshot, selectedRing);
 
   const local = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -250,7 +254,14 @@ export function DenkilitStage({ api }: { api: DenkApi }) {
                 {snapshot.ops[i - 1] === "-" ? "−" : "+"}
               </button>
             )}
-            <span className="denk-expr__num" data-denk-num={i}>
+            <span
+              className={`denk-expr__num is-term${termIndexForRing(snapshot, i) === selectedTerm ? " is-selected" : ""}`}
+              data-denk-num={i}
+              data-denk-term={termIndexForRing(snapshot, i) ?? undefined}
+              style={
+                { "--term-color": termColor(termIndexForRing(snapshot, i) ?? i) } as CSSProperties
+              }
+            >
               {cell.kind === "number" ? cell.value : "?"}
             </span>
           </Fragment>
@@ -271,7 +282,15 @@ export function DenkilitStage({ api }: { api: DenkApi }) {
       >
         {windowCells.map((cell, i) =>
           cell.kind === "number" ? (
-            <span key={i} className="denk-expr__num" data-denk-num={i}>
+            <span
+              key={i}
+              className={`denk-expr__num is-term${termIndexForRing(snapshot, i) === selectedTerm ? " is-selected" : ""}`}
+              data-denk-num={i}
+              data-denk-term={termIndexForRing(snapshot, i) ?? undefined}
+              style={
+                { "--term-color": termColor(termIndexForRing(snapshot, i) ?? i) } as CSSProperties
+              }
+            >
               {cell.value}
             </span>
           ) : (
@@ -297,23 +316,35 @@ export function DenkilitStage({ api }: { api: DenkApi }) {
     <div className="denk-hud" data-denk-hud>
       {exprNode}
       <div className="denk-readers">
-        {snapshot.readers.map((reader, i) => (
-          <span
-            key={i}
-            className={`denk-reader${snapshot.matched[i] ? " is-hit" : ""}`}
-            data-denk-reader={i}
-            data-matched={snapshot.matched[i] ? "true" : "false"}
-            data-denk-target={reader.target}
-            data-denk-value={snapshot.values[i]}
-          >
-            <span className="denk-reader__label">{readerLabel(snapshot, i)}</span>
-            <span className="denk-reader__target">{reader.target}</span>
-            <span className="denk-reader__eq" aria-hidden="true">
-              ←
+        {snapshot.readers.map((reader, i) => {
+          const isIsin = snapshot.mode === "isin";
+          const isMinus = reader.op === "-";
+          return (
+            <span
+              key={i}
+              className={`denk-reader${isIsin ? ` denk-reader--isin${isMinus ? " is-minus" : " is-plus"}` : ""}${snapshot.matched[i] ? " is-hit" : ""}`}
+              data-denk-reader={i}
+              data-matched={snapshot.matched[i] ? "true" : "false"}
+              data-denk-target={reader.target}
+              data-denk-value={snapshot.values[i]}
+              data-denk-reader-op={isIsin ? reader.op : undefined}
+              aria-label={
+                isIsin
+                  ? `${STR.readerDirLabel(reader.dir)}, ${isMinus ? "eksi" : "artı"}`
+                  : undefined
+              }
+            >
+              <span className={isIsin ? "denk-reader__dir" : "denk-reader__label"}>
+                {readerLabel(snapshot, i)}
+              </span>
+              <span className="denk-reader__target">{reader.target}</span>
+              <span className="denk-reader__eq" aria-hidden="true">
+                {isIsin ? "=" : "←"}
+              </span>
+              <span className="denk-reader__value">{snapshot.values[i]}</span>
             </span>
-            <span className="denk-reader__value">{snapshot.values[i]}</span>
-          </span>
-        ))}
+          );
+        })}
       </div>
       <span className="denk-hint">{modeHint(snapshot.mode)}</span>
     </div>

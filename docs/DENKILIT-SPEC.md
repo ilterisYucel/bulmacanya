@@ -8,7 +8,7 @@ review_date: 2026-12-23
 # DENKİLİT — SPEC
 
 > **İş akışı aşaması:** 1/5 — SPEC (AGENTS.md "Geliştirme İş Akışı").
-> **Durum:** ✅ Approved (2026-12-23) + **Revizyon K28 (Denklem Kadranı işaret butonları · Çark Denklemi modu · geometri sıkılaştırma — 2026-12-23 onaylı — yürürlükteki tasarım)** — geliştirme sürüyor.
+> **Durum:** ✅ Approved (2026-12-23) + **Revizyon K28** + **Revizyon K29 (halka→terim renk eşlemesi + isin ışın rengi = işaret rengi — 2026-12-24 onaylı — yürürlükteki tasarım)** — geliştirme sürüyor.
 > **İlişkili:** [SPEC-SABLONU](SPEC-SABLONU.md), [DESIGN-LANGUAGE](DESIGN-LANGUAGE.md), [SKILL-SISTEMI-SPEC](SKILL-SISTEMI-SPEC.md), [TAS-USTASI-SPEC](TAS-USTASI-SPEC.md), [README §2 / §4 / §7](../README.md), [AGENTS-GAMES.md](../AGENTS-GAMES.md)
 > **Karar tarihi:** 2026-12-23 (plan görüşmesi: isim Denkilit, 3 mod, skill etiketi, yıldızsız skor onaylandı; K28 revizyonu: mod seti denklem/cark/isin, kompakt işaretler, büyük sayı çipleri).
 
@@ -35,6 +35,26 @@ review_date: 2026-12-23
 5. **AK-28.5 — GIVEN** tüm kadranlar çözümde ama işaret yanlış **WHEN** ipucu istenir **THEN** işaret çözüme gelir; her şey doğruyken `hintAvailable=false`.
 6. **AK-28.6 — GIVEN** 360px genişlikte `denklem` Zor / `cark` Zor / `isin` Zor **WHEN** layout hesaplanır **THEN** `valid=true`, `token ≥ 24`, sayı çipi `≥ 0.84 token`.
 7. **AK-28.7 — GIVEN** 200 tohum × 3 kademe rastgele dönüş + işaret değişimi **WHEN** ipucu döngüsü uygulanır **THEN** daima zafer; değişmezler tutarlı.
+
+## 0.2 REVİZYON K29 — HALKA→TERİM RENK EŞLEMESİ + IŞIN RENGİ (2026-12-24)
+
+> Denklem Kadranı'nda işaretler HUD'a taşındığından (K28) "halkanın tepesindeki sayı üstteki ifadenin hangi terimidir?" bağı ilk bakışta görünmüyordu; `isin`de de ışın ile işlem (+/−) arasındaki bağ yalnız merkez rozetle kuruluyordu. K29 iki moda görsel eşleme ekler (saf UI; model değişmez).
+
+| Kod | Karar | Sonuç |
+| :-- | :---- | :---- |
+| K29.1 | **Halka→terim renk eşlemesi (`denklem` + `cark`):** 12 hizasındaki (okunan) sayı çipi, denklemdeki terimle aynı **terim rengini** kenarlık olarak taşır (`--term-color`). Terim renkleri op dolgularından ayrı kanal: cyan · pembe · limon · mavi · turuncu (5 terime kadar; `cark`ta op halkaları atlanır, terim sırası yalnız sayı halkaları). Sade renk — numara rozeti yok | `ui/termColors.ts`, `Dial.tsx`, `DenkilitStage.tsx`, CSS `.is-read` / `.is-term` |
+| K29.2 | **Seçili halka vurgusu:** seçili halkanın okunan çipi kalın halka + parlama, ifadedeki terimi hafif dolgulu → "çevirdiğim halka şu terimi değiştirir" | `.is-selected-ring`, `.denk-expr__num.is-term.is-selected` |
+| K29.3 | **`isin` ışın rengi + yön çipleri = merkez rozet işareti:** `+` ışını mor, `−` ışını amber (rozet dolgularıyla aynı); **her ışın yönündeki sayı çipleri de o ışının renginde halka taşır** (`is-dir` / `is-minus`; okunan yuva = `readerSlot`, 4 yönde birer çip/halka). Hedef tutunca ışın, çipler ve rozet yeşile döner. Zor'da iki `+`/iki `−` aynı renkte — bilinçli kabul (aynı renk = aynı işlem) | `Dial.tsx` `.denk-ray.is-minus` + `.denk-chip--num.is-dir`, CSS |
+| K29.4 | **Metin:** mod ipuçları + ders adımları renk eşlemesini anlatır ("Tepedeki renkli sayı, ifadedeki aynı renkli terime gider"; "mor ışın toplar, amber ışın çıkarır") | `ui/strings.ts` |
+| K29.5 | **`isin` HUD okuyucu çipleri:** soldaki `yön + işaret` etiketi kaldırıldı (küçük ve "2, −2" gibi karışıyordu) — yalnız **yön oku** kalır (büyük/kalın, 21px, işaret renginde); çipin **çerçevesi işaret renginde** (mor `+`, amber `−`, hafif tint); `←` ayırıcısı `isin`de `=` olur (batı okuyla karışmasın); tutunca yeşil. Çipler `flex-wrap` ile responsive kalır. Erişilebilirlik: `aria-label` "Kuzey, artı" + `data-denk-reader-op` | `DenkilitStage.tsx`, `.denk-reader--isin`, `STR.readerDirLabel` |
+
+**K29 GWT:**
+
+1. **AK-29.1 — GIVEN** `denklem` Orta **WHEN** sahne çizilir **THEN** her halkanın okunan çipi `data-denk-read="true"` + `data-denk-term=i`; o çipin `--term-color` değeri ifadedeki `i`. terimin `--term-color` değerine eşit; çipin değeri terimin metnine eşit.
+2. **AK-29.2 — GIVEN** halka döndürülür **WHEN** okunan yuva değişir **THEN** yeni çip işaretlenir, ifade terimi yeni değeri gösterir.
+3. **AK-29.3 — GIVEN** `cark` Orta **WHEN** sahne çizilir **THEN** yalnız sayı halkalarının okunan çipi işaretlenir; terim sırası 0..N−1 ardışık.
+4. **AK-29.4 — GIVEN** `isin` Zor **WHEN** sahne çizilir **THEN** ışın sayısı = okuyucu sayısı; her ışın `data-denk-ray-op` = okuyucu işareti; `−` ışınları `is-minus` sınıfını taşır; açık `+` ve `−` ışınlarının renkleri farklı; **her ışın yönündeki sayı çipleri** (`[data-denk-dir-op]`, sayı = okuyucu × halka) o ışının işaretini taşır ve `+`/`−` çiplerinin gölge-halka renkleri farklıdır.
+5. **AK-29.5 — GIVEN** `isin` **WHEN** HUD çizilir **THEN** her okuyucu çipinde yalnız yön oku vardır (`+`/`−` glifi yok), `is-plus`/`is-minus` sınıfı işaretle uyumlu ve `+`/`−` çiplerinin çerçeve renkleri farklıdır.
 
 ## 1. Amaç ve Bağlam
 

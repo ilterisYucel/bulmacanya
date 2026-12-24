@@ -2,9 +2,11 @@ import { IonApp, IonContent, IonPage } from "@ionic/react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   coinHintHost,
+  getSessionVersion,
   pauseActiveModule,
   registerGame,
   resumeActiveModule,
+  subscribeSession,
 } from "../features/game-shell";
 import {
   closeCoinShop,
@@ -27,6 +29,8 @@ import { DesenCarkiHub } from "../pages/desen-carki-hub";
 import { EzberciHub } from "../pages/ezberci-hub";
 import { TasUstasiHub } from "../pages/tas-ustasi-hub";
 import { DenkilitHub } from "../pages/denkilit-hub";
+import { DenklemKurduHub } from "../pages/denklem-kurdu-hub";
+import { DilliDudukHub } from "../pages/dilliduduk-hub";
 import type { ShapetrisHintHost } from "@bulmacanya/games/shapetris";
 import type { Game7HintHost } from "@bulmacanya/games/game7";
 import type { DuseninDostuHintHost } from "@bulmacanya/games/dusenin-dostu";
@@ -35,6 +39,8 @@ import { HINT_COSTS as ISINCI_HINT_COSTS } from "@bulmacanya/games/isinci/hints"
 import { HINT_COSTS as EZBER_HINT_COSTS } from "@bulmacanya/games/ezberci/hints";
 import { HINT_COSTS as TAS_USTASI_HINT_COSTS } from "@bulmacanya/games/tas-ustasi/hints";
 import { HINT_COSTS as DENKILIT_HINT_COSTS } from "@bulmacanya/games/denkilit/hints";
+import { HINT_COSTS as DENKLEM_KURDU_HINT_COSTS } from "@bulmacanya/games/denklem-kurdu/hints";
+import { HINT_COSTS as DILLIDUDUK_HINT_COSTS } from "@bulmacanya/games/dilliduduk/hints";
 import { HINT_COSTS as SHAPETRIS_HINT_COSTS } from "@bulmacanya/games/shapetris/hints";
 import { HINT_COSTS as GAME7_HINT_COSTS } from "@bulmacanya/games/game7/hints";
 import { HINT_COSTS as DUSENIN_HINT_COSTS } from "@bulmacanya/games/dusenin-dostu/hints";
@@ -59,6 +65,10 @@ const ezberciHintHost: EzberHintHost = coinHintHost(EZBER_HINT_COSTS);
 const tasUstasiHintHost = coinHintHost(TAS_USTASI_HINT_COSTS);
 // Denkilit ipucu coin ile: Halka Göster 1 coin (K7).
 const denkilitHintHost = coinHintHost(DENKILIT_HINT_COSTS);
+// DenklemKurdu ipucu coin ile: İpucu 1 coin (K9).
+const denklemKurduHintHost = coinHintHost(DENKLEM_KURDU_HINT_COSTS);
+// DilliDüdük ipucu coin ile: Eşini Göster 1 coin (K10).
+const dillidudukHintHost = coinHintHost(DILLIDUDUK_HINT_COSTS);
 
 // Faz 1: Shapetris — apps/games paketinden lazy yüklenir (FR-4.2).
 registerGame("shapetris", async () => {
@@ -114,6 +124,18 @@ registerGame("denkilit", async () => {
   return { default: new DenkilitModule({ hintHost: denkilitHintHost }) };
 });
 
+// DenklemKurdu — denklem + gizli kelime + saatlik günlük seri; ipuçları coin ile.
+registerGame("denklem-kurdu", async () => {
+  const { DenklemKurduModule } = await import("@bulmacanya/games/denklem-kurdu");
+  return { default: new DenklemKurduModule({ hintHost: denklemKurduHintHost }) };
+});
+
+// DilliDüdük — dil kelimesi öğrenme (kasa kilit çarkları + MP3 telaffuz); ipucu coin ile.
+registerGame("dilliduduk", async () => {
+  const { DilliDudukModule } = await import("@bulmacanya/games/dilliduduk");
+  return { default: new DilliDudukModule({ hintHost: dillidudukHintHost }) };
+});
+
 type View =
   | "home"
   | "shapetris-hub"
@@ -124,7 +146,9 @@ type View =
   | "desen-carki-hub"
   | "ezberci-hub"
   | "tas-ustasi-hub"
-  | "denkilit-hub";
+  | "denkilit-hub"
+  | "denklem-kurdu-hub"
+  | "dilliduduk-hub";
 
 const HUB_VIEWS: Record<GameId, View> = {
   shapetris: "shapetris-hub",
@@ -136,12 +160,16 @@ const HUB_VIEWS: Record<GameId, View> = {
   ezberci: "ezberci-hub",
   "tas-ustasi": "tas-ustasi-hub",
   denkilit: "denkilit-hub",
+  "denklem-kurdu": "denklem-kurdu-hub",
+  dilliduduk: "dilliduduk-hub",
 };
 
 export function App() {
   const [view, setView] = useState<View>("home");
   const settings = useSettings();
   const shopOpen = useSyncExternalStore(subscribeCoinShop, isCoinShopOpen, () => false);
+  // Oyun açılış/kapanışında (exit) App yeniden render olur → alttaki hub taze veriyi okur.
+  useSyncExternalStore(subscribeSession, getSessionVersion, () => 0);
 
   // K16/K18: oyun ekranlarındaki coin chip'i / HintSheet "Coin al" bu köprüyle vitrini açar
   // (oyun duraklatılır); bakiye profil store'undan reaktif okunur.
@@ -180,8 +208,12 @@ export function App() {
               <EzberciHub onBack={() => setView("home")} />
             ) : view === "tas-ustasi-hub" ? (
               <TasUstasiHub onBack={() => setView("home")} />
-            ) : (
+            ) : view === "denkilit-hub" ? (
               <DenkilitHub onBack={() => setView("home")} />
+            ) : view === "denklem-kurdu-hub" ? (
+              <DenklemKurduHub onBack={() => setView("home")} />
+            ) : (
+              <DilliDudukHub onBack={() => setView("home")} />
             )}
           </IonContent>
         </IonPage>

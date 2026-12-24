@@ -17,13 +17,15 @@ export const STR = {
   tutorialTitle: "Nasıl Oynanır?",
   victory: "Kadran açıldı!",
   tooSmall: "Ekran çok küçük — daha büyük bir alan gerekli.",
-  denklemHint: "Kadranları döndür, işarete dokun: ifade hedefi tutsun",
-  carkHint: "Sayı ve işaret halkalarını döndür: ifade hedefi tutsun",
-  isinHint: "Işınların hepsi hedefine ulaşsın: + toplar, − çıkarır",
+  denklemHint: "Kadranları döndür, işarete dokun: ifade hedefi tutsun · renkler halkayı terime bağlar",
+  carkHint: "Sayı ve işaret halkalarını döndür: ifade hedefi tutsun · renkler halkayı terime bağlar",
+  isinHint: "Işınların hepsi hedefine ulaşsın: mor ışın toplar (+), amber ışın çıkarır (−) · yönlerdeki sayılar ışının rengini taşır",
   ringLabel: (ring: number) => `${ring + 1}. halka`,
   opLabel: (index: number, symbol: string, editable: boolean) =>
     `${index + 1}. işaret: ${symbol === "-" ? "eksi" : "artı"}${editable ? " — değiştir" : ""}`,
   reverseLabel: "Ters yön",
+  readerDirLabel: (dir: "kuzey" | "guney" | "dogu" | "bati") =>
+    ({ kuzey: "Kuzey", guney: "Güney", dogu: "Doğu", bati: "Batı" })[dir],
   forwardLabel: "Saat yönü",
   winLine: (moves: number, gain: number) => `${moves} hamle · Kazanç +${gain}`,
 } as const;
@@ -33,7 +35,7 @@ export const TUTORIAL: Record<DenkMode, { title: string; steps: readonly string[
   denklem: {
     title: "Denklem Kadranı",
     steps: [
-      "Kadranı sürükleyerek ya da halkasına dokunarak döndür; üstteki ifade bir denklem gösterir.",
+      "Kadranı sürükleyerek ya da halkasına dokunarak döndür; üstteki ifade bir denklem gösterir. Tepedeki renkli sayı, ifadedeki aynı renkli terime gider.",
       "İfade hedefi tutana dek kadranları çevir; işaret butonuna dokunarak + ↔ − yapabilirsin (Kolay'da sabit +).",
     ],
   },
@@ -47,7 +49,7 @@ export const TUTORIAL: Record<DenkMode, { title: string; steps: readonly string[
   isin: {
     title: "İşaret Işınları",
     steps: [
-      "Her ışın bir işlemdir: artı işareti toplar, eksi işareti çıkarır; kadranlar ortaktır.",
+      "Her ışın bir işlemdir: mor ışın toplar (+), amber ışın çıkarır (−); yönlerdeki sayılar o ışının rengini taşır, kadranlar ortaktır.",
       "Kadranları çevirip tüm ışınların hedefini aynı anda tut.",
     ],
   },

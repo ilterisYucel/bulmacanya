@@ -17,7 +17,9 @@ export type GameId =
   | "desen-carki"
   | "ezberci"
   | "tas-ustasi"
-  | "denkilit";
+  | "denkilit"
+  | "denklem-kurdu"
+  | "dilliduduk";
 
 export interface GameInfo {
   id: GameId;
@@ -120,6 +122,28 @@ export const GAME_CATALOG: readonly GameInfo[] = [
     skills: [
       { id: "hesaplama", weight: 1 },
       { id: "dikkat", weight: 0.5 },
+    ],
+  },
+  {
+    id: "denklem-kurdu",
+    titleKey: "games.denklem-kurdu.title",
+    descriptionKey: "games.denklem-kurdu.description",
+    icon: "wolf",
+    skills: [
+      { id: "hesaplama", weight: 1 },
+      { id: "zeka", weight: 0.6 },
+      { id: "kelime", weight: 0.3 },
+    ],
+  },
+  {
+    id: "dilliduduk",
+    titleKey: "games.dilliduduk.title",
+    descriptionKey: "games.dilliduduk.description",
+    icon: "whistle",
+    skills: [
+      { id: "kelime", weight: 1 },
+      { id: "hafiza", weight: 0.6 },
+      { id: "zeka", weight: 0.3 },
     ],
   },
 ];

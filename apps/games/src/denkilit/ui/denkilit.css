@@ -60,6 +60,22 @@
   line-height: 1;
 }
 
+/* K29: terim renk kenarlığı — halkadaki okunan sayıyla eşleşir (cyan/pembe/…). */
+.denk-expr__num.is-term {
+  padding-bottom: 2px;
+  border-bottom: 3px solid var(--term-color, transparent);
+  border-radius: 4px;
+}
+
+.denk-expr__num.is-term.is-selected {
+  background: color-mix(in srgb, var(--term-color, #94a3b8) 22%, transparent);
+}
+
+.denk-expr.is-hit .denk-expr__num.is-term {
+  border-bottom-color: rgba(255, 255, 255, 0.8);
+  background: transparent;
+}
+
 .denk-expr__op {
   display: inline-grid;
   place-items: center;
@@ -150,9 +166,42 @@
     color 0.15s ease;
 }
 
+/* K29: isin okuyucu çipleri — çerçeve işaret renginde (mor +, amber −),
+   yön oku büyük/kalın; +/− glifi kalktı (renk + çerçeve zaten anlatıyor). */
+.denk-reader--isin {
+  gap: 6px;
+  padding: 4px 11px;
+  border-width: 2px;
+}
+
+.denk-reader--isin.is-plus {
+  border-color: color-mix(in srgb, var(--bc-color-primary) 70%, transparent);
+  background: color-mix(in srgb, var(--bc-color-primary) 8%, var(--bc-color-card));
+}
+
+.denk-reader--isin.is-minus {
+  border-color: color-mix(in srgb, var(--bc-color-secondary) 75%, transparent);
+  background: color-mix(in srgb, var(--bc-color-secondary) 10%, var(--bc-color-card));
+}
+
+.denk-reader__dir {
+  font-size: 21px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--bc-color-primary);
+}
+
+.denk-reader--isin.is-minus .denk-reader__dir {
+  color: var(--bc-color-secondary);
+}
+
 .denk-reader.is-hit {
   border-color: var(--bc-color-success);
   background: color-mix(in srgb, var(--bc-color-success) 18%, var(--bc-color-card));
+  color: var(--bc-color-success);
+}
+
+.denk-reader.is-hit .denk-reader__dir {
   color: var(--bc-color-success);
 }
 
@@ -265,6 +314,49 @@
     0 2px 6px rgba(59, 37, 5, 0.35);
 }
 
+/* K29: okunan yuva — 12 hizasındaki sayı, denklemdeki terimin rengiyle halkalanır. */
+.denk-chip--num.is-read {
+  border-color: var(--term-color, #ffffff);
+  box-shadow:
+    inset 0 -2px 3px rgba(15, 23, 42, 0.18),
+    inset 0 2px 2px rgba(255, 255, 255, 0.95),
+    0 0 0 3px var(--term-color, #ffffff),
+    0 0 12px color-mix(in srgb, var(--term-color, #ffffff) 55%, transparent);
+}
+
+.denk-chip--num.is-read.is-selected-ring {
+  box-shadow:
+    inset 0 -2px 3px rgba(15, 23, 42, 0.18),
+    inset 0 2px 2px rgba(255, 255, 255, 0.95),
+    0 0 0 4px var(--term-color, #ffffff),
+    0 0 18px color-mix(in srgb, var(--term-color, #ffffff) 70%, transparent);
+}
+
+/* K29: isin — işın yönündeki sayı çipleri, ışının işlemiyle aynı renk halka taşır. */
+.denk-chip--num.is-dir {
+  box-shadow:
+    inset 0 -2px 3px rgba(15, 23, 42, 0.18),
+    inset 0 2px 2px rgba(255, 255, 255, 0.95),
+    0 0 0 3px var(--bc-color-primary),
+    0 0 12px color-mix(in srgb, var(--bc-color-primary) 45%, transparent);
+}
+
+.denk-chip--num.is-dir.is-minus {
+  box-shadow:
+    inset 0 -2px 3px rgba(59, 37, 5, 0.2),
+    inset 0 2px 2px rgba(255, 255, 255, 0.8),
+    0 0 0 3px var(--bc-color-secondary),
+    0 0 12px color-mix(in srgb, var(--bc-color-secondary) 45%, transparent);
+}
+
+.denk-chip--num.is-dir.is-hit {
+  box-shadow:
+    inset 0 -2px 3px rgba(15, 23, 42, 0.18),
+    inset 0 2px 2px rgba(255, 255, 255, 0.95),
+    0 0 0 3px var(--bc-color-success),
+    0 0 14px color-mix(in srgb, var(--bc-color-success) 55%, transparent);
+}
+
 /* Operatör rozetleri: dolgun renkli — sayılar arasında göze çarpar (K28). */
 .denk-chip--op {
   border: 2px solid var(--bc-color-primary);
@@ -342,16 +434,24 @@
     0 0 12px color-mix(in srgb, var(--bc-color-success) 55%, transparent);
 }
 
-/* Işın çizgileri (isin) */
+/* Işın çizgileri (isin) — K29: renk = merkez rozetin işlemi (mor +, amber −) */
 .denk-ray {
   position: absolute;
   z-index: 0;
   display: block;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--bc-color-border) 85%, transparent);
+  background: color-mix(in srgb, var(--bc-color-primary) 55%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--bc-color-primary) 30%, transparent);
   transform-origin: 0 50%;
   pointer-events: none;
-  transition: background 0.15s ease;
+  transition:
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.denk-ray.is-minus {
+  background: color-mix(in srgb, var(--bc-color-secondary) 65%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--bc-color-secondary) 35%, transparent);
 }
 
 .denk-ray.is-hit {

@@ -407,6 +407,20 @@ describe.skipIf(!RUN)("Denktaş e2e — 3 mod × 3 kademe", () => {
     expect(turned.clicks).toBe(straight.clicks + 1);
   }, 60000);
 
+  test("Hub tazeliği: oyundan çıkınca alttaki hub ilerlemeyi anında gösterir (navigasyon yok)", async () => {
+    const page = await newPage({ coins: 200 });
+    await launch(page, "İşlem Zinciri", "Kolay");
+    const { end } = await solve(page);
+    expect(end.phase).toBe("victory");
+    await page.waitForSelector(".level-end", { timeout: 5000 });
+    // Çıkış (modal ghost butonu) → hub aynı görünümde, remount olmadan tazelenir.
+    await page.locator(".level-end .game-btn--ghost").click();
+    await page.waitForSelector(".game-hero__howto");
+    const card = page.locator("ion-card", { hasText: "İşlem Zinciri" });
+    expect(await card.locator("ion-button").first().innerText()).toContain("Devam Et (Kolay 2)");
+    expect(await card.locator(".hub-card__progress").innerText()).toContain("Kolay 1");
+  }, 60000);
+
   test("AK-21.3/K21.6: moda özel 2 adımlık ders ilk açılışta; 'Nasıl Oynanır?' tekrar açar", async () => {
     const page = await newPage();
     await launch(page, "İşlem Zinciri", "Kolay", false);

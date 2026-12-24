@@ -13,6 +13,11 @@ export { RU_ALPHABET, RU_WORDS } from "./content/ru-words";
 export { LANGUAGES, type Language } from "./content/language";
 export { CATEGORY_LABELS } from "./content/categories";
 export {
+  DILLIDUDUK_WORDS,
+  type DilliWord,
+  type DilliTier,
+} from "./content/dilliduduk-words";
+export {
   AD_COIN_REWARD,
   AD_DAILY_CAP,
   COIN_PACKS,

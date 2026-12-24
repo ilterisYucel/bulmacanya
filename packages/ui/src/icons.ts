@@ -167,6 +167,15 @@ export const icons = {
     fill: "M11 1.5h2v3.2h-2zM12 10.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z",
     stroke: "M12 3.6a8.4 8.4 0 1 0 0 16.8 8.4 8.4 0 0 0 0-16.8ZM12 7.4a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2Z",
   },
+  wolf: {
+    // Kurt başı (DenklemKurdu): sivri kulaklı yüz silueti, iki göz deliği.
+    fill: "M3 2l6 5h6l6-5-1 7 2 5-4 7H6l-4-7 2-5-1-7ZM8.5 12a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2ZM15.5 12a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2Z",
+  },
+  whistle: {
+    // Düdük (DilliDüdük): ağızlık + yuvarlak gövde (delikli) + ses dalgaları.
+    fill: "M2 10h4v4H2zM6 8h6a5 5 0 0 1 5 5v1a5 5 0 0 1-5 5H9a3 3 0 0 1-3-3V8Zm7 3.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z",
+    stroke: "M19 8c1.5 1 2.5 2.5 2.5 4.5S20.5 16 19 17",
+  },
 } as const satisfies Record<string, IconShape>;
 
 export type IconName = keyof typeof icons;

@@ -405,4 +405,128 @@ describe.skipIf(!RUN)("Denkilit e2e — 3 mod × 3 kademe (K28)", () => {
     expect(after.moves).toBeGreaterThanOrEqual(1);
     expect(after.rotations[0]).not.toBe(start.rotations[0]);
   }, 60000);
+
+  test("K29: halka→terim renk eşlemesi (denklem/cark) + isin ışın rengi = işaret rengi", async () => {
+    const page = await newPage({ coins: 0 });
+    const start = await launch(page, "Denklem Kadranı", "Orta");
+    const map = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-denk-read="true"]')].map((chip) => ({
+        ring: Number(chip.dataset.denkRing),
+        term: Number(chip.dataset.denkTerm),
+        color: chip.style.getPropertyValue("--term-color").trim(),
+        value: Number(chip.dataset.value),
+      })),
+    );
+    expect(map.length).toBe(start.rings);
+    for (const item of map) {
+      const termEl = page.locator(`[data-denk-num="${item.ring}"]`);
+      expect(await termEl.getAttribute("data-denk-term")).toBe(String(item.term));
+      expect(
+        await termEl.evaluate((el) =>
+          (el as HTMLElement).style.getPropertyValue("--term-color").trim(),
+        ),
+      ).toBe(item.color);
+      expect(item.color).not.toBe("");
+      expect(await termEl.innerText()).toBe(String(item.value));
+    }
+    // Döndürünce okunan çip yeni yuvaya geçer, ifade terimi de yeni değeri gösterir.
+    await setRotation(page, 0, (start.rotations[0]! + 1) % start.slots[0]!);
+    const rotated = await page.evaluate(() => {
+      const chip = document.querySelector<HTMLElement>('[data-denk-ring="0"][data-denk-read="true"]');
+      const term = document.querySelector<HTMLElement>('[data-denk-num="0"]');
+      return { chipValue: chip?.dataset.value, termText: term?.innerText };
+    });
+    expect(rotated.chipValue).toBe(rotated.termText);
+    await page.evaluate(
+      () => (window as unknown as { __denkilit: Bridge }).__denkilit.exit(),
+    );
+    await page.waitForSelector(".game-hero__howto");
+
+    // cark: yalnız sayı halkalarının okunan çipi işaretlenir (op halkaları hariç).
+    await launch(page, "Çark Denklemi", "Orta");
+    const cark = await snap(page);
+    const reads = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-denk-read="true"]')].map((c) => ({
+        kind: c.dataset.cellKind,
+        term: Number(c.dataset.denkTerm),
+      })),
+    );
+    expect(reads.every((r) => r.kind === "number")).toBe(true);
+    const numberRings = cark.cells.filter((ring) => ring[0]!.kind === "number").length;
+    expect(reads.length).toBe(numberRings);
+    expect(reads.map((r) => r.term)).toEqual(reads.map((_, i) => i));
+    await page.evaluate(
+      () => (window as unknown as { __denkilit: Bridge }).__denkilit.exit(),
+    );
+    await page.waitForSelector(".game-hero__howto");
+
+    // isin: ışın rengi = merkez rozetin işareti (+ mor, − amber).
+    await launch(page, "İşaret Işınları", "Zor");
+    const isin = await snap(page);
+    const rays = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("[data-denk-ray]")].map((r) => ({
+        op: r.dataset.denkRayOp,
+        minus: r.classList.contains("is-minus"),
+        hit: r.classList.contains("is-hit"),
+        bg: getComputedStyle(r).backgroundColor,
+      })),
+    );
+    expect(rays.length).toBe(isin.readers.length);
+    for (let i = 0; i < rays.length; i++) {
+      expect(rays[i]!.op).toBe(isin.readers[i]!.op);
+      expect(rays[i]!.minus).toBe(isin.readers[i]!.op === "-");
+    }
+    const open = rays.filter((r) => !r.hit);
+    const plus = open.find((r) => r.op === "+");
+    const minus = open.find((r) => r.op === "-");
+    expect(plus).toBeDefined();
+    expect(minus).toBeDefined();
+    expect(plus!.bg).not.toBe(minus!.bg);
+
+    // K29: ışın yönündeki her sayı çipi, o ışının işaretiyle aynı renk halka taşır.
+    const dirChips = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("[data-denk-dir-op]")].map((c) => ({
+        op: c.dataset.denkDirOp,
+        minus: c.classList.contains("is-minus"),
+        hit: c.classList.contains("is-hit"),
+        shadow: getComputedStyle(c).boxShadow,
+      })),
+    );
+    expect(dirChips.length).toBe(isin.readers.length * isin.rings);
+    for (const chip of dirChips) {
+      expect(chip.minus).toBe(chip.op === "-");
+    }
+    const openChips = dirChips.filter((c) => !c.hit);
+    const plusChip = openChips.find((c) => c.op === "+");
+    const minusChip = openChips.find((c) => c.op === "-");
+    expect(plusChip).toBeDefined();
+    expect(minusChip).toBeDefined();
+    expect(plusChip!.shadow).not.toBe(minusChip!.shadow);
+
+    // K29: HUD okuyucu çipleri — yalnız yön oku (büyük/kalın), +/− glifi yok;
+    // çerçeve işaret renginde (is-plus/is-minus).
+    const readers = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("[data-denk-reader]")].map((el) => ({
+        op: el.dataset.denkReaderOp,
+        plus: el.classList.contains("is-plus"),
+        minus: el.classList.contains("is-minus"),
+        arrow: el.querySelector(".denk-reader__dir")?.textContent?.trim() ?? "",
+        text: el.textContent ?? "",
+        border: getComputedStyle(el).borderTopColor,
+      })),
+    );
+    expect(readers.length).toBe(isin.readers.length);
+    for (const r of readers) {
+      expect(r.minus).toBe(r.op === "-");
+      expect(r.plus).toBe(r.op === "+");
+      expect(["↑", "↓", "→", "←"]).toContain(r.arrow);
+      expect(r.text.includes("+")).toBe(false);
+      expect(r.text.includes("−")).toBe(false);
+    }
+    const readerPlus = readers.find((r) => r.op === "+");
+    const readerMinus = readers.find((r) => r.op === "-");
+    expect(readerPlus).toBeDefined();
+    expect(readerMinus).toBeDefined();
+    expect(readerPlus!.border).not.toBe(readerMinus!.border);
+  }, 90000);
 });

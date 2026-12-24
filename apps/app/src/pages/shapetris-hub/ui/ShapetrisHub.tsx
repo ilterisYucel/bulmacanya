@@ -281,12 +281,6 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
                     );
                   })}
                 </div>
-                <p className="hub-card__progress">
-                  {DIFFICULTIES.map(
-                    (d) =>
-                      `${t(`tier.${d.id}` as TrKey)} ${dailySolvedCount(d.id, dailyProgress)}/${DAILY_SLOTS}`,
-                  ).join(" · ")}
-                </p>
               </IonCardContent>
             </IonCard>
 

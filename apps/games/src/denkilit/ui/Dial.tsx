@@ -7,10 +7,11 @@
  * çipler aynı değişkenle ters dönüp dik kalır. Stage'deki rAF döngüsü
  * hedef rotasyona yumuşak yaklaşır (sürükleme/buton/ipucu akıcı hissettirir).
  */
-import type { MutableRefObject } from "react";
+import type { CSSProperties, MutableRefObject } from "react";
 import { chipSize, ringRadius, type DenkLayout } from "../model/layout";
-import { RAY_INDEX } from "../model/puzzle";
+import { RAY_INDEX, readerSlot } from "../model/puzzle";
 import type { DenkSnapshot, ReaderDir } from "../model/types";
+import { termColor, termIndexForRing } from "./termColors";
 
 export const DIR_GLYPH: Record<ReaderDir, string> = {
   kuzey: "↑",
@@ -62,7 +63,9 @@ export function DenkDial({
           return (
             <span
               key={`ray-${i}`}
-              className={`denk-ray${snapshot.matched[i] ? " is-hit" : ""}`}
+              className={`denk-ray${reader.op === "-" ? " is-minus" : ""}${snapshot.matched[i] ? " is-hit" : ""}`}
+              data-denk-ray={i}
+              data-denk-ray-op={reader.op}
               style={{
                 left: layout.cx,
                 top: layout.cy,
@@ -131,6 +134,27 @@ export function DenkDial({
         const radius = ringRadius(layout, ring);
         const stepDeg = 360 / n;
         const size = chipSize(snapshot.mode, n, ring, layout.token);
+        // K29: denklem/cark — 12 hizasındaki (okunan) sayı = HUD terimi (renk eşlemesi).
+        const readSlot = hasTopWindow
+          ? readerSlot(snapshot.mode, "kuzey", n, snapshot.rotations[ring] ?? 0)
+          : -1;
+        const term = termIndexForRing(snapshot, ring);
+        // K29: isin — her işın yönündeki sayı çipi, o ışının işaretiyle aynı renk halka taşır.
+        const isinMarks = new Map<number, { op: "+" | "-"; hit: boolean }>();
+        if (isIsin) {
+          snapshot.readers.forEach((reader, i) => {
+            const slot = readerSlot(
+              snapshot.mode,
+              reader.dir,
+              n,
+              snapshot.rotations[ring] ?? 0,
+            );
+            isinMarks.set(slot, {
+              op: reader.op === "-" ? "-" : "+",
+              hit: snapshot.matched[i] ?? false,
+            });
+          });
+        }
         return (
           <div
             key={`ring-${ring}`}
@@ -171,21 +195,33 @@ export function DenkDial({
                   </span>
                 );
               }
+              const isRead = term !== null && slot === readSlot;
+              const readStyle: CSSProperties = isRead
+                ? ({ "--term-color": termColor(term) } as CSSProperties)
+                : {};
+              const mark = isinMarks.get(slot);
+              const dirClass = mark
+                ? ` is-dir${mark.op === "-" ? " is-minus" : ""}${mark.hit ? " is-hit" : ""}`
+                : "";
               return (
                 <span
                   key={`${ring}-${slot}`}
-                  className={`denk-chip denk-chip--num${cell.value >= 10 ? " is-ten" : ""}`}
+                  className={`denk-chip denk-chip--num${cell.value >= 10 ? " is-ten" : ""}${isRead ? " is-read" : ""}${isRead && ring === selectedRing ? " is-selected-ring" : ""}${dirClass}`}
                   style={{
                     left: x,
                     top: y,
                     width: size,
                     height: size,
                     fontSize: size * (cell.value >= 10 ? 0.4 : 0.52),
+                    ...readStyle,
                   }}
                   data-denk-ring={ring}
                   data-denk-slot={slot}
                   data-cell-kind="number"
                   data-value={cell.value}
+                  data-denk-term={isRead && term !== null ? term : undefined}
+                  data-denk-read={isRead ? "true" : undefined}
+                  data-denk-dir-op={mark?.op}
                 >
                   <span className="denk-chip__num">{cell.value}</span>
                 </span>
