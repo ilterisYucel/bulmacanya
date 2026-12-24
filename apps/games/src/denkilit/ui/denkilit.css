@@ -1,0 +1,488 @@
+/**
+ * Denkilit sahne stilleri (SPEC K8/K9): tema arka planı üzerinde DOM kadran,
+ * sayı/op çipleri, okuyucu ışınları/pencereleri. Renkler --bc-* token'ları.
+ */
+
+.denkilit-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--bc-font-family);
+  color: var(--bc-color-text);
+}
+
+/* --- HUD --- */
+.denk-hud {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(96%, 560px);
+  pointer-events: none;
+}
+
+.denk-expr {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 18px;
+  border: 1px solid var(--bc-color-border);
+  background: var(--bc-color-card);
+  color: var(--bc-color-text);
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.12);
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.denk-expr.is-hit {
+  border-color: var(--bc-color-success);
+  background: var(--bc-color-success);
+  color: #ffffff;
+}
+
+.denk-expr__num,
+.denk-expr__val {
+  padding: 0 2px;
+  line-height: 1;
+}
+
+.denk-expr__op {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 28px;
+  color: var(--bc-color-primary);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.denk-expr__op.is-minus {
+  color: var(--bc-color-secondary);
+}
+
+.denk-expr__eq {
+  opacity: 0.55;
+  font-weight: 800;
+}
+
+/* denklem: HUD işaret butonları (dokun = + ↔ −) */
+.denk-opbtn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--bc-color-primary) 60%, transparent);
+  background: color-mix(in srgb, var(--bc-color-primary) 16%, var(--bc-color-card));
+  color: var(--bc-color-primary);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.denk-opbtn.is-minus {
+  border-color: color-mix(in srgb, var(--bc-color-secondary) 65%, transparent);
+  background: color-mix(in srgb, var(--bc-color-secondary) 16%, var(--bc-color-card));
+  color: var(--bc-color-secondary);
+}
+
+.denk-opbtn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: currentColor;
+}
+
+.denk-opbtn:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+.denk-expr.is-hit .denk-opbtn,
+.denk-expr.is-hit .denk-expr__op {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.denk-readers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.denk-reader {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--bc-color-border);
+  background: var(--bc-color-card);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.denk-reader.is-hit {
+  border-color: var(--bc-color-success);
+  background: color-mix(in srgb, var(--bc-color-success) 18%, var(--bc-color-card));
+  color: var(--bc-color-success);
+}
+
+.denk-reader__label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.6;
+}
+
+.denk-reader__target {
+  color: var(--bc-color-secondary);
+}
+
+.denk-reader.is-hit .denk-reader__target {
+  color: inherit;
+}
+
+.denk-reader__eq {
+  opacity: 0.5;
+  font-weight: 600;
+}
+
+.denk-hint {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.65;
+  text-align: center;
+}
+
+/* --- etkileşim yüzeyi --- */
+.denk-surface {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  touch-action: none;
+  cursor: grab;
+}
+
+.denk-surface:active {
+  cursor: grabbing;
+}
+
+/* --- kadran --- */
+.denk-ringguide {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--bc-color-border) 80%, transparent);
+  box-sizing: border-box;
+  pointer-events: none;
+  transition: border-color 0.15s ease;
+}
+
+.denk-ringguide.is-selected {
+  border-color: color-mix(in srgb, var(--bc-color-secondary) 55%, transparent);
+}
+
+/* Halka container'ı --denk-rot ile döner; çipler aynı değişkenle ters dönüp dik kalır. */
+.denk-ring {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform: rotate(calc(-1 * var(--denk-rot, 0deg)));
+  pointer-events: none;
+}
+
+.denk-chip {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%) rotate(var(--denk-rot, 0deg));
+  border-radius: 50%;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Sayı çipleri: dolgun parlak fildişi — koyu rakam; tüm modlarda net. */
+.denk-chip--num {
+  border: 2px solid #f4f7fb;
+  background: linear-gradient(175deg, #ffffff 0%, #e9eef6 52%, #cbd5e4 100%);
+  color: #0f172a;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+  box-shadow:
+    inset 0 -2px 3px rgba(15, 23, 42, 0.18),
+    inset 0 2px 2px rgba(255, 255, 255, 0.95),
+    0 2px 6px rgba(15, 23, 42, 0.3);
+}
+
+/* 10+: altın dolgu (onluk vurgusu). */
+.denk-chip--num.is-ten {
+  border-color: #fde68a;
+  background: linear-gradient(
+    175deg,
+    #fff3c4 0%,
+    #fde68a 45%,
+    var(--bc-color-secondary) 100%
+  );
+  color: #3b2505;
+  text-shadow: none;
+  box-shadow:
+    inset 0 -2px 3px rgba(59, 37, 5, 0.24),
+    inset 0 2px 2px rgba(255, 255, 255, 0.7),
+    0 2px 6px rgba(59, 37, 5, 0.35);
+}
+
+/* Operatör rozetleri: dolgun renkli — sayılar arasında göze çarpar (K28). */
+.denk-chip--op {
+  border: 2px solid var(--bc-color-primary);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--bc-color-primary) 78%, #ffffff),
+    var(--bc-color-primary)
+  );
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.45);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--bc-color-primary) 28%, transparent),
+    0 0 12px color-mix(in srgb, var(--bc-color-primary) 45%, transparent);
+}
+
+.denk-chip--op.is-minus {
+  border-color: var(--bc-color-secondary);
+  background: linear-gradient(160deg, #fde68a, var(--bc-color-secondary));
+  color: #3b2505;
+  text-shadow: none;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--bc-color-secondary) 28%, transparent),
+    0 0 12px color-mix(in srgb, var(--bc-color-secondary) 45%, transparent);
+}
+
+.denk-chip__num {
+  line-height: 1;
+}
+
+.denk-hub {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--bc-color-secondary) 65%, transparent);
+  background: var(--bc-color-card);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+/* isin: merkezde yön→işlem rozetleri (+ mor, − amber; ışın tutunca yeşil halka). */
+.denk-center-op {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid var(--bc-color-primary);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--bc-color-primary) 78%, #ffffff),
+    var(--bc-color-primary)
+  );
+  color: #ffffff;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.45);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--bc-color-primary) 40%, transparent);
+  pointer-events: none;
+}
+
+.denk-center-op.is-minus {
+  border-color: var(--bc-color-secondary);
+  background: linear-gradient(160deg, #fde68a, var(--bc-color-secondary));
+  color: #3b2505;
+  text-shadow: none;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--bc-color-secondary) 40%, transparent);
+}
+
+.denk-center-op.is-hit {
+  border-color: var(--bc-color-success);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--bc-color-success) 60%, transparent),
+    0 0 12px color-mix(in srgb, var(--bc-color-success) 55%, transparent);
+}
+
+/* Işın çizgileri (isin) */
+.denk-ray {
+  position: absolute;
+  z-index: 0;
+  display: block;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bc-color-border) 85%, transparent);
+  transform-origin: 0 50%;
+  pointer-events: none;
+  transition: background 0.15s ease;
+}
+
+.denk-ray.is-hit {
+  background: color-mix(in srgb, var(--bc-color-success) 85%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--bc-color-success) 45%, transparent);
+}
+
+/* Pencere işaretçisi (denklem/cark) */
+.denk-pointer {
+  position: absolute;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  border-left-style: solid;
+  border-left-color: transparent;
+  border-right-style: solid;
+  border-right-color: transparent;
+  border-top-style: solid;
+  border-top-color: var(--bc-color-secondary);
+  pointer-events: none;
+  transition: border-color 0.15s ease;
+}
+
+.denk-pointer--top {
+  transform: translate(-50%, -100%);
+}
+
+.denk-pointer--top.is-hit {
+  border-top-color: var(--bc-color-success);
+}
+
+/* --- kontroller --- */
+.denk-rot {
+  position: absolute;
+  bottom: 12px;
+  z-index: 5;
+}
+
+.denk-rot--left {
+  left: 12px;
+}
+
+.denk-rot--right {
+  right: 12px;
+}
+
+.denk-rotate {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--bc-color-secondary);
+  background: var(--bc-color-card);
+  color: var(--bc-color-secondary);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease;
+}
+
+.denk-rotate:hover {
+  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--bc-color-secondary) 14%, var(--bc-color-card));
+}
+
+.denk-rings {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  max-width: min(60%, 300px);
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--bc-color-border);
+  background: var(--bc-color-card);
+  box-sizing: border-box;
+}
+
+.denk-ring-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--bc-color-border);
+  background: var(--bc-color-background);
+  color: var(--bc-color-text);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.denk-ring-btn.is-selected {
+  border-color: var(--bc-color-secondary);
+  background: color-mix(in srgb, var(--bc-color-secondary) 22%, var(--bc-color-background));
+  color: var(--bc-color-secondary);
+}
+
+.denk-toosmall {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .denk-expr,
+  .denk-opbtn,
+  .denk-reader,
+  .denk-ringguide,
+  .denk-ray,
+  .denk-pointer,
+  .denk-rotate {
+    transition: none;
+  }
+
+  .denk-rotate:hover,
+  .denk-opbtn:hover:not(:disabled) {
+    transform: none;
+  }
+}

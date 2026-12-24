@@ -4,7 +4,7 @@
  * - PIXI: @pixi/react@8 Application + pixiContainer/pixiSprite intrinsic'leri (S7 deseni).
  * - Balonlar snapshot'tan çizilir; sürükleme sahne-lokal (drop'ta api.dropAt).
  * - Fx: game-fx tüketimi — FxController rAF döngüsüyle beslenir (burst/shake/ses).
- * - DOM: başlık (skor/süre/hak-can), hedef göstergesi, Kontrol Et, ipucu, mute,
+ * - DOM: başlık (skor/süre/hak-can), hedef göstergesi, Kontrol Et, ipucu,
  *   modallar (zafer/fail + kurtarma), ders overlay — TÜRKÇE (AK-6.5).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -223,8 +223,8 @@ export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone, sound
   }, [snapshot.phase, layout]);
 
   // Mute aynalama
-  // Ana ayarlar ses kapalıysa oyun sessizdir (global mute, 2026-11-28).
-  const effectiveMuted = snapshot.muted || !soundEnabled;
+  // Ses yalnız ana ayarlardan yönetilir (global mute, 2026-11-28).
+  const effectiveMuted = !soundEnabled;
   useEffect(() => {
     fxRef.current?.setMuted(effectiveMuted);
   }, [effectiveMuted]);
@@ -312,12 +312,6 @@ export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone, sound
       label: "İpucu",
       disabled: snapshot.phase !== "playing",
       onClick: () => setHintOpen(true),
-    },
-    {
-      id: "mute",
-      icon: effectiveMuted ? ("sound-off" as const) : ("sound-on" as const),
-      label: STR.mute,
-      onClick: () => api.setMuted(!snapshot.muted),
     },
     { id: "restart", icon: "refresh" as const, label: STR.restart, onClick: () => api.restart() },
     { id: "exit", icon: "back" as const, label: STR.back, onClick: () => api.exit() },

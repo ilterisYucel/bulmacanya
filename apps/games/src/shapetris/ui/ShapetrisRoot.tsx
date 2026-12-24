@@ -202,7 +202,15 @@ export function ShapetrisRoot({
         stats={[
           { label: STR.level, value: String(snapshot.levelNo + 1), icon: "flag" },
           { label: STR.score, value: String(snapshot.totalScore), icon: "star" },
-          { label: STR.time, value: `${Math.ceil(snapshot.timeLeft)}s`, icon: "timer" },
+          {
+            label: STR.time,
+            value: `${
+              snapshot.mode === "endless"
+                ? Math.ceil(snapshot.timeLeft)
+                : Math.floor(snapshot.elapsed)
+            }s`,
+            icon: "timer",
+          },
         ]}
         actions={[
           {
@@ -381,17 +389,31 @@ export function ShapetrisRoot({
           lines={[`${STR.score}: ${snapshot.totalScore}`]}
           coinReward={
             snapshot.mode === "daily"
-              ? DAILY_COIN_REWARD
+              ? snapshot.dailyReward
+                ? DAILY_COIN_REWARD
+                : undefined
               : levelCoinReward(
                   ["kolay", "orta", "zor"][snapshot.difficulty] ?? "kolay",
                   snapshot.levelNo + 1,
                 )
           }
         >
-          {snapshot.campaignComplete || snapshot.mode === "daily" ? (
+          {snapshot.campaignComplete ? (
             <button className="game-btn" onClick={() => api.exit()}>
               {STR.exit}
             </button>
+          ) : snapshot.mode === "daily" ? (
+            <>
+              {(snapshot.dailyHour === null ||
+                snapshot.levelNo + 1 <= snapshot.dailyHour) && (
+                <button className="game-btn" onClick={() => api.nextLevel()}>
+                  {STR.next}
+                </button>
+              )}
+              <button className="game-btn game-btn--ghost" onClick={() => api.exit()}>
+                {STR.exit}
+              </button>
+            </>
           ) : (
             <button className="game-btn" onClick={() => api.nextLevel()}>
               {STR.next}
@@ -512,7 +534,9 @@ const TrayLayer = memo(function TrayLayer({
 }: TrayLayerProps) {
   const { step } = layout;
   // K35: aktif parça ile next aynı boyutta; ayrım için aktif token'a yumuşak glow.
-  const glow = useMemo(() => new BlurFilter({ strength: 3, quality: 2 }), []);
+  // Glow aynı boyutta güçlü blur'lu kopya: büyütülmüş kopya iç içe ikinci
+  // tetromino gibi görünüyordu (net neon çizgisinde çift çerçeve).
+  const glow = useMemo(() => new BlurFilter({ strength: 7, quality: 2 }), []);
   const sprites = [];
   for (let slotIndex = 0; slotIndex < 2; slotIndex++) {
     const piece = tray[slotIndex];
@@ -530,11 +554,11 @@ const TrayLayer = memo(function TrayLayer({
           texture={frames.pieces[piece.tileId]!}
           x={pos.x}
           y={pos.y}
-          width={tokenSize + step * 0.6}
-          height={tokenSize + step * 0.6}
+          width={tokenSize}
+          height={tokenSize}
           anchor={PIECE_ORIGINS[piece.tileId]}
           rotation={(piece.rotation * Math.PI) / 2}
-          alpha={0.45}
+          alpha={0.35}
           filters={[glow]}
         />,
       );

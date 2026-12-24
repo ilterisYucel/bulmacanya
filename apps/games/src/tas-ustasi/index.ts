@@ -1,5 +1,5 @@
 /**
- * index — TasUstasiModule (Denktaş): IGameModule + hesaplama oyunu motoru (SPEC K16–K20).
+ * index — TasUstasiModule (Denktaş): IGameModule + hesaplama oyunu motoru (SPEC K16–K27).
  *
  * Modlar: İşlem Zinciri (`zincir`) · Kırık Taş (`kirik-tas`) · Aç Taş (`ac-tas`).
  * Modül ince kabuktur: tüm kurallar `model/` altında saf fonksiyonlardır.
@@ -17,12 +17,13 @@ import { TasUstasiStage } from "./ui/TasUstasiStage";
 import { Rng } from "./model/rng";
 import { isTasMode, isTasTier } from "./model/tiers";
 import {
+  acTasHintIndex,
   applyAcTasHint,
-  acTasHintPair,
   clearAcTasHint,
   createAcTas,
   selectAcTas,
   toAcTasSnapshot,
+  undoAcTas,
   type AcTasState,
 } from "./model/ac-tas";
 import {
@@ -173,6 +174,8 @@ export class TasUstasiModule extends ModuleLifecycle implements TasApi {
       this.applyState(undoZincir(this.session));
     } else if (this.session.mode === "kirik-tas") {
       this.applyState(undoKirik(this.session));
+    } else if (this.session.mode === "ac-tas") {
+      this.applyState(undoAcTas(this.session));
     }
   }
 
@@ -193,9 +196,9 @@ export class TasUstasiModule extends ModuleLifecycle implements TasApi {
       if (op === null) return false;
       this.session = applyKirikHint(this.session, op);
     } else {
-      const pair = acTasHintPair(this.session);
-      if (!pair) return false;
-      this.session = applyAcTasHint(this.session, pair);
+      const idx = acTasHintIndex(this.session);
+      if (idx === null) return false;
+      this.session = applyAcTasHint(this.session, idx);
     }
     this.notify();
     return true;
@@ -277,7 +280,7 @@ export class TasUstasiModule extends ModuleLifecycle implements TasApi {
   private availableHint(): boolean {
     if (this.session.mode === "zincir") return zincirHintPath(this.session) !== null;
     if (this.session.mode === "kirik-tas") return kirikHintOp(this.session) !== null;
-    return acTasHintPair(this.session) !== null;
+    return acTasHintIndex(this.session) !== null;
   }
 
   private resetGame(): void {

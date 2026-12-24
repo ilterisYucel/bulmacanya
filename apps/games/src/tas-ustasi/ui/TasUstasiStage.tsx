@@ -1,7 +1,8 @@
 /**
- * TasUstasiStage — Denktaş oyun sahnesi (SPEC K16–K25).
- * İşlem Zinciri (matris labirenti), Kırık Taş (kırık tablet), Aç Taş (aşamalı
- * besleme). Taş boyutu `calculateTasLayout` ile ekrana göre hesaplanır (K25).
+ * TasUstasiStage — Denktaş oyun sahnesi (SPEC K16–K27).
+ * İşlem Zinciri (matris labirenti), Kırık Taş (kırık tablet), Aç Taş (gezgin
+ * bulmaca: komşu yeme + tam hedef + tuzak). Taş boyutu `calculateTasLayout`
+ * ile ekrana göre hesaplanır (K25).
  * GameScreen + HintSheet + LevelEndModal + moda özel TutorialModal.
  */
 import {
@@ -25,7 +26,8 @@ import { Pips, StoneTile } from "./Stone";
 import { STR, TUTORIAL } from "./strings";
 import "./tas-ustasi.css";
 
-const BG = "#0f172a";
+/** K27.6: koyu tuval kalkar — sahne uygulama temasının arka planına oturur. */
+const BG = "var(--bc-color-background)";
 
 function opSymbol(op: TasOperator): string {
   return op === "add" ? "+" : "−";
@@ -153,7 +155,7 @@ export function TasUstasiStage({ api }: { api: TasApi }) {
       ? snapshot.hintOp !== null
       : snapshot.mode === "zincir"
         ? snapshot.hintPath !== null
-        : snapshot.hintPair !== null;
+        : snapshot.hintIndex !== null;
   useEffect(() => {
     if (!activeHint) return;
     const id = setTimeout(() => api.clearHint(), 1500);
@@ -226,18 +228,14 @@ export function TasUstasiStage({ api }: { api: TasApi }) {
       disabled: !playing,
       onClick: () => setHintOpen(true),
     },
-    ...(snapshot.mode === "ac-tas"
-      ? []
-      : [
-          {
-            id: "undo",
-            icon: "back" as const,
-            label: STR.undo,
-            disabled: !snapshot.canUndo,
-            active: deadEnd && snapshot.canUndo,
-            onClick: () => api.undo(),
-          },
-        ]),
+    {
+      id: "undo",
+      icon: "back" as const,
+      label: STR.undo,
+      disabled: !snapshot.canUndo,
+      active: deadEnd && snapshot.canUndo,
+      onClick: () => api.undo(),
+    },
     {
       id: "restart",
       icon: "refresh",
@@ -500,29 +498,29 @@ export function TasUstasiStage({ api }: { api: TasApi }) {
       </div>
     );
   } else if (snapshot.mode === "ac-tas") {
+    const reachable = new Set(snapshot.reachable);
     content = (
       <div className="tas-ac" data-tas-ac style={layoutStyle(layout)}>
-        <div className="tas-hud" data-tas-recipe>
-          {snapshot.recipe ? (
-            <div className="tas-recipe">
-              <span className="tas-recipe__slot" aria-hidden="true">
-                ?
-              </span>
-              <span className="tas-recipe__op">
-                {opSymbol(snapshot.recipe.kind)}
-              </span>
-              <span className="tas-recipe__slot" aria-hidden="true">
-                ?
-              </span>
-              <span className="tas-recipe__eq">=</span>
-              <span
-                className="tas-recipe__target"
-                data-tas-recipe-target={snapshot.recipe.target}
-              >
-                {snapshot.recipe.target}
-              </span>
-            </div>
-          ) : null}
+        <div className="tas-hud" data-tas-ac-hud>
+          <div className="tas-panel">
+            <span className="tas-panel__label">{STR.target}</span>
+            <span
+              className="tas-panel__value is-target"
+              data-tas-ac-target={snapshot.hungryGoal}
+            >
+              {snapshot.hungryGoal}
+            </span>
+            <span className="tas-panel__eq" aria-hidden="true">
+              ←
+            </span>
+            <span className="tas-panel__label">{STR.hungry}</span>
+            <span
+              className={`tas-panel__value${snapshot.hungryValue === snapshot.hungryGoal ? " is-hit" : ""}`}
+              data-tas-hungry-value={snapshot.hungryValue}
+            >
+              {snapshot.hungryValue}
+            </span>
+          </div>
           <div className="tas-stages" data-tas-stages>
             {snapshot.stages.map((goal, i) => (
               <span
@@ -548,8 +546,8 @@ export function TasUstasiStage({ api }: { api: TasApi }) {
                     key={stone.id}
                     stone={stone}
                     index={i}
-                    selected={snapshot.selected.includes(i)}
-                    hinted={snapshot.hintPair?.includes(i) ?? false}
+                    reachable={reachable.has(i)}
+                    hinted={snapshot.hintIndex === i}
                     disabled={!playing}
                     onClick={() => api.selectStone(i)}
                   />

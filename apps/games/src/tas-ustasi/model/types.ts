@@ -11,11 +11,8 @@ export interface Stone {
   value: number;
   /** Aç Taş (Aç Taş modu): tahtadaki tek özel taş. */
   hungry?: boolean;
-}
-
-export interface Recipe {
-  kind: TasOperator;
-  target: number;
+  /** Aç Taş (K27): tuzak taş — yenince `af − v` + açlık −25. */
+  trap?: boolean;
 }
 
 export interface SnapBase {
@@ -80,14 +77,16 @@ export interface AcTasSnapshot extends SnapBase {
   board: (Stone | null)[];
   cols: number;
   rows: number;
-  recipe: Recipe | null;
-  selected: number[];
+  hungryIndex: number;
   hungryValue: number;
   hungryGoal: number;
   stages: readonly number[];
   stage: number;
   hunger: number;
-  hintPair: [number, number] | null;
+  /** Aç taşın yiyebileceği komşu hücreler (K27). */
+  reachable: number[];
+  /** Tanık rotanın sıradaki taşı (ipucu); tanık dışında null. */
+  hintIndex: number | null;
 }
 
 export type TasSnapshot = ZincirSnapshot | KirikSnapshot | AcTasSnapshot;
@@ -99,7 +98,7 @@ export interface TasApi {
   selectStone(index: number): void;
   /** Kırık Taş: operatör hücresini çevir (+↔−, hücre indeksi). */
   flipOperator(index: number): void;
-  /** Zincir/Kırık Taş: son hamleyi geri al (1 tık). */
+  /** Zincir/Kırık Taş: son hamleyi geri al (1 tık). Aç Taş: açlık −25 (K27). */
   undo(): void;
   requestHint(type: TasHintType): Promise<boolean>;
   clearHint(): void;

@@ -73,8 +73,8 @@ export function DuseninDostuStage({
     [api],
   );
 
-  // Ana ayarlar ses kapalıysa oyun sessizdir (global mute, 2026-11-28).
-  const effectiveMuted = snapshot.muted || !soundEnabled;
+  // Ses yalnız ana ayarlardan yönetilir (global mute, 2026-11-28).
+  const effectiveMuted = !soundEnabled;
   useEffect(() => {
     fxRef.current?.setMuted(effectiveMuted);
   }, [effectiveMuted]);
@@ -104,12 +104,6 @@ export function DuseninDostuStage({
       label: "İpucu",
       disabled: snapshot.phase !== "playing",
       onClick: () => setHintOpen(true),
-    },
-    {
-      id: "mute",
-      icon: effectiveMuted ? ("sound-off" as const) : ("sound-on" as const),
-      label: STR.mute,
-      onClick: () => api.setMuted(!snapshot.muted),
     },
     { id: "restart", icon: "refresh", label: STR.restart, onClick: () => api.restart() },
     { id: "exit", icon: "back", label: STR.back, onClick: () => api.quit() },

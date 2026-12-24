@@ -64,6 +64,22 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--bc-color-primary) 35%, transparent);
 }
 
+/* Aç Taş (K27): yenilebilir komşular — yeşil çerçeve + halka + parlama. */
+.tas-stone.is-reachable {
+  border-color: var(--bc-color-success);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--bc-color-success) 45%, transparent),
+    0 0 16px color-mix(in srgb, var(--bc-color-success) 30%, transparent);
+}
+
+.tas-stone.is-reachable:hover:not(:disabled) {
+  border-color: var(--bc-color-success);
+  transform: translateY(-2px) scale(1.03);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--bc-color-success) 55%, transparent),
+    0 0 20px color-mix(in srgb, var(--bc-color-success) 40%, transparent);
+}
+
 .tas-stone.is-hint {
   border-color: var(--bc-color-secondary);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--bc-color-secondary) 35%, transparent);
@@ -130,6 +146,23 @@
   line-height: 1;
 }
 
+/* Aç Taş (K27): tuzak taş — çizgili kırmızı zemin + dolgun rozet. */
+.tas-stone.is-trap {
+  border: 2px solid var(--bc-color-danger);
+  background:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--bc-color-danger) 28%, transparent) 0 7px,
+      transparent 7px 14px
+    ),
+    color-mix(in srgb, var(--bc-color-danger) 18%, #111827);
+  color: #fecaca;
+}
+
+.tas-stone.is-trap .tas-stone__num {
+  opacity: 0.85;
+}
+
 .tas-stone.is-ten .tas-stone__num {
   right: max(6px, calc(var(--tas-tile) * 0.08));
   bottom: max(5px, calc(var(--tas-tile) * 0.06));
@@ -145,6 +178,24 @@
   display: inline-grid;
   place-items: center;
   color: var(--bc-color-secondary);
+}
+
+/* Tuzak rozeti köşeye taşar: pip alanını (6/8/9 dâhil) hiç örtmez. */
+.tas-stone.is-trap .tas-stone__mark--trap {
+  --tas-trap-badge: clamp(14px, calc(var(--tas-tile) * 0.22), 22px);
+  top: calc(var(--tas-trap-badge) * -0.35);
+  left: calc(var(--tas-trap-badge) * -0.35);
+  width: var(--tas-trap-badge);
+  height: var(--tas-trap-badge);
+  border-radius: 50%;
+  background: var(--bc-color-danger);
+  color: #ffffff;
+  font-size: calc(var(--tas-trap-badge) * 0.75);
+  font-weight: 900;
+  line-height: 1;
+  box-shadow:
+    0 0 0 1.5px #111827,
+    0 1px 4px rgba(0, 0, 0, 0.5);
 }
 
 .tas-cell--empty {
@@ -438,53 +489,6 @@
   gap: 6px;
 }
 
-.tas-recipe {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 16px;
-  border: 1px solid color-mix(in srgb, var(--bc-color-primary) 55%, #1f2937);
-  border-radius: 999px;
-  background: #111827;
-  color: #e5e7eb;
-  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
-}
-
-.tas-recipe__slot {
-  display: inline-grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 2px dashed #475569;
-  color: #64748b;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.tas-recipe__op,
-.tas-recipe__eq {
-  font-size: 22px;
-  font-weight: 800;
-  color: #a5b4fc;
-}
-
-.tas-recipe__target {
-  display: inline-grid;
-  place-items: center;
-  min-width: 44px;
-  height: 40px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #fde68a, var(--bc-color-secondary));
-  color: #3b2505;
-  font-size: 22px;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  box-shadow: 0 0 18px color-mix(in srgb, var(--bc-color-secondary) 40%, transparent);
-}
-
 .tas-stages {
   display: inline-flex;
   align-items: center;
@@ -521,8 +525,8 @@
 .tas-hud__hint {
   font-size: 12px;
   font-weight: 600;
-  color: #a5b4fc;
-  opacity: 0.85;
+  color: var(--bc-color-text);
+  opacity: 0.65;
   text-align: center;
 }
 
@@ -532,10 +536,6 @@
   gap: var(--tas-gap, 4px);
   padding: var(--tas-pad, 8px);
   box-sizing: border-box;
-  border: 1px solid #1f2937;
-  border-radius: var(--bc-radius-lg);
-  background: #0b1220;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
 }
 
 .tas-stage.is-shaking .tas-board,

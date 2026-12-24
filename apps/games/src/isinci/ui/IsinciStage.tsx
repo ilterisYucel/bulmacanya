@@ -80,6 +80,23 @@ function drawScene(
     }
   }
 
+  // Harita dış çerçevesi: N×N elmas tahtanın 4 köşesi — ekrana bakan ön/alt
+  // kenarlar dâhil tüm sınır tek parça belirgin çerçeve olarak çizilir.
+  const n = snap.size;
+  const top = nodePos(l, n, 0, n - 1);
+  const right = nodePos(l, n, n - 1, n - 1);
+  const bottom = nodePos(l, n, n - 1, 0);
+  const left = nodePos(l, n, 0, 0);
+  g.poly([
+    top.x + l.nodeWidth / 2,
+    top.y,
+    right.x + l.nodeWidth,
+    right.y + l.nodeHeight / 2,
+    bottom.x + l.nodeWidth / 2,
+    bottom.y + l.nodeHeight,
+    left.x,
+    left.y + l.nodeHeight / 2,
+  ]).stroke({ width: b * 2.2, color: COLORS.node, alpha: 0.95 });
 }
 
 function cellLabel(snap: IsinciSnapshot, cell: IsinciSnapshot["cells"][number]): string {

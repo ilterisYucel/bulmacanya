@@ -42,29 +42,32 @@ export function Pips({ value }: { value: number }) {
   );
 }
 
-/** Aç Taş modu taş butonu (pip'li, aç taş vurgulu). */
+/** Aç Taş modu taş butonu (pip'li, aç taş/tuzak/komşu vurgulu — K27). */
 export function StoneTile({
   stone,
   index,
-  selected,
+  reachable,
   hinted,
   disabled,
   onClick,
 }: {
   stone: Stone;
   index: number;
-  selected: boolean;
+  reachable: boolean;
   hinted: boolean;
   disabled: boolean;
   onClick: () => void;
 }) {
   const label = stone.hungry
     ? STR.hungryLabel(stone.value)
-    : STR.stoneLabel(stone.value);
+    : stone.trap
+      ? STR.trapLabel(stone.value)
+      : STR.stoneLabel(stone.value);
   const classes = [
     "tas-stone",
     stone.hungry ? "is-hungry" : "",
-    selected ? "is-selected" : "",
+    reachable && !stone.hungry ? "is-reachable" : "",
+    stone.trap ? "is-trap" : "",
     hinted ? "is-hint" : "",
     stone.value >= 10 ? "is-ten" : "",
   ]
@@ -77,9 +80,9 @@ export function StoneTile({
       className={classes}
       data-stone-index={index}
       data-stone-value={stone.value}
+      data-trap={stone.trap ? "true" : undefined}
       data-hint={hinted ? "true" : undefined}
       aria-label={label}
-      aria-pressed={selected}
       disabled={disabled}
       onClick={onClick}
     >
@@ -90,6 +93,11 @@ export function StoneTile({
       {stone.hungry && (
         <span className="tas-stone__mark tas-stone__mark--hungry" aria-hidden="true">
           <GameIcon name="heart" size={12} />
+        </span>
+      )}
+      {stone.trap && !stone.hungry && (
+        <span className="tas-stone__mark tas-stone__mark--trap" aria-hidden="true">
+          −
         </span>
       )}
     </button>

@@ -178,6 +178,64 @@
   color: var(--bc-color-primary);
 }
 
+/* Mobil fine-tune: sağ sütun yerine üst satırda yatay kompakt pill'ler
+ * (Geri ikon-only + Tema + Coin); başlık/açıklama/Nasıl Oynanır alt satırda.
+ * Masaüstü (>=768px) düzeni değişmez. */
+@media (max-width: 767px) {
+  .game-hero {
+    align-items: center;
+    gap: var(--bc-space-2);
+    margin: var(--bc-space-2) var(--bc-space-3) var(--bc-space-3);
+    padding: var(--bc-space-3);
+  }
+
+  .game-hero__icon {
+    order: 1;
+    width: 44px;
+    height: 44px;
+  }
+
+  .game-hero__side {
+    order: 2;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--bc-space-1);
+    width: auto;
+    margin-left: auto;
+  }
+
+  .game-hero__texts {
+    order: 3;
+    flex: 1 1 100%;
+    gap: 2px;
+  }
+
+  .game-hero__side .game-hero__back,
+  .game-hero__side .theme-picker,
+  .game-hero__side .coin-button--wallet {
+    width: auto;
+    flex: 0 0 auto;
+  }
+
+  .game-hero__back {
+    gap: 0;
+    padding: 0 8px 0 5px;
+  }
+
+  .game-hero__back > span:last-child {
+    display: none;
+  }
+
+  .theme-picker {
+    gap: 2px;
+    padding: 0 5px;
+  }
+
+  .theme-picker__label {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .game-hero__howto,
   .game-hero__back,

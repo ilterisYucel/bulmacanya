@@ -1,4 +1,8 @@
-/** Bölüm süresi (sn) — K24: bölüm ilerlemesi + seçilen kademe. */
+/**
+ * Bölüm süresi tablosu (sn) — K24: bölüm ilerlemesi + seçilen kademe.
+ * K36: Kampanya/günlükte geri sayım DEĞİL "par süre" (süre bonusu referansı);
+ * geri sayım + süre kaybı yalnız Sonsuz modda.
+ */
 export const BASE_LEVEL_SECONDS = 120;
 export const LEVEL_STEP_SECONDS = 10;
 export const MIN_LEVEL_SECONDS = 30;

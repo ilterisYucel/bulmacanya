@@ -23,6 +23,7 @@ import {
   type DesenLayout,
 } from "../model/layout";
 import { RAY_OFFSET, type RayKind, type ShapeId } from "../model/puzzle";
+import { drawGlossyChip } from "../../shared/glossyChip";
 import { HINT_COSTS, type DesenHintType } from "../model/hints";
 import type { DesenApi, DesenSnapshot } from "../model/api-types";
 
@@ -43,6 +44,17 @@ const SHAPE_COLORS: Record<ShapeId, number> = {
   elmas: 0x3b82f6,
   yildiz: 0x22c55e,
   arti: 0xef4444,
+};
+
+/** Dolgun renkli çip üzerinde okunur glif rengi (açık zemin → koyu, koyu → beyaz). */
+const SHAPE_INK: Record<ShapeId, number> = {
+  daire: 0x3b2505,
+  cember: 0x2e1065,
+  kare: 0x083344,
+  ucgen: 0x431407,
+  elmas: 0xffffff,
+  yildiz: 0x052e16,
+  arti: 0xffffff,
 };
 
 /** Pusula yönleri (çentikler için). */
@@ -149,10 +161,8 @@ function drawGlyph(
 
 function drawChip(g: Graphics, shape: ShapeId, token: number): void {
   g.clear();
-  g.circle(0, 0, token * 0.37)
-    .fill({ color: 0x0f172a, alpha: 0.92 })
-    .stroke({ width: token * 0.045, color: 0x475569, alpha: 0.7 });
-  drawGlyph(g, shape, token * 0.56, SHAPE_COLORS[shape]);
+  drawGlossyChip(g, 0, 0, token * 0.37, SHAPE_COLORS[shape], 0.34);
+  drawGlyph(g, shape, token * 0.52, SHAPE_INK[shape]);
 }
 
 /** Statik katman: yön çizgileri + halka-halka segment ışıması. */
@@ -214,18 +224,15 @@ function drawStatic(g: Graphics, snap: DesenSnapshot, l: DesenLayout): void {
     const bx = l.cx + Math.cos(ang) * rr;
     const by = l.cy + Math.sin(ang) * rr;
     const done = snap.rayComplete[i] ?? false;
+    const hidden = snap.targetsHidden && !done;
     const color = SHAPE_COLORS[snap.targets[ray]];
-    if (done) g.circle(bx, by, l.token * 0.62).fill({ color, alpha: 0.18 });
-    g.circle(bx, by, l.token * 0.46)
-      .fill({ color: 0x0f172a, alpha: 0.95 })
-      .stroke({
-        width: l.token * (done ? 0.1 : 0.06),
-        color,
-        alpha: done ? 1 : 0.5,
-      });
-    // Gizli modda hedef glifi saklanır; tamamlanan ışın kendini gösterir.
-    if (!snap.targetsHidden || done) {
-      drawGlyph(g, snap.targets[ray], l.token * 0.52, color, bx, by);
+    if (done) g.circle(bx, by, l.token * 0.62).fill({ color, alpha: 0.22 });
+    // Gizli modda renk de sızmasın: nötr çip; açığa çıkınca hedef rengi + glif.
+    if (hidden) {
+      drawGlossyChip(g, bx, by, l.token * 0.46, 0x64748b, 0.24);
+    } else {
+      drawGlossyChip(g, bx, by, l.token * 0.46, color);
+      drawGlyph(g, snap.targets[ray], l.token * 0.5, SHAPE_INK[snap.targets[ray]], bx, by);
     }
   });
 }

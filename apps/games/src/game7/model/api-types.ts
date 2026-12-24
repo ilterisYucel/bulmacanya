@@ -52,7 +52,6 @@ export interface Game7Snapshot {
   /** dedektif: son yanlış kelimenin sinyali */
   signal: (Signal | null)[] | null;
   lastWord: string | null;
-  muted: boolean;
   layout: LayoutMetrics | null;
   /** Gerçek görsel kutu boyutu (container ölçümü — window DEĞİL, 2026-11-07) */
   viewport: { width: number; height: number };
@@ -88,6 +87,5 @@ export interface Game7Api {
   requestHint(hintType: Game7HintType): Promise<boolean>;
   restart(): void;
   nextLevel(): void;
-  setMuted(muted: boolean): void;
   exit(): void;
 }

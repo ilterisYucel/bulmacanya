@@ -31,7 +31,14 @@ export interface ShapetrisSnapshot {
   campaignComplete: boolean;
   totalScore: number;
   hintsUsed: number;
+  /** Sonsuz mod: kalan süre (geri sayım). Kampanya/günlükte kullanılmaz. */
   timeLeft: number;
+  /** Kampanya/günlük: geçen süre (ileri sayaç, saniye). */
+  elapsed: number;
+  /** Günlük: açık en yüksek saat yuvası (0..23); diğer modlarda null. */
+  dailyHour: number | null;
+  /** Günlük: bugünün ilk çözümü mü (coin rozeti gösterimi). */
+  dailyReward: boolean;
   phase: ShapetrisPhase;
 }
 

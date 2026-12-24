@@ -222,6 +222,35 @@
     box-shadow 0.15s ease;
 }
 
+/* Mobil fine-tune: ikon ile ad aynı satırda; açıklama + tagler alt satırda.
+ * Masaüstü (>=768px) dikey kart düzeni değişmez. */
+@media (max-width: 767px) {
+  .game-card {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+  }
+
+  .game-card > svg {
+    flex: 0 0 auto;
+  }
+
+  .game-card__title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .game-card__description {
+    flex: 1 1 100%;
+  }
+
+  .game-card__skills {
+    flex: 1 1 100%;
+    margin-top: 0;
+  }
+}
+
 .game-card:hover {
   border-color: color-mix(in srgb, var(--bc-color-primary) 55%, var(--bc-color-border));
   transform: translateY(-2px);

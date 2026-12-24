@@ -11,7 +11,6 @@ export const STR = {
   submit: "Kontrol Et",
   hintGlow: "İpucu: Harfi Parlat",
   hintReveal: "İpucu: Harf Aç",
-  mute: "Ses",
   restart: "Tekrar Dene",
   next: "Sonraki Bölüm",
   back: "Geri",

@@ -10,7 +10,7 @@ export const STR = {
   hint: "İpucu",
   hintName: "Yolu Göster",
   hintNameKirik: "Kırık İşareti Göster",
-  hintNameAc: "Çifti Göster",
+  hintNameAc: "Sıradaki Taşı Göster",
   restart: "Yeniden",
   exit: "Çıkış",
   next: "Sonraki",
@@ -18,7 +18,7 @@ export const STR = {
   hungry: "Aç Taş",
   hunger: "Açlık",
   stage: "Aşama",
-  feedHint: "Aç taşı bir taşla besle",
+  feedHint: "Komşu taşları yiyerek hedefe tam ulaş · tuzak taş sayıyı azaltır",
   mazeHint: "Bir sayıyla başla; komşu işaret ve sayılarla hedefe ulaş",
   kirikHint: "Kırık işaretleri çevir: tüm satır ve sütunlar hedefine eşitlensin",
   deadEndUndo: "Çıkmaz yol — Geri Al ile düzelt",
@@ -32,6 +32,7 @@ export const STR = {
   tutorialTitle: "Nasıl Oynanır?",
   stoneLabel: (value: number) => `${value} taşı`,
   hungryLabel: (value: number) => `Aç taş ${value}`,
+  trapLabel: (value: number) => `Tuzak taş ${value}`,
   cellLabel: (value: number, row: number, col: number) =>
     `${value} taşı, satır ${row + 1}, sütun ${col + 1}`,
   mazeOpLabel: (op: "add" | "sub", row: number, col: number) =>
@@ -67,8 +68,8 @@ export const TUTORIAL: Record<
   "ac-tas": {
     title: "Aç Taş",
     steps: [
-      "Reçetedeki hedefe ulaşmak için aç taşı uygun taşla besle.",
-      "Her besleme aç taşı büyütür; aşama hedeflerini sırayla tamamla.",
+      "Aç taş yalnız komşu taşları yiyebilir; yediği taşın yerine geçer, geride kalan hücreye yeni taş gelir.",
+      "Her aşama hedefine tam eşit ulaşmalısın. Tuzak taşlar sayıyı eksiltir ve açlığını %25 azaltır; geri al da açlığını azaltır.",
     ],
   },
 };

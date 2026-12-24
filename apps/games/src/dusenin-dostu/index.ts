@@ -57,7 +57,6 @@ export interface DuseninDostuSnapshot {
   mode: GameMode;
   difficulty: Difficulty;
   phase: ModulePhase;
-  muted: boolean;
   rejection: { reason: string; until: number } | null;
   hintBrickId: number | null;
   hintUntil: number;
@@ -71,7 +70,6 @@ export interface DuseninDostuApi {
   takeEvents(): GameEvent[];
   restart(): void;
   quit(): void;
-  setMuted(muted: boolean): void;
 }
 
 export class DuseninDostuModule extends ModuleLifecycle implements DuseninDostuApi {
@@ -88,7 +86,6 @@ export class DuseninDostuModule extends ModuleLifecycle implements DuseninDostuA
   private canvasArea: HTMLElement | null = null;
   private attached = false;
   private phase: ModulePhase = "playing";
-  private muted = false;
   private readonly soundEnabled: boolean;
   private rejection: { reason: string; until: number } | null = null;
   private hintBrickId: number | null = null;
@@ -125,7 +122,6 @@ export class DuseninDostuModule extends ModuleLifecycle implements DuseninDostuA
       mode: this.mode,
       difficulty: this.difficulty,
       phase: this.phase,
-      muted: this.muted,
       rejection: this.rejection,
       hintBrickId: this.hintBrickId,
       hintUntil: this.hintUntil,
@@ -193,11 +189,6 @@ export class DuseninDostuModule extends ModuleLifecycle implements DuseninDostuA
 
   quit(): void {
     this.exit();
-  }
-
-  setMuted(muted: boolean): void {
-    this.muted = muted;
-    this.notify();
   }
 
   // --- IGameModule yaşam döngüsü ---

@@ -12,10 +12,13 @@ import {
   readTheme,
   writeTheme,
   readCompleted,
-  readDailyCompleted,
-  readDailyDone,
+  readDailyProgress,
+  readDailyHourLimit,
+  dailySolvedCount,
+  dailyTotalSolved,
+  firstUnsolvedSlot,
+  DAILY_SLOTS,
   setTutorialDone,
-  today,
   tutorialDone,
   writeCheckpoint,
   type CampaignDifficulty,
@@ -41,7 +44,10 @@ interface LaunchOptions {
   campaignDifficulty?: CampaignDifficulty;
   /** Sonsuz/günlük kademesi (0/1/2) — K23/K24. */
   difficulty?: 0 | 1 | 2;
+  /** Günlük: başlangıç saat yuvası (0..23). */
   startLevel?: number;
+  dailyHour?: number;
+  dailyFirst?: boolean;
   tutorial?: boolean;
   theme?: ShapetrisTheme;
 }
@@ -54,6 +60,8 @@ async function launch(opts: LaunchOptions): Promise<void> {
     difficulty: opts.difficulty ?? 0,
     campaignDifficulty: opts.campaignDifficulty ?? "kolay",
     startLevel: opts.startLevel ?? 0,
+    dailyHour: opts.dailyHour,
+    dailyFirst: opts.dailyFirst,
     tutorial: opts.tutorial ?? false,
     onTutorialDone: () => setTutorialDone(),
     theme: opts.theme ?? "neon",
@@ -67,10 +75,11 @@ async function launch(opts: LaunchOptions): Promise<void> {
 export function ShapetrisHub({ onBack }: { onBack: () => void }) {
   const [busy, setBusy] = useState(false);
   const [theme, setTheme] = useState<ShapetrisTheme>(() => readTheme());
+  const [dailyDiff, setDailyDiff] = useState<CampaignDifficulty>("kolay");
   const checkpoint = readCheckpoint();
   const completed = readCompleted();
-  const dailyCompleted = readDailyCompleted();
-  const daily = readDailyDone();
+  const dailyProgress = readDailyProgress();
+  const dailyHour = readDailyHourLimit();
   const devOpen = devLocksBypassed();
 
   const run = async (opts: LaunchOptions) => {
@@ -100,8 +109,8 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
 
   const dailyLocked = (difficulty: CampaignDifficulty): boolean => {
     if (devOpen) return false;
-    if (difficulty === "orta") return !dailyCompleted.kolay;
-    if (difficulty === "zor") return !dailyCompleted.orta;
+    if (difficulty === "orta") return dailySolvedCount("kolay", dailyProgress) === 0;
+    if (difficulty === "zor") return dailySolvedCount("orta", dailyProgress) === 0;
     return false;
   };
 
@@ -114,7 +123,20 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
   const startLevelFor = (difficulty: CampaignDifficulty): number =>
     campaignCheckpoint?.difficulty === difficulty ? campaignCheckpoint.levelNo : 0;
 
-  const todayDone = daily?.date === today();
+  // Günlük: kilitli zorluk seçiliyse görünümde Kolay'a düş.
+  const activeDailyDiff: CampaignDifficulty = dailyLocked(dailyDiff) ? "kolay" : dailyDiff;
+  const nextDailySlot = firstUnsolvedSlot(activeDailyDiff, dailyHour, dailyProgress);
+  const dailySolvedTotal = dailyTotalSolved(dailyProgress);
+  const dailyFirst = dailySolvedTotal === 0;
+  const runDaily = (difficulty: CampaignDifficulty, slot: number) => {
+    void run({
+      mode: "daily",
+      difficulty: DIFFICULTIES.findIndex((d) => d.id === difficulty) as 0 | 1 | 2,
+      startLevel: slot,
+      dailyHour,
+      dailyFirst,
+    });
+  };
 
   return (
     <IonPage>
@@ -199,30 +221,72 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
 
             <IonCard>
               <IonCardTitle>
-                {t("hub.dailyPuzzle")} {todayDone ? <Icon name="check" size={16} /> : ""}
+                {t("hub.dailyPuzzle")} {dailySolvedTotal > 0 ? <Icon name="check" size={16} /> : ""}
               </IonCardTitle>
               <IonCardContent>
-                <p className="hub-card__desc">{todayDone ? t("hub.todayDone") : t("hub.todayPuzzle")}</p>
+                <p className="hub-card__desc">
+                  Saatlik seri: her saat yeni bir puzzle — o saate kadar olanlar açık,
+                  herkes aynı seriyi görür.
+                </p>
                 <IonButton
                   expand="block"
-                  disabled={busy || todayDone}
-                  onClick={() => void run({ mode: "daily", difficulty: 0 })}
+                  disabled={busy || nextDailySlot === null}
+                  onClick={() => {
+                    if (nextDailySlot !== null) runDaily(activeDailyDiff, nextDailySlot);
+                  }}
                 >
-                  Oyna
+                  {nextDailySlot === null
+                    ? "Bugün tamam"
+                    : `${t("common.continue")} (${t(`tier.${activeDailyDiff}` as TrKey)} ${nextDailySlot + 1}/${DAILY_SLOTS})`}
                 </IonButton>
                 <div className="hub-card__tiers">
-                  {DIFFICULTIES.map((d, i) => (
-                    <IonButton
-                      key={d.id}
-                      size="small"
-                      disabled={busy || todayDone || dailyLocked(d.id)}
-                      onClick={() => void run({ mode: "daily", difficulty: i as 0 | 1 | 2 })}
-                    >
-                      {t(`tier.${d.id}` as TrKey)}
-                      {dailyLocked(d.id) ? <Icon name="lock" size={16} /> : ""}
-                    </IonButton>
-                  ))}
+                  {DIFFICULTIES.map((d) => {
+                    const isLocked = dailyLocked(d.id);
+                    return (
+                      <IonButton
+                        key={d.id}
+                        size="small"
+                        disabled={busy || isLocked}
+                        className={d.id === activeDailyDiff ? "is-active" : undefined}
+                        onClick={() => setDailyDiff(d.id)}
+                      >
+                        {t(`tier.${d.id}` as TrKey)} {dailySolvedCount(d.id, dailyProgress)}/{DAILY_SLOTS}
+                        {isLocked ? <Icon name="lock" size={16} /> : ""}
+                      </IonButton>
+                    );
+                  })}
                 </div>
+                <div className="daily-slots">
+                  {Array.from({ length: DAILY_SLOTS }, (_, h) => {
+                    const locked = h > dailyHour;
+                    const solved = dailyProgress.solved[activeDailyDiff].includes(h);
+                    const label = String(h).padStart(2, "0");
+                    return (
+                      <button
+                        key={h}
+                        type="button"
+                        className={`daily-slot${solved ? " is-solved" : ""}${locked ? " is-locked" : ""}`}
+                        disabled={busy || locked}
+                        aria-label={
+                          solved
+                            ? `${label}:00 — çözüldü`
+                            : locked
+                              ? `${label}:00 — kilitli`
+                              : `${label}:00 — oyna`
+                        }
+                        onClick={() => runDaily(activeDailyDiff, h)}
+                      >
+                        {solved ? "✓" : label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="hub-card__progress">
+                  {DIFFICULTIES.map(
+                    (d) =>
+                      `${t(`tier.${d.id}` as TrKey)} ${dailySolvedCount(d.id, dailyProgress)}/${DAILY_SLOTS}`,
+                  ).join(" · ")}
+                </p>
               </IonCardContent>
             </IonCard>
 

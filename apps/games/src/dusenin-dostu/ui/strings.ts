@@ -12,7 +12,6 @@ export const STR = {
   slow: "Zamanı Yavaşlat",
   restart: "Yeniden",
   back: "Çık",
-  mute: "Ses",
   gameOver: "Oyun Bitti",
   reasonFall: "Düştün!",
   reasonBreaker: "Dikenlere çarptın!",

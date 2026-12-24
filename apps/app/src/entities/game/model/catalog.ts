@@ -16,7 +16,8 @@ export type GameId =
   | "cilingir"
   | "desen-carki"
   | "ezberci"
-  | "tas-ustasi";
+  | "tas-ustasi"
+  | "denkilit";
 
 export interface GameInfo {
   id: GameId;
@@ -109,6 +110,16 @@ export const GAME_CATALOG: readonly GameInfo[] = [
     skills: [
       { id: "hesaplama", weight: 1 },
       { id: "zeka", weight: 0.5 },
+    ],
+  },
+  {
+    id: "denkilit",
+    titleKey: "games.denkilit.title",
+    descriptionKey: "games.denkilit.description",
+    icon: "dial",
+    skills: [
+      { id: "hesaplama", weight: 1 },
+      { id: "dikkat", weight: 0.5 },
     ],
   },
 ];

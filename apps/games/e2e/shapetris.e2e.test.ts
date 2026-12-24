@@ -29,6 +29,9 @@ interface Snap {
   mode: string;
   difficulty: number;
   phase: string;
+  elapsed: number;
+  dailyHour: number | null;
+  dailyReward: boolean;
 }
 interface Bridge {
   getSnapshot(): Snap;
@@ -323,9 +326,13 @@ const modeCard = (page: Page, modeLabel: string) =>
   page.locator("ion-card").filter({ has: page.locator("ion-card-title", { hasText: modeLabel }) });
 
 async function launch(page: Page, modeLabel: string, tier: string): Promise<void> {
-  await modeCard(page, modeLabel)
-    .locator("ion-button[size=small]", { hasText: tier })
-    .click();
+  const card = modeCard(page, modeLabel);
+  await card.locator("ion-button[size=small]", { hasText: tier }).click();
+  if (modeLabel === "Günlük Puzzle") {
+    // K36: günlük kademe butonu seçer; oyunu ana buton (Devam) başlatır.
+    await page.waitForTimeout(150);
+    await card.locator("ion-button[expand=block]").click();
+  }
   await page.waitForFunction(() => Boolean((window as unknown as { __shapetris?: unknown }).__shapetris), null, {
     timeout: 20000,
   });
@@ -407,6 +414,56 @@ suite("TetroVizyon e2e — mod × kademe + coin", () => {
       180000,
     );
   }
+
+  test("K36: günlük 24 saatlik seri — saat kilidi, Sonraki, ilerleme kaydı", async () => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    try {
+      await page.addInitScript(() => {
+        localStorage.setItem("bc.profile", JSON.stringify({ coins: 500 }));
+        localStorage.setItem("bc.dev.dailyHour", "5");
+      });
+      await openHub(page, false);
+      const card = modeCard(page, "Günlük Puzzle");
+      expect(await card.locator(".daily-slot").count()).toBe(24);
+      expect(await card.locator(".daily-slot.is-locked").count()).toBe(18);
+      expect(await card.locator(".daily-slot:not(.is-locked)").count()).toBe(6);
+      expect(await card.locator(".hub-card__progress").innerText()).toContain("Kolay 0/24");
+
+      await launch(page, "Günlük Puzzle", "Kolay");
+      const start = await snap(page);
+      expect(start.mode).toBe("daily");
+      expect(start.dailyHour).toBe(5);
+      expect(start.levelNo).toBe(0);
+      expect(start.dailyReward).toBe(true);
+
+      const end = await solveGenerated(page, 900);
+      expect(end.phase).toBe("victory");
+      await page.waitForSelector(".level-end", { timeout: 5000 });
+      expect(await page.locator("[data-level-end-coins]").getAttribute("data-level-end-coins")).toBe("5");
+      await page.locator(".level-end .game-btn", { hasText: "Sonraki" }).click();
+      await page.waitForFunction(
+        () => {
+          const s = (window as unknown as { __shapetris: Bridge }).__shapetris.getSnapshot();
+          return s.levelNo === 1 && s.phase === "playing";
+        },
+        null,
+        { timeout: 10000 },
+      );
+      const next = await snap(page);
+      expect(next.levelNo).toBe(1);
+      expect(next.dailyReward).toBe(false);
+
+      // Hub'a dön: ilk yuva çözüldü işaretli, sayaç 1/24, kilit kalkmamış.
+      await page.goto(BASE, { waitUntil: "networkidle" });
+      await page.locator(".game-card", { hasText: "TetroVizyon" }).click();
+      const card2 = modeCard(page, "Günlük Puzzle");
+      expect(await card2.locator(".daily-slot.is-solved").count()).toBe(1);
+      expect(await card2.locator(".hub-card__progress").innerText()).toContain("Kolay 1/24");
+    } finally {
+      await context.close();
+    }
+  }, 180000);
 
   test("kilit kuralı: forceLocks prod kuralını uygular, dev'de açık", async () => {
     const disabled = async (page: Page, modeLabel: string, tier: string): Promise<boolean> =>

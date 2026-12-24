@@ -123,8 +123,9 @@ export function GameScreen({
               </li>
             ))}
           </ul>
-          <CoinChip variant="header" />
           <div className="game-screen__actions">
+            {/* Coin chip aksiyon grubunun içinde: mobilde İpucu'nun yanında kalır, birlikte sarar. */}
+            <CoinChip variant="header" />
             {actions.map((action) => (
               <ActionButton key={action.id} action={action} />
             ))}

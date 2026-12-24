@@ -57,10 +57,11 @@ review_date: 2026-11-29
 
 ## 4. Responsive Formülü
 
-- `step = min( w / (4N+4), h / (2N+2) )`
-- Düğüm `(i,j)` kutusu: `x = xPad + (2.1 + 2i + 2j)·step`, `y = yPad + (1.1 + i + N − j)·step`
+- `step = min( w / (4N+4), h / (2N+4) )`
+- Düğüm `(i,j)` kutusu: `x = xPad + (2.1 + 2i + 2j)·step`, `y = yPad + (1.6 + i + N − j)·step`
 - Kutu `4·step × 2·step` elmas; çizgi `step/10`; etiket `≈1.2·step`
-- `xPad = (w − (4N+4)·step)/2`, `yPad = (h − (2N+2)·step)/2`
+- `xPad = (w − (4N+4)·step)/2`, `yPad = (h − (2N+4)·step)/2`
+  (dikey fazla 2·step: üstte oyuncu tetra'sı, altta eksen etiketi — içerik simetrik ortalanır, ön/alt kenar kırpılmaz)
 - `step < 8 px` → oynanamaz (`LAYOUT_INVALID`)
 - Eksen etiketleri: sütun `i` alt-sol kenarda, satır `j` üst-sol kenarda (orijinal formüller).
 
@@ -70,6 +71,7 @@ review_date: 2026-11-29
 
 | Katman | Çizim |
 | :-- | :---- |
+| Harita çerçevesi | N×N elmas tahtanın 4 köşesini birleştiren kalın cyan dış çerçeve (ekrana bakan ön/alt kenarlar dâhil) |
 | Düğüm | elmas kontur (cyan) + link etiketi (DOM overlay, `xy`) |
 | Hedef | sarı elmas, yarı saydam dolgu |
 | 404 (Net) | kırmızı kontur + `404` |

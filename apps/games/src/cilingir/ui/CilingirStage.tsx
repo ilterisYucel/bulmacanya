@@ -24,6 +24,7 @@ import {
   ringRadius,
   type CilingirLayout,
 } from "../model/layout";
+import { drawGlossyChip } from "../../shared/glossyChip";
 import { HINT_COSTS, type CilingirHintType } from "../model/hints";
 import type { CilingirApi, CilingirSnapshot } from "../model/api-types";
 
@@ -100,14 +101,14 @@ const RingContent = memo(function RingContent({
       win: {
         fontFamily: "system-ui, sans-serif",
         fontSize: font,
-        fontWeight: "800",
-        fill: "#111827",
+        fontWeight: "900",
+        fill: "#3b2505",
       } as TextStyleOptions,
       normal: {
         fontFamily: "system-ui, sans-serif",
         fontSize: font,
-        fontWeight: "700",
-        fill: "#e5e7eb",
+        fontWeight: "800",
+        fill: "#0f172a",
       } as TextStyleOptions,
     }),
     [font],
@@ -121,13 +122,15 @@ const RingContent = memo(function RingContent({
           for (let s = 0; s < count; s++) {
             const a = s * step - Math.PI / 2;
             const win = s === winSlot;
-            g.circle(Math.cos(a) * r, Math.sin(a) * r, token * 0.44)
-              .fill({ color: win ? 0xfacc15 : 0x0f172a, alpha: win ? 1 : 0.8 })
-              .stroke({
-                width: token * 0.06,
-                color: win ? 0xfbbf24 : 0x475569,
-                alpha: win ? 1 : 0.8,
-              });
+            // Dolgun parlak çip (Denkilit dili): normal fildişi, pencere altın.
+            drawGlossyChip(
+              g,
+              Math.cos(a) * r,
+              Math.sin(a) * r,
+              token * 0.44,
+              win ? 0xfacc15 : 0xd5deeb,
+              win ? 0.42 : 0.5,
+            );
           }
         }}
       />

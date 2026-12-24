@@ -19,6 +19,8 @@
     "./ezberci/hints": "./src/ezberci/model/hints.ts",
     "./tas-ustasi": "./src/tas-ustasi/index.ts",
     "./tas-ustasi/hints": "./src/tas-ustasi/model/hints.ts",
+    "./denkilit": "./src/denkilit/index.ts",
+    "./denkilit/hints": "./src/denkilit/model/hints.ts",
     "./shapetris/hints": "./src/shapetris/model/hints.ts",
     "./game7/hints": "./src/game7/model/hints.ts",
     "./dusenin-dostu/hints": "./src/dusenin-dostu/model/hints.ts",
@@ -36,6 +38,7 @@
     "e2e:desen-carki": "DD_E2E=1 bun test e2e/desen-carki.e2e.test.ts",
     "e2e:ezberci": "DD_E2E=1 bun test e2e/ezberci.e2e.test.ts",
     "e2e:tas-ustasi": "DD_E2E=1 bun test e2e/tas-ustasi.e2e.test.ts",
+    "e2e:denkilit": "DD_E2E=1 bun test e2e/denkilit.e2e.test.ts",
     "e2e": "DD_E2E=1 bun test e2e"
   },
   "nx": {

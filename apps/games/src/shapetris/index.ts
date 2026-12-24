@@ -26,7 +26,7 @@ import {
 import { PIECES, rotateCW, type PieceMatrix } from "./model/pieces";
 import { generateLevel, mulberry32, seedFromString } from "./model/level";
 import { BASE_LEVEL_SECONDS, levelSeconds } from "./model/timing";
-import { addScore, levelScore } from "./model/scoring";
+import { addScore, levelScore, timeBonus } from "./model/scoring";
 import type { ShapetrisApi, ShapetrisSnapshot, ShapetrisPhase, TrayPiece } from "./model/api-types";
 import { loadAtlas, type AtlasFrames, type ShapetrisTheme } from "./ui/atlas";
 import { CAMPAIGN_LEVEL_COUNT, loadCampaignLevel, type CampaignDifficulty } from "./lib/levels";
@@ -68,11 +68,17 @@ export interface ShapetrisOptions {
   onTutorialDone?: () => void;
   /** Görsel tema (varsayılan "neon") — ANA-EKRAN FR-4.11. */
   theme?: ShapetrisTheme;
+  /** Günlük: açık en yüksek saat yuvası override (dev/test; yoksa yerel saat). */
+  dailyHour?: number;
+  /** Günlük: bugünün ilk çözümü mü (coin rozeti; hub günlük başına 1 kez krediler). */
+  dailyFirst?: boolean;
 }
 
 /** Kademe adları — payload/kilitleme için (0/1/2). */
 const DIFFICULTY_NAMES = ["kolay", "orta", "zor"] as const;
 const TICK_MS = 100;
+/** Günlük seri: saat başına 1 puzzle, günde 24 yuva (K36). */
+export const DAILY_SLOTS = 24;
 
 export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
   private readonly difficulty: 0 | 1 | 2;
@@ -83,6 +89,9 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
   private readonly tutorial: boolean;
   private readonly theme: ShapetrisTheme;
   private readonly onTutorialDone?: () => void;
+  private readonly dailyHourOverride?: number;
+  private dailyRewardAvailable: boolean;
+  private victoryReward = false;
 
   private board!: Board;
   private boardVersion = 0;
@@ -94,6 +103,7 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
   private hintsUsed = 0;
   private totalScore = 0;
   private timeLeft = BASE_LEVEL_SECONDS;
+  private elapsed = 0;
   private phase: ShapetrisPhase = "playing";
   private campaignComplete = false;
   private readonly dailyDate = new Date().toISOString().slice(0, 10);
@@ -114,6 +124,8 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
     this.tutorial = options.tutorial ?? false;
     this.onTutorialDone = options.onTutorialDone;
     this.theme = options.theme ?? "neon";
+    this.dailyHourOverride = options.dailyHour;
+    this.dailyRewardAvailable = options.dailyFirst ?? true;
   }
 
   // --- ShapetrisApi (UI köprüsü) ---
@@ -132,6 +144,11 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
       totalScore: this.totalScore,
       hintsUsed: this.hintsUsed,
       timeLeft: this.timeLeft,
+      elapsed: this.elapsed,
+      dailyHour: this.mode === "daily" ? this.dailyHourLimit() : null,
+      dailyReward:
+        this.mode === "daily" &&
+        (this.phase === "victory" ? this.victoryReward : this.dailyRewardAvailable),
       phase: this.phase,
     };
   }
@@ -175,8 +192,9 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
   }
 
   nextLevel(): void {
-    if (this.mode === "daily") return; // günlükte ilerleme YOK (AK-14.3)
     if (this.mode === "campaign" && this.campaignComplete) return;
+    // Günlük: saat başına 1 yuva; yalnız açık (≤ şimdiki saat) sonraki yuvaya geçilir.
+    if (this.mode === "daily" && this.levelIndex + 1 > this.dailyHourLimit()) return;
     this.levelIndex += 1;
     void this.newLevel().then(() => this.notify());
   }
@@ -251,7 +269,9 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
     if (this.mode === "campaign") {
       goal = await loadCampaignLevel(this.campaignDifficulty, this.levelIndex);
     } else if (this.mode === "daily") {
-      goal = generateLevel(0, mulberry32(seedFromString(`gunluk.${this.dailyDate}`))).goal;
+      // K36: saat başına 1 puzzle — gün + saat yuvası tohumu (herkes aynı seri).
+      const slot = Math.min(this.levelIndex, DAILY_SLOTS - 1);
+      goal = generateLevel(slot, mulberry32(seedFromString(`gunluk.${this.dailyDate}.${slot}`))).goal;
     } else {
       goal = generateLevel(this.levelIndex, mulberry32(seedFromString(`sonsuz.${this.levelIndex}`))).goal;
     }
@@ -260,6 +280,8 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
     this.hintsUsed = 0;
     this.phase = "playing";
     this.timeLeft = this.levelTime();
+    this.elapsed = 0;
+    this.victoryReward = false;
     const rnd = () => Math.floor(this.rng() * 7);
     this.tray = [
       { tileId: rnd(), rotation: 0 },
@@ -274,6 +296,12 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
     return levelSeconds(this.levelIndex, this.difficulty);
   }
 
+  /** Günlük: açık en yüksek saat yuvası (0..23); yerel saat veya dev override. */
+  private dailyHourLimit(): number {
+    const hour = this.dailyHourOverride ?? new Date().getHours();
+    return Math.min(DAILY_SLOTS - 1, Math.max(0, Math.floor(hour)));
+  }
+
   private pieceOf(piece: TrayPiece | undefined): PieceMatrix {
     if (!piece) return [];
     let p = PIECES[piece.tileId]!;
@@ -284,7 +312,10 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
   private afterBoardChange(): void {
     cleanRowsCols(this.board);
     if (checkVictory(this.board)) {
-      const gained = levelScore(this.hintsUsed);
+      // K36: kampanya/günlükte süre ödülü (hızlı çözüm); sonsuzda bonus yok.
+      const bonus =
+        this.mode === "endless" ? 0 : timeBonus(this.elapsed, this.levelTime());
+      const gained = levelScore(this.hintsUsed) + bonus;
       this.totalScore = addScore(this.totalScore, gained);
       this.phase = "victory";
       this.stopTimer();
@@ -313,12 +344,18 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
           },
         });
       } else {
-        this.emit("levelCompleted", { levelId: `shapetris.gunluk.${this.dailyDate}` });
+        // Günlük: coin/skill rozeti günde 1 kez — ilk çözümde gösterilir, sonra kapanır.
+        this.victoryReward = this.dailyRewardAvailable;
+        this.dailyRewardAvailable = false;
+        this.emit("levelCompleted", {
+          levelId: `shapetris.gunluk.${this.dailyDate}.${this.levelIndex}`,
+        });
         this.emit("saveRequested", {
           payload: {
             mode: "daily",
             date: this.dailyDate,
             difficulty: DIFFICULTY_NAMES[this.difficulty],
+            levelNo: this.levelIndex + 1,
             totalScore: this.totalScore,
           },
         });
@@ -357,11 +394,17 @@ export class ShapetrisModule extends ModuleLifecycle implements ShapetrisApi {
     this.stopTimer();
     this.timerId = setInterval(() => {
       if (this.phase !== "playing") return;
-      this.timeLeft -= TICK_MS / 1000;
-      if (this.timeLeft <= 0) {
-        this.timeLeft = 0;
-        this.phase = "gameover";
-        this.stopTimer();
+      if (this.mode === "endless") {
+        // Sonsuz: geri sayım + süre bitince kayıp (challenge modu).
+        this.timeLeft -= TICK_MS / 1000;
+        if (this.timeLeft <= 0) {
+          this.timeLeft = 0;
+          this.phase = "gameover";
+          this.stopTimer();
+        }
+      } else {
+        // Kampanya/günlük: ileri sayaç, süre baskısı yok (K36).
+        this.elapsed += TICK_MS / 1000;
       }
       this.notify();
     }, TICK_MS);

@@ -26,6 +26,7 @@ import { CilingirHub } from "../pages/cilingir-hub";
 import { DesenCarkiHub } from "../pages/desen-carki-hub";
 import { EzberciHub } from "../pages/ezberci-hub";
 import { TasUstasiHub } from "../pages/tas-ustasi-hub";
+import { DenkilitHub } from "../pages/denkilit-hub";
 import type { ShapetrisHintHost } from "@bulmacanya/games/shapetris";
 import type { Game7HintHost } from "@bulmacanya/games/game7";
 import type { DuseninDostuHintHost } from "@bulmacanya/games/dusenin-dostu";
@@ -33,6 +34,7 @@ import type { EzberHintHost } from "@bulmacanya/games/ezberci";
 import { HINT_COSTS as ISINCI_HINT_COSTS } from "@bulmacanya/games/isinci/hints";
 import { HINT_COSTS as EZBER_HINT_COSTS } from "@bulmacanya/games/ezberci/hints";
 import { HINT_COSTS as TAS_USTASI_HINT_COSTS } from "@bulmacanya/games/tas-ustasi/hints";
+import { HINT_COSTS as DENKILIT_HINT_COSTS } from "@bulmacanya/games/denkilit/hints";
 import { HINT_COSTS as SHAPETRIS_HINT_COSTS } from "@bulmacanya/games/shapetris/hints";
 import { HINT_COSTS as GAME7_HINT_COSTS } from "@bulmacanya/games/game7/hints";
 import { HINT_COSTS as DUSENIN_HINT_COSTS } from "@bulmacanya/games/dusenin-dostu/hints";
@@ -55,6 +57,8 @@ const isinciHintHost = coinHintHost(ISINCI_HINT_COSTS);
 const ezberciHintHost: EzberHintHost = coinHintHost(EZBER_HINT_COSTS);
 // TaşUstası ipucu coin ile: Çifti Göster 1 coin (K9).
 const tasUstasiHintHost = coinHintHost(TAS_USTASI_HINT_COSTS);
+// Denkilit ipucu coin ile: Halka Göster 1 coin (K7).
+const denkilitHintHost = coinHintHost(DENKILIT_HINT_COSTS);
 
 // Faz 1: Shapetris — apps/games paketinden lazy yüklenir (FR-4.2).
 registerGame("shapetris", async () => {
@@ -104,6 +108,12 @@ registerGame("tas-ustasi", async () => {
   return { default: new TasUstasiModule({ hintHost: tasUstasiHintHost }) };
 });
 
+// Denkilit — kadran kilitli hesaplama (denklem/çift pencere/işaret ışınları); ipuçları coin ile.
+registerGame("denkilit", async () => {
+  const { DenkilitModule } = await import("@bulmacanya/games/denkilit");
+  return { default: new DenkilitModule({ hintHost: denkilitHintHost }) };
+});
+
 type View =
   | "home"
   | "shapetris-hub"
@@ -113,7 +123,8 @@ type View =
   | "cilingir-hub"
   | "desen-carki-hub"
   | "ezberci-hub"
-  | "tas-ustasi-hub";
+  | "tas-ustasi-hub"
+  | "denkilit-hub";
 
 const HUB_VIEWS: Record<GameId, View> = {
   shapetris: "shapetris-hub",
@@ -124,6 +135,7 @@ const HUB_VIEWS: Record<GameId, View> = {
   "desen-carki": "desen-carki-hub",
   ezberci: "ezberci-hub",
   "tas-ustasi": "tas-ustasi-hub",
+  denkilit: "denkilit-hub",
 };
 
 export function App() {
@@ -166,8 +178,10 @@ export function App() {
               <DesenCarkiHub onBack={() => setView("home")} />
             ) : view === "ezberci-hub" ? (
               <EzberciHub onBack={() => setView("home")} />
-            ) : (
+            ) : view === "tas-ustasi-hub" ? (
               <TasUstasiHub onBack={() => setView("home")} />
+            ) : (
+              <DenkilitHub onBack={() => setView("home")} />
             )}
           </IonContent>
         </IonPage>

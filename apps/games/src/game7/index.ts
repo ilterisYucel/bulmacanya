@@ -122,7 +122,6 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
   private wordsTarget = 1;
   private signal: (Signal | null)[] | null = null;
   private lastWord: string | null = null;
-  private muted = false;
   private readonly soundEnabled: boolean;
 
   private root: Root | null = null;
@@ -179,7 +178,6 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
       wordsTarget: this.wordsTarget,
       signal: this.signal,
       lastWord: this.lastWord,
-      muted: this.muted,
       layout: this.metrics,
       viewport: { ...this.viewport },
     };
@@ -310,11 +308,6 @@ export class Game7Module extends ModuleLifecycle implements Game7Api {
   nextLevel(): void {
     this.levelNo += 1;
     this.newLevel();
-    this.notify();
-  }
-
-  setMuted(muted: boolean): void {
-    this.muted = muted;
     this.notify();
   }
 

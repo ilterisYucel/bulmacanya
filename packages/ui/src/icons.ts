@@ -162,6 +162,11 @@ export const icons = {
     fill: "M4 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM4 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM17.5 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z",
     stroke: "M7.5 6.6c1.9.3 3.2 1.4 4.4 3M7.5 17.4c1.9-.3 3.2-1.4 4.4-3",
   },
+  dial: {
+    // Kadran kilidi (Denkilit): dış + iç halka, üstte çentik, merkezde göbek.
+    fill: "M11 1.5h2v3.2h-2zM12 10.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z",
+    stroke: "M12 3.6a8.4 8.4 0 1 0 0 16.8 8.4 8.4 0 0 0 0-16.8ZM12 7.4a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2Z",
+  },
 } as const satisfies Record<string, IconShape>;
 
 export type IconName = keyof typeof icons;

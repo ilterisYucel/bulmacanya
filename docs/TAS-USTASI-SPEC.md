@@ -8,7 +8,7 @@ review_date: 2026-12-23
 # TAŞUSTASI — SPEC
 
 > **İş akışı aşaması:** 1/5 — SPEC (AGENTS.md "Geliştirme İş Akışı").
-> **Durum:** ✅ Approved (2026-12-23) + **Revizyon K15** + **K16–K20** + **K21** + **K22** + **K23** + **K24** + **K25** + **Revizyon K26 (Kırık Tablet: hedef uçları oyun başına tek yön + tamamlanmışlık için dolgun yeşil chip — 2026-12-23 onaylı — yürürlükteki tasarım)** — geliştirme sürüyor.
+> **Durum:** ✅ Approved (2026-12-23) + **Revizyon K15** + **K16–K20** + **K21** + **K22** + **K23** + **K24** + **K25** + **Revizyon K26** + **Revizyon K27 (Aç Taş Gezgin Bulmaca: komşu yeme + tam hedef + tuzak — 2026-12-23 onaylı — yürürlükteki tasarım)** — geliştirme sürüyor.
 > **Karar tarihi:** 2026-12-23 (plan görüşmesi: isim, pip temsili, füzyon/yeme, mod seti, yeme yerleşimi onaylandı).
 > **İlişkili:** [SPEC-SABLONU](SPEC-SABLONU.md), [DESIGN-LANGUAGE](DESIGN-LANGUAGE.md), [SKILL-SISTEMI-SPEC](SKILL-SISTEMI-SPEC.md), [README §2 / §4 / §7](../README.md), [AGENTS-GAMES.md](../AGENTS-GAMES.md)
 > **Kardeş paket:** `DENKLEM-KURDU-SPEC.md` (orta profil, ayrı SPEC — bu paketten sonra).
@@ -155,6 +155,29 @@ review_date: 2026-12-23
 1. **AK-26.1 — GIVEN** herhangi bir Kırık Tablet oyunu **WHEN** başlar **THEN** `rowSide` tüm satırlar için aynı (left|right), `colSide` tüm sütunlar için aynı (top|bottom); 30 tohumda her iki yön de görülür.
 2. **AK-26.2 — GIVEN** hedefe eşitlenen zincir **WHEN** render edilir **THEN** hedef chip'i `is-hit` (dolgun yeşil) olur; eşitlik bozulunca eski hâline döner.
 3. **AK-26.3 — GIVEN** 7×7 duvar (336×560 kutu) **WHEN** step hesaplanır **THEN** tek guterli düzenle `2·pad + gutter + 7·step + 7·gap ≤ 336` ve `step ≥ 28`.
+
+## 0.7 REVİZYON K27 — AÇ TAŞ GEZGİN BULMACA (KOMŞU YEME + TAM HEDEF + TUZAK) (2026-12-23)
+
+> K19'un reçeteli (`af ± x = N`) Aç Taş'ı **yürürlükten kalkmıştır**: reçete tahtadaki bir taştan üretildiği için tek doğru cevap vardı (saklı nesne arama). Aç Taş artık **gezgin bulmaca**: aç taş tahtada komşu taşları yiyerek dolaşır, aşama hedeflerine **tam eşit** inmek zorundadır; tuzak taşlar sayıyı azaltır. **Hedef kitle ilkesi (7–70 yaş):** kural tek cümle, karar vermek planlama gerektirir; 7 yaş zorlanabilir, yetişkin sıkılmaz.
+
+| Kod | Karar | Sonuç |
+| :-- | :---- | :---- |
+| K27.1 | **Komşu yeme + yerine geçme:** aç taş yalnız 4 yönlü komşu taşı yiyebilir (yenilebilirler işaretli); taşa dokunuş = yeme (seçim adımı yok). Yenen taşın hücresine aç taş taşınır, eski hücreye torbadan yeni taş (rastgele 1..maxValue, tuzaksız) dolar. Komşu olmayan taşa/aç taşın kendisine dokunuş yok sayılır (ceza yok) | `selectAcTas`, `reachableAcTas`, `.tas-stone.is-reachable` |
+| K27.2 | **Tam hedef (exact landing):** aşama ancak `af === stages[stage]` olunca ilerler (sırayla; aşma aşamayı tamamlamaz). Normal yeme `af + v`; aşma serbesttir ama düzeltmek için tuzak/geri al gerekir. Son aşamaya tam eşitlik = zafer; skor/yıldız K19 aynen (+10/yeme, bonus floor(açlık/5), yıldız kalan açlığa göre) | `selectAcTas` aşama döngüsü |
+| K27.3 | **Tuzak taşlar:** `stone.trap`; `AC_TAS_RULES.traps` = Kolay 1 · Orta 2 · Zor 3 (üretimde yerleştirilir, yenilince yenisi gelmez). Tuzak yeme `af − v` yapar + açlık −25; `af − v < 1` ise yeme reddedilir (ceza yok). Görsel: `is-trap` + "−" rozeti. Zor'un `hungrySubChance` reçeteleri kalkar | `tiers.ts`, `StoneTile.is-trap` |
+| K27.4 | **Geri Al (açlık −25):** son başarılı yeme öncesi duruma döner (tahta/konum/af/aşama/skor); **açlık geri gelmez** ve geri almanın kendisi −25 açlık yakar (0 = kayıp). `canUndo` = geçmiş var ve oyun sürüyor. Yeniden = yeni tahta aynen | `undoAcTas`, history |
+| K27.5 | **Tersine tanık rota (deterministik):** her aşama aralığı 1–2 parçaya bölünür (parça ≤ maxValue), parçalar tahtada kendini tekrar etmeyen komşu yürüyüşe yerleştirilir; kalan hücreler çeldirici + tuzak. İpucu = tanık rotanın sıradaki taşı (yalnız tanık üzerindeyken; sapınca `hintAvailable=false`). Aç Taş'a `undo` eklenir | `buildWitness`, `acTasHintIndex`, `undo` |
+| K27.6 | **Koyu arka plan kalkar:** GameScreen tuvali tema arka planına (`var(--bc-color-background)`) oturur; Aç Taş tahta paneli (`.tas-board`) da arka plan/çerçeve/gölgesiz ızgaradır (Zincir/Kırık ile aynı dil). Sahne metni tema token'ı kullanır | `BG`, CSS `.tas-board`, `.tas-hud__hint` |
+
+**K27 GWT:**
+
+1. **AK-27.1 — GIVEN** Aç Taş Kolay başlar **WHEN** aç taşın komşu olmayan taşına dokunulur **THEN** durum değişmez (ceza yok); **WHEN** komşusuna dokunulur **THEN** yeme uygulanır, aç taş o hücreye taşınır, eski hücreye tuzaksız yeni taş dolar.
+2. **AK-27.2 — GIVEN** aşama hedefi 10 ve `af=7` **WHEN** komşu 3 yenilir **THEN** `af=10`, aşama ilerler; **GIVEN** `af=7` iken komşu 5 yenilirse (`af=12`) **THEN** aşama ilerlemez (tam eşitlik şart).
+3. **AK-27.3 — GIVEN** tuzak taş 2, `af=12` **WHEN** yenilir **THEN** `af=10`, açlık −25; **GIVEN** `af=1` **WHEN** tuzak 2 yenilmek istenir **THEN** reddedilir (ceza yok).
+4. **AK-27.4 — GIVEN** son aşamaya tam inilir **WHEN** yenilir **THEN** `phase=victory`, bonus + yıldız kalan açlığa göre; **GIVEN** açlık 0 **WHEN** tuzak yenir/geri alınır **THEN** `phase=gameover`.
+5. **AK-27.5 — GIVEN** 3 kademe × 20 tohum **WHEN** tanık rota ipucu sırayla uygulanır **THEN** hepsi zafer (tuzak yemeden, açlık 100, 3★); üretimde tuzak sayısı 1/2/3, tanık hücreler tuzaksız.
+6. **AK-27.6 — GIVEN** yeme sonrası **WHEN** geri al **THEN** tahta/konum/af/aşama/skor geri gelir, açlık −25 kalır; ipucu tanık dışında `hintAvailable=false`; tanık üzerinde `hintIndex` komşudur.
+7. **AK-27.7 — GIVEN** 200 tohum × 3 kademe rastgele oyun (komşu yeme/tuzak/geri al karışık) **WHEN** durumlar incelenir **THEN** değişmezler tutarlıdır (tek aç taş, tahta dolu, açlık 25'in katı, `hintIndex` ya null ya komşu) ve oyun yalnız `victory`/`gameover`/sınırlı adım `playing` ile sonlanır (kilitlenme yok).
 
 ## 1. Amaç ve Bağlam
 

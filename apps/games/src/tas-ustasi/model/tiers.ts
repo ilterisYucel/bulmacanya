@@ -50,10 +50,10 @@ export interface AcTasRule {
   rows: number;
   maxValue: number;
   hungryStart: number;
-  /** Aşamalı hedefler (artan; son aşama = zafer). */
+  /** Aşamalı hedefler (artan; son aşama = zafer). Tam eşitlikle (K27). */
   stages: readonly number[];
-  /** Zor: çıkarma reçetesi olasılığı. */
-  hungrySubChance: number;
+  /** K27: tahtadaki tuzak taş sayısı (yenilince yenisi gelmez). */
+  traps: number;
 }
 
 export const AC_TAS_RULES: Record<TasTier, AcTasRule> = {
@@ -63,7 +63,7 @@ export const AC_TAS_RULES: Record<TasTier, AcTasRule> = {
     maxValue: 6,
     hungryStart: 2,
     stages: [10, 15],
-    hungrySubChance: 0,
+    traps: 1,
   },
   orta: {
     cols: 5,
@@ -71,7 +71,7 @@ export const AC_TAS_RULES: Record<TasTier, AcTasRule> = {
     maxValue: 9,
     hungryStart: 3,
     stages: [10, 15, 20],
-    hungrySubChance: 0,
+    traps: 2,
   },
   zor: {
     cols: 5,
@@ -79,7 +79,7 @@ export const AC_TAS_RULES: Record<TasTier, AcTasRule> = {
     maxValue: 9,
     hungryStart: 5,
     stages: [10, 15, 20, 30],
-    hungrySubChance: 0.5,
+    traps: 3,
   },
 };
 

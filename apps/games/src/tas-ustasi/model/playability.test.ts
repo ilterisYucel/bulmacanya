@@ -7,7 +7,14 @@ import {
   zincirHintPath,
 } from "./zincir";
 import { createKirik, flipKirik, kirikHintOp, toKirikSnapshot } from "./kirik";
-import { createAcTas, acTasHintPair, selectAcTas } from "./ac-tas";
+import {
+  acTasHintIndex,
+  createAcTas,
+  reachableAcTas,
+  selectAcTas,
+  toAcTasSnapshot,
+  undoAcTas,
+} from "./ac-tas";
 
 const SEEDS = Array.from({ length: 20 }, (_, i) => 100 + i * 37);
 
@@ -44,16 +51,16 @@ describe("Denktaş — çözülebilirlik garantisi (SC-2/K17–K20)", () => {
     }
   });
 
-  test("Aç Taş: 3 kademe × 20 tohum — reçete çiftiyle hedefe ulaşılır", () => {
+  test("Aç Taş: 3 kademe × 20 tohum — tanık rota ipucu zaferle biter (K27)", () => {
     for (const tier of ["kolay", "orta", "zor"] as const) {
       for (const seed of SEEDS) {
         const rng = new Rng(seed);
         let s = createAcTas(tier, 0, rng);
-        for (let step = 0; step < 120 && s.phase === "playing"; step++) {
-          const pair = acTasHintPair(s);
-          expect(pair, `${tier}/${seed}/${step}`).not.toBeNull();
-          s = selectAcTas(s, pair![0], rng);
-          s = selectAcTas(s, pair![1], rng);
+        for (let step = 0; step < 20 && s.phase === "playing"; step++) {
+          const idx = acTasHintIndex(s);
+          expect(idx, `${tier}/${seed}/${step}`).not.toBeNull();
+          expect(reachableAcTas(s)).toContain(idx!);
+          s = selectAcTas(s, idx!, rng);
         }
         expect(s.phase, `${tier}/seed ${seed}`).toBe("victory");
         expect(s.hunger).toBe(100);
@@ -138,6 +145,39 @@ describe("Denktaş — K25 fuzz: Kırık Tablet (200 tohum × 3 kademe)", () => 
           expect(snap.deadEnd, `${tier}/${seed}`).toBe(true);
           expect(snap.hintAvailable, `${tier}/${seed}`).toBe(false);
         }
+      }
+    }
+  });
+});
+
+describe("Denktaş — K27 fuzz: Aç Taş Gezgin Bulmaca (200 tohum × 3 kademe)", () => {
+  test("rastgele yeme/tuzak/geri alma: değişmezler tutarlı, kilitlenme yok", () => {
+    for (const tier of ["kolay", "orta", "zor"] as const) {
+      for (let i = 0; i < 200; i++) {
+        const seed = 1000 + i * 31;
+        const rng = new Rng(seed);
+        let s = createAcTas(tier, 0, rng);
+        const playRng = new Rng((seed ^ 0x27a11ce5) >>> 0);
+        for (let step = 0; step < 30 && s.phase === "playing"; step++) {
+          const snap = toAcTasSnapshot(s);
+          const tag = `${tier}/${seed}/${step}`;
+          expect(s.board.every((x) => x !== null), tag).toBe(true);
+          expect(s.board.filter((x) => x?.hungry), tag).toHaveLength(1);
+          expect(s.hunger % 25, tag).toBe(0);
+          expect(snap.hungryIndex).toBe(s.board.findIndex((x) => x?.hungry));
+          expect(
+            snap.hintIndex === null || snap.reachable.includes(snap.hintIndex),
+            tag,
+          ).toBe(true);
+          const choice = pickIndex(playRng, 3);
+          if (choice === 0 && snap.canUndo) {
+            s = undoAcTas(s);
+          } else {
+            const idx = snap.reachable[pickIndex(playRng, snap.reachable.length)]!;
+            s = selectAcTas(s, idx, rng);
+          }
+        }
+        expect(["playing", "victory", "gameover"]).toContain(s.phase);
       }
     }
   });

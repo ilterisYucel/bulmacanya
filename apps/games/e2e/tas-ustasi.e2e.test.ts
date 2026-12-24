@@ -31,7 +31,6 @@ interface Snap {
   accumulator?: number | null;
   path?: number[];
   hintPath?: number[] | null;
-  hintPair?: [number, number] | null;
   // kırık tablet (K25)
   rowTargets?: number[];
   colTargets?: number[];
@@ -41,14 +40,16 @@ interface Snap {
   colSide?: ("top" | "bottom")[];
   deadCells?: number[];
   hintOp?: number | null;
-  // ac
-  board?: ({ id: number; value: number; hungry?: boolean } | null)[];
-  recipe?: { kind: string; target: number } | null;
+  // ac (K27)
+  board?: ({ id: number; value: number; hungry?: boolean; trap?: boolean } | null)[];
+  hungryIndex?: number;
   hungryValue?: number;
   hungryGoal?: number;
   stages?: number[];
   stage?: number;
   hunger?: number;
+  reachable?: number[];
+  hintIndex?: number | null;
 }
 
 interface Bridge {
@@ -183,10 +184,8 @@ async function solve(page: Page): Promise<{ end: Snap; hintsUsed: number }> {
       expect(h.hintOp).not.toBeNull();
       await call(page, "flipOperator", h.hintOp!);
     } else {
-      const pair = h.hintPair!;
-      expect(pair).not.toBeNull();
-      await call(page, "selectStone", pair[0]);
-      await call(page, "selectStone", pair[1]);
+      expect(h.hintIndex).not.toBeNull();
+      await call(page, "selectStone", h.hintIndex!);
     }
   }
   return { end: await snap(page), hintsUsed };
@@ -524,12 +523,13 @@ describe.skipIf(!RUN)("Denktaş e2e — 3 mod × 3 kademe", () => {
     expect(JSON.stringify(restarted.cells)).not.toBe(beforeKey);
   }, 60000);
 
-  test("AK-19.1: Aç Taş aşaması ilerler (10'da aşama 2, 15'te zafer)", async () => {
+  test("AK-27.5: Aç Taş tanık rota (ipucu) tam eşitlikle ilerler (10'da aşama 2, 15'te zafer)", async () => {
     const page = await newPage({ coins: 200 });
     const start = await launch(page, "Aç Taş", "Kolay");
     expect(start.stages).toEqual([10, 15]);
+    expect(start.board!.filter((s) => s?.trap)).toHaveLength(1);
     let sawStageOne = false;
-    for (let step = 0; step < 120; step++) {
+    for (let step = 0; step < 30; step++) {
       const s = await snap(page);
       if (s.phase !== "playing") break;
       expect(s.stage === 0 || s.stage === 1).toBe(true);
@@ -537,32 +537,34 @@ describe.skipIf(!RUN)("Denktaş e2e — 3 mod × 3 kademe", () => {
       const ok = await hint(page);
       expect(ok).toBe(true);
       const h = await snap(page);
-      const pair = h.hintPair!;
-      await call(page, "selectStone", pair[0]);
-      await call(page, "selectStone", pair[1]);
+      const idx = h.hintIndex!;
+      expect(idx).not.toBeNull();
+      expect(h.reachable).toContain(idx);
+      await call(page, "selectStone", idx);
       const after = await snap(page);
-      if (after.phase === "playing" && after.hungryValue! >= 10) {
-        expect(after.stage).toBe(1);
+      if (after.phase === "playing" && after.stage === 1) {
+        expect(after.hungryValue!).toBe(10);
         sawStageOne = true;
       }
     }
     const end = await snap(page);
     expect(end.phase).toBe("victory");
     expect(sawStageOne).toBe(true);
-    expect(end.hungryValue!).toBeGreaterThanOrEqual(15);
+    expect(end.hungryValue).toBe(15);
+    expect(end.hunger).toBe(100);
+    expect(end.stars).toBe(3);
   }, 90000);
 
-  test("Aç Taş: yanlış seçim açlığı düşürür → kayıp → Yeniden", async () => {
+  test("AK-27.4/27.6: Aç Taş geri al açlık yakar → 4 geri almada kayıp → Yeniden", async () => {
     const page = await newPage({ coins: 0 });
     await launch(page, "Aç Taş", "Kolay");
     for (let i = 0; i < 4; i++) {
       const s = await snap(page);
-      const indices = s
-        .board!.map((stone, idx) => ({ stone, idx }))
-        .filter(({ stone }) => stone && !stone.hungry)
-        .map(({ idx }) => idx);
-      await call(page, "selectStone", indices[0]!);
-      await call(page, "selectStone", indices[1]!);
+      const idx = s.reachable!.find((cell) => !s.board![cell]!.trap)!;
+      await call(page, "selectStone", idx);
+      await page.evaluate(() =>
+        (window as unknown as { __tasustasi: Bridge }).__tasustasi.undo(),
+      );
     }
     const lost = await snap(page);
     expect(lost.phase).toBe("gameover");

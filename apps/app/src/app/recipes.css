@@ -34,6 +34,56 @@
   opacity: 0.6;
 }
 
+/* Günlük seri (K36): 24 saat yuvası — çözülen yeşil, gelecek saat kilitli. */
+.daily-slots {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: var(--bc-space-2);
+}
+
+.daily-slot {
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--bc-color-border);
+  border-radius: 8px;
+  background: var(--bc-color-background);
+  color: var(--bc-color-text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.daily-slot:hover:not(:disabled) {
+  border-color: var(--bc-color-primary);
+}
+
+.daily-slot:disabled {
+  cursor: default;
+}
+
+.daily-slot.is-locked {
+  opacity: 0.35;
+  border-style: dashed;
+}
+
+.daily-slot.is-solved {
+  border-color: var(--bc-color-success);
+  background: color-mix(in srgb, var(--bc-color-success) 16%, var(--bc-color-background));
+  color: var(--bc-color-success);
+}
+
+.hub-card__tiers ion-button.is-active {
+  --background: color-mix(in srgb, var(--bc-color-primary) 22%, var(--bc-color-card));
+  --border-color: var(--bc-color-primary);
+}
+
 /* --- Ionic kart / başlık / buton: hub reçetesi --- */
 .bc-container ion-card {
   margin: 0;
@@ -143,6 +193,44 @@ ion-alert {
   --color: var(--bc-color-text);
   --button-color: var(--bc-color-primary);
   --backdrop-opacity: 0.55;
+}
+
+/* Mobil fine-tune: 4 kademe çipi (Kolay/Orta/Zor/Uzman + kilit ikonu) tek satıra sığar.
+ * Masaüstü ölçüleri değişmez. */
+@media (max-width: 480px) {
+  .hub-card__tiers {
+    gap: 5px;
+  }
+
+  /* Ionic'in varsayılan 4px 2px dış margin'i çipleri alt satıra itiyor. */
+  .hub-card__tiers ion-button {
+    margin: 0;
+  }
+
+  .bc-container ion-button[size="small"] {
+    --padding-start: 10px;
+    --padding-end: 10px;
+    font-size: 12px;
+  }
+}
+
+/* 320px sınıfı: 4 çip + kilit ikonu tek satırda kalsın. */
+@media (max-width: 360px) {
+  .hub-card__tiers {
+    gap: 4px;
+  }
+
+  .bc-container ion-button[size="small"] {
+    --padding-start: 8px;
+    --padding-end: 8px;
+    font-size: 11px;
+  }
+
+  .hub-card__tiers svg {
+    width: 13px;
+    height: 13px;
+    margin-left: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

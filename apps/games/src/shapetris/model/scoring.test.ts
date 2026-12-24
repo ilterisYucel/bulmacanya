@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addScore, levelScore } from "./scoring";
+import { addScore, levelScore, timeBonus } from "./scoring";
 
 describe("shapetris scoring (UC-5)", () => {
   test("AK-5.2: bölüm skoru = 10 − ipucu kullanımı", () => {
@@ -18,5 +18,14 @@ describe("shapetris scoring (UC-5)", () => {
     total = addScore(total, levelScore(1));
     total = addScore(total, levelScore(0));
     expect(total).toBe(9 + 10);
+  });
+
+  test("K36: süre bonusu — par altı hızlı çözüm ödülü, par üstü 0", () => {
+    expect(timeBonus(120, 120)).toBe(0);
+    expect(timeBonus(60, 120)).toBe(6);
+    expect(timeBonus(20, 120)).toBe(10);
+    expect(timeBonus(119, 120)).toBe(0);
+    expect(timeBonus(200, 120)).toBe(0); // yavaş çözüm cezalandırılmaz, bonus 0
+    expect(timeBonus(0, 30)).toBe(3);
   });
 });

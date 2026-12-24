@@ -1,7 +1,9 @@
 /**
  * layout — YolGezer responsive yerleşim (SPEC §4). SAF (purity).
  *
- * Orijinal MVLM `paintPrep` formülünün birebir portu: 2:1 izometrik elmas ızgara.
+ * 2:1 izometrik elmas ızgara. Dikey alan 2N+4: elmaslar 2N·step yer kaplar;
+ * kalan pay üstte oyuncu tetra'sı (2·step) ve eksen etiketleri için iki yana
+ * simetrik bırakılır — içerik alta yaslanmaz, ön/alt kenar kırpılmaz.
  * Edge case: sıfır/negatif viewport veya `step < 8` → `valid=false` (oynanamaz).
  */
 
@@ -22,13 +24,18 @@ export interface IsinciLayout {
 }
 
 export const MIN_STEP = 8;
+/** Düğüm kutusu üst-sol y ofseti (üstte oyuncu tetra'sı için 2·step pay). */
+const Y_OFFSET = 1.6;
+/** Dikey span fazlası: 2·step oyuncu tetra'sı + 2·step alt etiket payı. */
+const VERTICAL_EXTRA = 4;
 
 export function calculateLayout(viewport: Viewport, size: number): IsinciLayout {
   const { width, height } = viewport;
-  const span = size + size + 2; // 2N+2
-  const step = Math.min(width / (span * 2), height / span);
-  const xPad = (width - span * 2 * step) / 2;
-  const yPad = (height - span * step) / 2;
+  const spanX = size + size + 2; // 2N+2
+  const spanY = size + size + VERTICAL_EXTRA; // 2N+4
+  const step = Math.min(width / (spanX * 2), height / spanY);
+  const xPad = (width - spanX * 2 * step) / 2;
+  const yPad = (height - spanY * step) / 2;
   return {
     step,
     xPad,
@@ -50,7 +57,7 @@ export function nodePos(
 ): { x: number; y: number } {
   return {
     x: layout.xPad + (2.1 + 2 * i + 2 * j) * layout.step,
-    y: layout.yPad + (1.1 + i + size - j) * layout.step,
+    y: layout.yPad + (Y_OFFSET + i + size - j) * layout.step,
   };
 }
 
@@ -73,7 +80,7 @@ export function axisIPos(
 ): { x: number; y: number } {
   return {
     x: layout.xPad + (2.3 + 2 * i) * layout.step,
-    y: layout.yPad + (3.4 + i + size) * layout.step,
+    y: layout.yPad + (Y_OFFSET + 2.3 + i + size) * layout.step,
   };
 }
 
@@ -85,7 +92,7 @@ export function axisJPos(
 ): { x: number; y: number } {
   return {
     x: layout.xPad + (2.1 + 2 * j) * layout.step,
-    y: layout.yPad + (1.1 + size - j) * layout.step,
+    y: layout.yPad + (Y_OFFSET + size - j) * layout.step,
   };
 }
 
