@@ -1,7 +1,7 @@
 ---
 description: Review için kod incelemesi yapar. Diff'i analiz eder, sapmaları tespit eder ve AYNI SPEC dokümanının §A DOĞRULAMA + §B TEST KAPSAMI bölümlerini günceller (ayrı KAPANIŞ dokümanı YOK — 2026-11-03 kararı). Build tamamlanınca ana agent durur; developer Tab geçişiyle (mode: all) aynı oturum bağlamında çalıştırır. /review komutuyla subagent olarak da çağrılabilir.
 mode: all
-model: opencode-go/qwen3.8-flash
+model: opencode-go/deepseek-v4-pro
 permissions:
   - action: "*"
     resource: "*"

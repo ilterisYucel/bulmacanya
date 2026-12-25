@@ -2,12 +2,15 @@
   "$schema": "https://opencode.ai/config.json",
   "agents": {
     "plan": {
-      "model": "opencode-go/deepseek-v4-pro",
-      "description": "Planlama ve analiz modu - güçlü model ile SPEC tasarımı yapar. SPEC içeriği konuşmada üretilir, dosyaya yazılmaz (Plan Modu Kuralı)."
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "description": "Planlama ve analiz modu - güçlü model ile SPEC tasarımı yapar. SPEC içeriği doğrudan docs/<MODUL>-SPEC.md dosyasına yazılır (tek yazım; build yeniden yazmaz).",
+      "permissions": [
+        { "action": "edit", "resource": "docs/*-SPEC.md", "effect": "allow" }
+      ]
     },
     "build": {
-      "model": "opencode-go/deepseek-v4.1-flash",
-      "description": "Uygulama modu - onaylı SPEC'i tüketip SPEC dosyası, JSDoc, test ve implementasyonu yazar"
+      "model": "strata/qwen4-35b-a3b-ad-uncensored-iq3_s",
+      "description": "Uygulama modu - onaylı SPEC'i tüketir; JSDoc, test ve implementasyonu yazar (SPEC dosyasına yeniden yazmaz)"
     },
     "general": {
       "model": "opencode-go/deepseek-v4.1-flash"
