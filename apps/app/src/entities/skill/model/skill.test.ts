@@ -6,6 +6,8 @@ import {
   SKILL_LABEL_KEYS,
   SKILL_REWARDS,
   SKILLS,
+  rewardLocked,
+  rewardSkillForGame,
   rewardUnlocked,
   skillGain,
   skillGains,
@@ -162,12 +164,37 @@ describe("skill — matematik (UC-2)", () => {
     expect(skillGain(Number.NaN, "kolay")).toBe(0);
   });
 
-  test("G5 ödül: harita boş; özel haritada eşik 100", () => {
-    expect(SKILL_REWARDS).toEqual({});
-    for (const id of SKILL_IDS) expect(rewardUnlocked(id, 100)).toBe(false);
+  test("G5 ödül: dikkat 100 → tetro-slot; özel haritada eşik 100", () => {
+    expect(SKILL_REWARDS).toEqual({
+      dikkat: { gameId: "tetro-slot", threshold: 100 },
+    });
+    expect(rewardUnlocked("dikkat", 100)).toBe(true);
+    expect(rewardUnlocked("dikkat", 99)).toBe(false);
+    for (const id of SKILL_IDS) {
+      if (id !== "dikkat") expect(rewardUnlocked(id, 100)).toBe(false);
+    }
     const rewards = { zeka: { gameId: "odul-oyun", threshold: 100 } };
     expect(rewardUnlocked("zeka", 99, rewards)).toBe(false);
     expect(rewardUnlocked("zeka", 100, rewards)).toBe(true);
     expect(rewardUnlocked("kelime", 100, rewards)).toBe(false);
+  });
+
+  test("G5 ödül kilidi: rewardSkillForGame + rewardLocked (eşik/flag)", () => {
+    expect(rewardSkillForGame("tetro-slot")).toBe("dikkat");
+    expect(rewardSkillForGame("shapetris")).toBeNull();
+
+    // Ödül oyunu değil → hiç kilitli değil.
+    expect(rewardLocked("shapetris", { dikkat: 0 })).toBe(false);
+    // Dikkat < 100 → kilitli; 100 → açık.
+    expect(rewardLocked("tetro-slot", { dikkat: 99 })).toBe(true);
+    expect(rewardLocked("tetro-slot", { dikkat: 100 })).toBe(false);
+    expect(rewardLocked("tetro-slot", undefined)).toBe(true);
+    // Başka skill 100 olsa da kilidi açmaz.
+    expect(rewardLocked("tetro-slot", { dikkat: 0, zeka: 100 })).toBe(true);
+    // Özel harita: gameId eşleşmesi.
+    const rewards = { zeka: { gameId: "odul-oyun", threshold: 100 } };
+    expect(rewardSkillForGame("odul-oyun", rewards)).toBe("zeka");
+    expect(rewardLocked("odul-oyun", { zeka: 50 }, rewards)).toBe(true);
+    expect(rewardLocked("odul-oyun", { zeka: 100 }, rewards)).toBe(false);
   });
 });

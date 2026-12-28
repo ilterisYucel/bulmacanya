@@ -149,15 +149,25 @@ describe("DilliDüdük — döndürme, ipucu, skor (K4/K9/K10)", () => {
     expect(h.hintDir).toBe(hint!.dir);
     expect(h.hintAvailable).toBe(false);
     expect(clearHint(hinted).hintReel).toBeNull();
-    // İpucu yönünde 1 dönüş mesafeyi 1 azaltır (par'a doğru).
+    // İpucu yönünde 1 dönüş mesafeyi 1 azaltır; ipucu yanık kalır.
     const next = rotate(hinted, hint!.reel, hint!.dir);
-    expect(next.hintReel).toBeNull();
+    expect(next.hintReel).toBe(hint!.reel);
     const before = hinted.reels[hint!.reel]!;
     expect(
       circularDistance(before.words.length, next.reels[hint!.reel]!.index, before.targetIndex),
     ).toBe(
       circularDistance(before.words.length, before.index, before.targetIndex) - 1,
     );
+    // Hedefe oturan dönüş çarkı sabitler; sonraki dönüş no-op.
+    let spun = hinted;
+    for (let i = 0; i < before.words.length; i++) {
+      spun = rotate(spun, hint!.reel, hint!.dir);
+    }
+    const landed = spun.reels[hint!.reel]!;
+    expect(landed.index).toBe(landed.targetIndex);
+    expect(landed.locked).toBe(true);
+    expect(spun.hintReel).toBe(hint!.reel);
+    expect(rotate(spun, hint!.reel, hint!.dir)).toBe(spun);
   });
 
   test("çözüm: ipucu çevrimi par hamlede hizalar; mandal onayı zafer + 3★ + skor", () => {

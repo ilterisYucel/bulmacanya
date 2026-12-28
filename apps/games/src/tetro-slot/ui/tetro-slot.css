@@ -1,0 +1,325 @@
+/**
+ * tetro-slot.css — TetroSlot sahne stilleri (DilliDüdük design language).
+ * Sınıf adolları `ts-` öneki; data-ts-* test köprüleri Stage'de.
+ */
+
+.ts-stage {
+  /* Satır 43px+: dikey I (4 hücre + 3 gapped = 43px) payline'a sığar. */
+  --ts-row: 44px;
+  --ts-prev-cell: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 680px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 12px;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+/* Alan varsa grubu dikey ortala; taşarsa üstten başla ve kaydır. */
+.ts-stage > :first-child {
+  margin-top: auto;
+}
+
+.ts-stage > :last-child {
+  margin-bottom: auto;
+}
+
+.ts-case {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #1e293b, #0b1220);
+  border: 1px solid #334155;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  box-sizing: border-box;
+}
+
+/* --- Onay (5. slot hücresi) --- */
+
+.ts-confirm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 6px;
+  border: 1px solid #92400e;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fbbf24, #b45309);
+  color: #1e293b;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ts-confirm.is-ready {
+  box-shadow: 0 0 0 2px #34d399, 0 0 18px rgba(52, 211, 153, 0.5);
+}
+
+.ts-confirm.is-wrong {
+  animation: ts-shake 0.5s ease;
+  box-shadow: 0 0 0 2px #f87171;
+}
+
+.ts-confirm:disabled {
+  cursor: default;
+  opacity: 0.45;
+  filter: saturate(0.4);
+}
+
+.ts-confirm__label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+/* Sahne-içi Geri Al (undo) — makara satırının altında kompakt ghost. */
+.ts-undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  margin-top: 2px;
+  padding: 6px 14px;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.ts-undo:not(:disabled):hover {
+  color: #e2e8f0;
+  border-color: #475569;
+}
+
+.ts-undo:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@keyframes ts-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+
+/* --- Tahta --- */
+
+.ts-board-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  justify-content: center;
+}
+
+.ts-board {
+  display: grid;
+  gap: 3px;
+  width: min(72vw, 340px);
+  aspect-ratio: 1 / 1;
+  padding: 6px;
+  border-radius: 12px;
+  background: #0b1220;
+  border: 1px solid #334155;
+}
+
+.ts-cell {
+  border: 1px solid #1e293b;
+  border-radius: 5px;
+  background: #111c30;
+  cursor: pointer;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ts-cell.is-target {
+  background: rgba(52, 211, 153, 0.28);
+  border-color: rgba(52, 211, 153, 0.55);
+}
+
+.ts-cell.is-filled {
+  border-color: rgba(148, 163, 184, 0.7);
+}
+
+.ts-cell.is-hint {
+  box-shadow: 0 0 0 2px #fbbf24 inset;
+}
+
+.ts-cell--I.is-filled { background: #22d3ee; }
+.ts-cell--O.is-filled { background: #facc15; }
+.ts-cell--T.is-filled { background: #a78bfa; }
+.ts-cell--S.is-filled { background: #4ade80; }
+.ts-cell--Z.is-filled { background: #f87171; }
+.ts-cell--J.is-filled { background: #60a5fa; }
+.ts-cell--L.is-filled { background: #fb923c; }
+
+/* --- Sayım chip'leri --- */
+
+.ts-sums {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ts-sums__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ts-sums__cols {
+  display: flex;
+  gap: 3px;
+  margin-top: 4px;
+  margin-left: 6px;
+}
+
+.ts-sum {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  padding: 2px 5px;
+  border-radius: 7px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #7dd3fc;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ts-sums__cols .ts-sum {
+  min-width: 0;
+  width: 22px;
+  height: 22px;
+}
+
+/* --- Makaralar + onay: tek sıra 5 hücre --- */
+
+.ts-reels {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  /* Büyük ekranda hücreler şişmesin: satır ortalanır, makul kalır. */
+  max-width: 480px;
+  margin-inline: auto;
+  align-items: stretch;
+}
+
+.ts-reel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  background: #0b1220;
+  border: 1px solid #334155;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  min-width: 0;
+}
+
+.ts-reel.is-active {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 1px #38bdf8, 0 0 14px rgba(56, 189, 248, 0.35);
+}
+
+.ts-reel.is-used {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ts-reel.is-hint {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 1px #fbbf24;
+}
+
+.ts-reel__row {
+  opacity: 0.45;
+}
+
+.ts-reel__row.is-current {
+  opacity: 1;
+}
+
+.ts-preview {
+  display: grid;
+  gap: 1px;
+}
+
+.ts-preview__cell {
+  border-radius: 2px;
+}
+
+.ts-preview__cell.is-on {
+  background: #e2e8f0;
+}
+
+/* --- Dar ekran: hücreler daralır, satır/önizleme küçülür --- */
+
+@media (max-width: 480px) {
+  .ts-stage {
+    --ts-row: 32px;
+    --ts-prev-cell: 7px;
+    gap: 8px;
+    padding: 8px;
+  }
+  .ts-case {
+    gap: 10px;
+    padding: 10px;
+    border-radius: 14px;
+  }
+  .ts-reels {
+    gap: 6px;
+  }
+  .ts-reel {
+    gap: 4px;
+    padding: 6px 3px;
+    border-radius: 10px;
+  }
+  .ts-confirm {
+    gap: 4px;
+    padding: 6px 3px;
+    border-radius: 10px;
+  }
+  .ts-confirm__label {
+    font-size: 9px;
+  }
+}
+
+/* --- Bildirimler --- */
+
+.ts-wrong {
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: rgba(248, 113, 113, 0.15);
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  color: #fca5a5;
+  font-size: 13px;
+}
+
+.ts-guide {
+  color: #64748b;
+  font-size: 12px;
+  text-align: center;
+  max-width: 420px;
+}

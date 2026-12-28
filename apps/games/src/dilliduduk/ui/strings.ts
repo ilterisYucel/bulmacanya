@@ -28,7 +28,6 @@ export const STR = {
   kasaHint: "Çarkları hizala, kelimeyi dinle, mandala bas",
   dinleHint: "Duyduğun kelimeyi bul, hizala, mandala bas",
   anlamHint: "Anlama uyan kelimeyi hizala, mandala bas",
-  hintLine: (dir: -1 | 1) => (dir === 1 ? "İpucu: aşağı çevir ▼" : "İpucu: yukarı çevir ▲"),
   spinUp: (lang: string) => `${lang} çarkını yukarı çevir`,
   spinDown: (lang: string) => `${lang} çarkını aşağı çevir`,
   wordAudio: (word: string, lang: string) => `${word} — ${lang} telaffuzu`,

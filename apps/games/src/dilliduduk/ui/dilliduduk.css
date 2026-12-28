@@ -317,57 +317,9 @@
   color: #94a3b8;
 }
 
-/* --- trampet (dönen çark) --- */
-.dd-drum {
-  position: relative;
-  width: 100%;
-  height: calc(var(--dd-row) * 3);
-  box-sizing: border-box;
-  overflow: hidden;
-  border-radius: 14px;
-  border: 1px solid #1f2937;
-  background: linear-gradient(180deg, #0b1220 0%, #111827 50%, #0b1220 100%);
-  box-shadow: inset 0 6px 12px rgba(0, 0, 0, 0.55);
-  touch-action: none;
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.dd-drum.is-locked {
-  cursor: default;
-}
-
-.dd-drum.is-dragging {
-  cursor: grabbing;
-}
-
-.dd-drum__stack {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  /* Aktif kelime (k=0, yığın indeksi 2) ORTA satırda: -1 satır kaydır. */
-  transform: translateY(calc(-1 * var(--dd-row) + var(--dd-shift, 0px)));
-  transition: transform 240ms cubic-bezier(0.2, 0.85, 0.3, 1.15);
-  will-change: transform;
-}
-
-.dd-drum.is-dragging .dd-drum__stack {
-  transition: none;
-}
-
-.dd-drum__row {
-  display: grid;
-  place-items: center;
-  height: var(--dd-row);
-  padding: 0 6px;
-  box-sizing: border-box;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
+/* --- trampet içeriği (slot-reel.css gövdeyi taşır; font burada) --- */
+/* Font sarmalayıcıda (rowClassName=dd-row): data-dd-word ağırlığı okunur. */
+.dd-row {
   font-size: calc(var(--dd-word-base) * 0.48);
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -376,7 +328,7 @@
 }
 
 /* Aktif/aranan kelime: orta satır, kalın ve parlak. */
-.dd-drum__row.is-current {
+.dd-row.is-current {
   font-size: calc(var(--dd-word-base) * var(--dd-scale, 1));
   font-weight: 900;
   color: #ffffff;
@@ -384,95 +336,10 @@
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
 }
 
-.dd-drum__mask {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 34%;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.dd-drum__mask--top {
-  top: 0;
-  background: linear-gradient(180deg, #0b1220 10%, rgba(11, 18, 32, 0) 100%);
-}
-
-.dd-drum__mask--bottom {
-  bottom: 0;
-  background: linear-gradient(0deg, #0b1220 10%, rgba(11, 18, 32, 0) 100%);
-}
-
-/* Payline: aktif satır bandı — hafif amber ışıma + yan çentikler. */
-.dd-drum__center {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 33.333%;
-  height: 33.333%;
-  pointer-events: none;
-  border-top: 1px solid rgba(253, 230, 138, 0.35);
-  border-bottom: 1px solid rgba(253, 230, 138, 0.35);
-  background: linear-gradient(
-    90deg,
-    rgba(253, 230, 138, 0.14) 0%,
-    rgba(253, 230, 138, 0.05) 50%,
-    rgba(253, 230, 138, 0.14) 100%
-  );
-}
-
-.dd-drum__center::before,
-.dd-drum__center::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  width: 0;
-  height: 0;
-  border-top: 5px solid transparent;
-  border-bottom: 5px solid transparent;
-  transform: translateY(-50%);
-}
-
-.dd-drum__center::before {
-  left: 2px;
-  border-left: 6px solid rgba(253, 230, 138, 0.75);
-}
-
-.dd-drum__center::after {
-  right: 2px;
-  border-right: 6px solid rgba(253, 230, 138, 0.75);
-}
-
-/* Görünmez dokunma bölgeleri (üst/alt üçte bir) — erişilebilir butonlar. */
-.dd-zone {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 33.333%;
-  z-index: 2;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.dd-zone--up {
-  top: 0;
-}
-
-.dd-zone--down {
-  bottom: 0;
-}
-
-.dd-zone:disabled {
-  cursor: default;
-}
-
-.dd-zone:focus-visible {
-  outline: 2px solid var(--bc-color-primary);
-  outline-offset: -2px;
-  border-radius: 10px;
+.dd-word {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dd-word--hidden {
@@ -662,16 +529,6 @@
   text-align: center;
 }
 
-.dd-hintline {
-  padding: 5px 14px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--bc-color-secondary) 55%, transparent);
-  background: color-mix(in srgb, var(--bc-color-secondary) 14%, #111827);
-  color: #fde68a;
-  font-size: 12px;
-  font-weight: 800;
-}
-
 .dd-guide {
   font-size: 12px;
   font-weight: 600;
@@ -764,7 +621,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dd-drum__stack,
+  .slot-reel__stack,
   .dd-act,
   .dd-mega,
   .dd-latch__shackle,

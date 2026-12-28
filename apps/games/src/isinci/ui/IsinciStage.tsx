@@ -280,7 +280,7 @@ export function IsinciStage({ api }: StageProps) {
             label: "Yeniden",
             onClick: () => api.restart(),
           },
-          { id: "exit", icon: "back", label: "Çıkış", onClick: () => api.exit() },
+          { id: "exit", icon: "close", label: "Çıkış", onClick: () => api.exit() },
         ]}
       >
         <div style={{ position: "absolute", inset: 0, background: COLORS.bg }}>

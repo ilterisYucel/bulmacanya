@@ -172,7 +172,7 @@ export function EzberciStage({ api }: { api: EzberApi }) {
             label: "Yeniden",
             onClick: () => api.restart(),
           },
-          { id: "exit", icon: "back", label: UI.exit, onClick: () => api.exit() },
+          { id: "exit", icon: "close", label: UI.exit, onClick: () => api.exit() },
         ]}
       >
         <div

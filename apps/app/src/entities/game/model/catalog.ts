@@ -19,7 +19,8 @@ export type GameId =
   | "tas-ustasi"
   | "denkilit"
   | "denklem-kurdu"
-  | "dilliduduk";
+  | "dilliduduk"
+  | "tetro-slot";
 
 export interface GameInfo {
   id: GameId;
@@ -144,6 +145,17 @@ export const GAME_CATALOG: readonly GameInfo[] = [
       { id: "kelime", weight: 1 },
       { id: "hafiza", weight: 0.6 },
       { id: "zeka", weight: 0.3 },
+    ],
+  },
+  {
+    id: "tetro-slot",
+    titleKey: "games.tetro-slot.title",
+    descriptionKey: "games.tetro-slot.description",
+    icon: "kasa-kolu",
+    skills: [
+      { id: "zeka", weight: 1 },
+      { id: "hafiza", weight: 0.4 },
+      { id: "dikkat", weight: 0.3 },
     ],
   },
 ];

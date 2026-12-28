@@ -347,16 +347,32 @@ describe.skipIf(!RUN)("DilliDüdük e2e — 3 mod × 3 kademe", () => {
     expect(hinted.hintDir === 1 || hinted.hintDir === -1).toBe(true);
     expect(hinted.hintAvailable).toBe(false);
     expect(await balance(page)).toBe(49);
-    expect(await page.locator("[data-dd-hint]").count()).toBe(1);
+    // Chip yok: çarkın kendisi yanar.
+    expect(await page.locator(".dd-hintline").count()).toBe(0);
+
+    // Ortak mekanizma: çark hedef kelimeye döner ve kendi kilidini vurur.
+    await page.waitForFunction(
+      (r) => {
+        const s = (window as unknown as { __dilliduduk: Bridge }).__dilliduduk.getSnapshot();
+        const reel = s.reels[r]!;
+        return reel.locked && reel.index === reel.targetIndex;
+      },
+      hinted.hintReel!,
+    );
+    const landed = (await snap(page)).reels[hinted.hintReel!]!;
+    expect(landed.locked).toBe(true);
+    expect(landed.index).toBe(landed.targetIndex);
     expect(
       await page.locator(`[data-dd-reel="${hinted.hintReel}"]`).getAttribute("class"),
     ).toContain("is-hint");
 
-    // İpucu yönünde dönüş → ipucu temizlenir, hamle artar.
+    // Sabit: manuel dönüş no-op, ipucu yanık kalır.
+    const beforeNoop = await snap(page);
     await rotate(page, hinted.hintReel!, hinted.hintDir!);
     const after = await snap(page);
-    expect(after.hintReel).toBeNull();
-    expect(after.moves).toBe(1);
+    expect(after.moves).toBe(beforeNoop.moves);
+    expect(after.reels[hinted.hintReel!]!.index).toBe(landed.index);
+    expect(after.hintReel).toBe(hinted.hintReel);
     // Seviye başına 1 hak: ikinci istek reddedilir.
     expect(
       await page.evaluate(() =>
@@ -516,7 +532,7 @@ describe.skipIf(!RUN)("DilliDüdük e2e — 3 mod × 3 kademe", () => {
         .evaluate((el) => getComputedStyle(el).fontWeight);
       expect(Number(weight)).toBeGreaterThanOrEqual(900);
       // Üst ve alt komşu satırlar görünür (soluk).
-      const rows = await page.locator(`[data-dd-drum="${r}"] .dd-drum__row`).count();
+      const rows = await page.locator(`[data-dd-drum="${r}"] .slot-reel__row`).count();
       expect(rows).toBe(5);
     }
   }, 60000);

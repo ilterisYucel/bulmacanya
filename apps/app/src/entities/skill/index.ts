@@ -7,6 +7,8 @@ export {
   SKILL_REWARDS,
   SKILLS,
   SKILL_TIER_MULTIPLIER,
+  rewardLocked,
+  rewardSkillForGame,
   rewardUnlocked,
   skillGain,
   skillGains,

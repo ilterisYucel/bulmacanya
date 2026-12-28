@@ -17,6 +17,12 @@
     },
     "explore": {
       "model": "opencode-go/deepseek-v4.1-flash"
+    },
+      "title": {
+      "model": "strata/qwen4-35b-a3b-ad-uncensored-iq3_s"
+    },
+    "summary": {
+      "model": "strata/qwen4-35b-a3b-ad-uncensored-iq3_s"
     }
   },
   "commands": {

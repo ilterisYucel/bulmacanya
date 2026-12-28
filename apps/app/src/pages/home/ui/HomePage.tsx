@@ -45,7 +45,11 @@ export function HomePage({ onPlay }: { onPlay: (id: GameId) => void }) {
         height={167}
       />
       <HomeHeader profile={profile} />
-      <GamesGrid registered={listGames()} onPlay={onPlay} />
+      <GamesGrid
+        registered={listGames()}
+        skills={profile.skills}
+        onPlay={onPlay}
+      />
     </div>
   );
 }

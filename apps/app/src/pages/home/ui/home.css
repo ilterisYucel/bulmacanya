@@ -257,6 +257,19 @@
   box-shadow: 0 8px 24px color-mix(in srgb, var(--bc-color-primary) 14%, transparent);
 }
 
+/* Ödül oyunu kilidi (SKILL_REWARDS): unlock skill eşiğinin altında —
+   disabled tema; kart hub'a açılır, işlevsel geçit hub butonundadır. */
+.game-card--locked {
+  filter: grayscale(0.85);
+  opacity: 0.55;
+}
+
+.game-card--locked:hover {
+  border-color: var(--bc-color-border);
+  transform: none;
+  box-shadow: none;
+}
+
 .game-card svg {
   color: var(--bc-color-primary);
 }

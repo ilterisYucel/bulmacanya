@@ -90,6 +90,10 @@ export const icons = {
     // Sola ok (Geri).
     stroke: "M19 12H5M11 6l-6 6 6 6",
   },
+  undo: {
+    // sola kıvrılan ok (Geri Al — TetroSlot undo aksiyonu).
+    stroke: "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11",
+  },
   refresh: {
     // Dairesel ok (Yeniden).
     stroke: "M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5",
@@ -175,6 +179,11 @@ export const icons = {
     // Düdük (DilliDüdük): ağızlık + yuvarlak gövde (delikli) + ses dalgaları.
     fill: "M2 10h4v4H2zM6 8h6a5 5 0 0 1 5 5v1a5 5 0 0 1-5 5H9a3 3 0 0 1-3-3V8Zm7 3.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z",
     stroke: "M19 8c1.5 1 2.5 2.5 2.5 4.5S20.5 16 19 17",
+  },
+  "kasa-kolu": {
+    // Kasa kolu (TetroSlot): dış kadran + merkez göbek + kollu kubbe kolu.
+    fill: "M12 10.4a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4ZM17.6 5.4a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
+    stroke: "M4 12a8 8 0 1 1 16 0 8 8 0 0 1-16 0ZM12 12l4.2-3",
   },
 } as const satisfies Record<string, IconShape>;
 

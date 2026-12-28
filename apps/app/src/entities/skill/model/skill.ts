@@ -130,7 +130,9 @@ export interface SkillReward {
 }
 
 /** Skill 100 ödül oyunu haritası — K7: developer açıkça belirtmeden boş kalır. */
-export const SKILL_REWARDS: Partial<Record<SkillId, SkillReward>> = {};
+export const SKILL_REWARDS: Partial<Record<SkillId, SkillReward>> = {
+  dikkat: { gameId: "tetro-slot", threshold: 100 },
+};
 
 /** Skill değeri ödül eşiğine ulaştı mı? (Eşleme yoksa her zaman false.) */
 export function rewardUnlocked(
@@ -140,4 +142,32 @@ export function rewardUnlocked(
 ): boolean {
   const reward = rewards[skill];
   return reward !== undefined && value >= reward.threshold;
+}
+
+/** Oyun ödül oyunu mu? → kilidi açan skill ID'si (değilse null). */
+export function rewardSkillForGame(
+  gameId: string,
+  rewards: Partial<Record<SkillId, SkillReward>> = SKILL_REWARDS,
+): SkillId | null {
+  for (const [skill, reward] of Object.entries(rewards) as Array<
+    [SkillId, SkillReward]
+  >) {
+    if (reward.gameId === gameId) return skill;
+  }
+  return null;
+}
+
+/**
+ * Ödül oyunu kilidi: oyun ödül oyunu + unlock skill eşiğinin altındaysa.
+ * Görünüm test/prod aynı; flag (unlockAllGames) yalnız işlevselliği açar
+ * (test'te buton görünür-kilidi ama tıklanır, prod'da disabled).
+ */
+export function rewardLocked(
+  gameId: string,
+  skills: Partial<Record<SkillId, number>> | undefined,
+  rewards: Partial<Record<SkillId, SkillReward>> = SKILL_REWARDS,
+): boolean {
+  const skill = rewardSkillForGame(gameId, rewards);
+  if (skill === null) return false;
+  return !rewardUnlocked(skill, skills?.[skill] ?? 0, rewards);
 }

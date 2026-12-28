@@ -314,7 +314,7 @@ export function Game7Stage({ api, atlas, tutorial = false, onTutorialDone, sound
       onClick: () => setHintOpen(true),
     },
     { id: "restart", icon: "refresh" as const, label: STR.restart, onClick: () => api.restart() },
-    { id: "exit", icon: "back" as const, label: STR.back, onClick: () => api.exit() },
+    { id: "exit", icon: "close" as const, label: STR.back, onClick: () => api.exit() },
   ];
 
   return (

@@ -169,15 +169,14 @@ export function rotate(state: DilliState, reelIndex: number, delta: -1 | 1): Dil
   if (reel.locked) return state;
   const n = reel.words.length;
   const index = (((reel.index + delta) % n) + n) % n;
-  const reels = state.reels.map((r, i) => (i === reelIndex ? { ...r, index } : r));
+  const reels = state.reels.map((r, i) => {
+    if (i !== reelIndex) return r;
+    // İpucu çarkı hedefe oturursa sabitlenir (yanık kalır, geri dönmez).
+    const landed = state.hintReel === i && index === r.targetIndex;
+    return { ...r, index, locked: r.locked || landed };
+  });
   // K16: hizalama tek başına zafer değil; mandal (confirm) onayı gerekir.
-  return {
-    ...state,
-    reels,
-    moves: state.moves + 1,
-    hintReel: null,
-    hintDir: null,
-  };
+  return { ...state, reels, moves: state.moves + 1 };
 }
 
 /** Mandal onayı (K16): hizalıysa zafer + skor/yıldız; değilse sadece hata sayacı. */

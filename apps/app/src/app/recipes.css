@@ -99,6 +99,13 @@
   margin-top: var(--bc-space-2);
 }
 
+/* Ödül oyunu kilidi görünümü (test/prod aynı — disabled look);
+   unlockAllGames flag'i yalnız işlevi açar (tıklanabilir bırakır). */
+.hub-btn--reward-locked {
+  opacity: 0.38;
+  filter: grayscale(0.6);
+}
+
 .hub-card__progress {
   margin: var(--bc-space-2) 0 0;
   font-size: 12px;

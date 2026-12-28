@@ -106,7 +106,7 @@ export function DuseninDostuStage({
       onClick: () => setHintOpen(true),
     },
     { id: "restart", icon: "refresh", label: STR.restart, onClick: () => api.restart() },
-    { id: "exit", icon: "back", label: STR.back, onClick: () => api.quit() },
+    { id: "exit", icon: "close", label: STR.back, onClick: () => api.quit() },
   ];
 
   /** Dokunma → kutu hit test (48px hedef alanı — K18). */

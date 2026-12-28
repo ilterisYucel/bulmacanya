@@ -471,7 +471,7 @@ export function CilingirStage({ api }: StageProps) {
             label: S.restart,
             onClick: () => api.restart(),
           },
-          { id: "exit", icon: "back", label: S.exit, onClick: () => api.exit() },
+          { id: "exit", icon: "close", label: S.exit, onClick: () => api.exit() },
         ]}
       >
         <div style={{ position: "absolute", inset: 0, background: BG }}>

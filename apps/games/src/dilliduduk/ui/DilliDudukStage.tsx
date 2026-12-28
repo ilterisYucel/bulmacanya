@@ -12,7 +12,6 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 import { levelCoinReward } from "@bulmacanya/shared";
@@ -22,6 +21,8 @@ import { HintSheet, HintSheetButton } from "../../shared/HintSheet";
 import { TutorialModal } from "../../shared/TutorialModal";
 import { useCoinBalance } from "../../shared/shopBridge";
 import { GameIcon } from "../../shared/Icon";
+import { SlotReel } from "../../shared/SlotReel";
+import { useHintSpin } from "../../shared/useHintSpin";
 import { HINT_COSTS } from "../model/hints";
 import type { DilliApi, DilliSnapshot } from "../model/types";
 import { playAudio } from "./audio";
@@ -30,7 +31,6 @@ import { LANG_LABEL, STR, TUTORIAL } from "./strings";
 import "./dilliduduk.css";
 
 const BG = "#0f172a";
-const DRAG_ROWS = [-2, -1, 0, 1, 2] as const;
 
 function modeHint(snapshot: DilliSnapshot): string {
   if (snapshot.mode === "dinle") return STR.dinleHint;
@@ -50,14 +50,6 @@ export function DilliDudukStage({ api }: { api: DilliApi }) {
   const [hintOpen, setHintOpen] = useState(false);
   const [tutorialStep, setTutorialStep] = useState(0);
   const [meaningReel, setMeaningReel] = useState<number | null>(null);
-  const [drag, setDrag] = useState<{ reel: number; dy: number } | null>(null);
-  const dragRef = useRef<{
-    reel: number;
-    startY: number;
-    pointerId: number;
-    moved: boolean;
-    zoneDir: -1 | 1 | null;
-  } | null>(null);
   const prevPhaseRef = useRef(snapshot.phase);
   const prevWrongRef = useRef(snapshot.wrongConfirms);
   const [wrong, setWrong] = useState(false);
@@ -69,13 +61,6 @@ export function DilliDudukStage({ api }: { api: DilliApi }) {
   useEffect(() => {
     if (!snapshot.showTutorial) setTutorialStep(0);
   }, [snapshot.showTutorial]);
-
-  // İpucu ~2 sn görünür kalır.
-  useEffect(() => {
-    if (snapshot.hintReel === null) return;
-    const id = setTimeout(() => api.clearHint(), 2000);
-    return () => clearTimeout(id);
-  }, [api, snapshot.hintReel, snapshot.hintDir]);
 
   // Dinle modu: yeni kilit açılışında hedef kelimeyi otomatik oynat.
   const clueAudioKey = snapshot.clue.kind === "audio" ? snapshot.clue.audioKey : null;
@@ -157,62 +142,33 @@ export function DilliDudukStage({ api }: { api: DilliApi }) {
     api.rotate(reel, delta);
   };
 
-  const onDrumDown = (reel: number) => (e: ReactPointerEvent<HTMLDivElement>) => {
-    const state = snapshot.reels[reel]!;
-    if (!playing || state.locked) return;
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    // Dokunma bölgesi (üst/alt üçte bir) hedefteyse: kısa dokunuş = ±1 adım.
-    const zone = (e.target as HTMLElement).closest(".dd-zone");
-    const zoneDir: -1 | 1 | null = zone
-      ? zone.classList.contains("dd-zone--up")
-        ? -1
-        : 1
-      : null;
-    dragRef.current = { reel, startY: e.clientY, pointerId: e.pointerId, moved: false, zoneDir };
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // sentetik olaylarda capture başarısız olabilir
-    }
-    setDrag({ reel, dy: 0 });
-  };
-
-  const onDrumMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const d = dragRef.current;
-    if (!d || d.pointerId !== e.pointerId) return;
-    const dy = e.clientY - d.startY;
-    if (Math.abs(dy) > 6) d.moved = true;
-    setDrag({ reel: d.reel, dy });
-  };
-
-  const onDrumUp = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const d = dragRef.current;
-    if (!d || d.pointerId !== e.pointerId) return;
-    dragRef.current = null;
-    const dy = e.clientY - d.startY;
-    setDrag(null);
-    if (!d.moved) {
-      // Sürüklemeden kalkan dokunuş: bölge yönünde 1 adım.
-      if (d.zoneDir !== null) spin(d.reel, d.zoneDir);
-      return;
-    }
-    const rowH = Math.max(24, e.currentTarget.clientHeight / 3);
-    const steps = Math.round(-dy / rowH);
-    if (steps === 0) return;
-    const dir: -1 | 1 = steps > 0 ? 1 : -1;
+  const dragSpin = (reel: number, steps: number) => {
     setMeaningReel(null);
+    const dir: -1 | 1 = steps > 0 ? 1 : -1;
     for (let i = 0; i < Math.abs(steps); i++) {
       playTick();
-      api.rotate(d.reel, dir);
+      api.rotate(reel, dir);
     }
   };
 
-  const onDrumCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const d = dragRef.current;
-    if (!d || d.pointerId !== e.pointerId) return;
-    dragRef.current = null;
-    setDrag(null);
-  };
+  // Ortak ipucu mekanizması: işaretli çark hedef kelimeye döner, orada
+  // kilitlenir (model rotate'da sabitler); chip/yön metni yok — çark yanar.
+  const hintReelIdx = snapshot.hintReel;
+  const hintReelState =
+    hintReelIdx !== null ? (snapshot.reels[hintReelIdx] ?? null) : null;
+  useHintSpin({
+    active:
+      playing &&
+      hintReelState !== null &&
+      hintReelState.index !== hintReelState.targetIndex,
+    index: hintReelState?.index ?? 0,
+    target: hintReelState?.targetIndex ?? 0,
+    count: hintReelState?.words.length ?? 1,
+    dir: snapshot.hintDir,
+    step: (dir) => {
+      if (hintReelIdx !== null) spin(hintReelIdx, dir);
+    },
+  });
 
   const clueData = snapshot.clue;
   let clue: ReactNode;
@@ -303,12 +259,6 @@ export function DilliDudukStage({ api }: { api: DilliApi }) {
               const isHint = snapshot.hintReel === r;
               const meaningOpen = meaningReel === r;
               const langLabel = LANG_LABEL[reel.lang];
-              const dragging = drag !== null && drag.reel === r;
-              const shift = dragging ? drag.dy : 0;
-              const rows = DRAG_ROWS.map((k) => ({
-                k,
-                word: reel.words[(((reel.index + k) % n) + n) % n]!,
-              }));
               return (
                 <div
                   key={reel.lang}
@@ -324,72 +274,38 @@ export function DilliDudukStage({ api }: { api: DilliApi }) {
                   <span className="dd-reel__lang" lang={reel.lang}>
                     {langLabel}
                   </span>
-                  <div
-                    className={`dd-drum${dragging ? " is-dragging" : ""}${reel.locked ? " is-locked" : ""}`}
-                    data-dd-drum={r}
-                    onPointerDown={onDrumDown(r)}
-                    onPointerMove={onDrumMove}
-                    onPointerUp={onDrumUp}
-                    onPointerCancel={onDrumCancel}
-                  >
-                    {hidden ? (
-                      <button
-                        type="button"
-                        className="dd-word dd-word--hidden"
-                        data-dd-clue-audio={r}
-                        aria-label={STR.listenWord}
-                        onClick={() => playAudio(reel.audioKeys[reel.index]!)}
-                      >
-                        <GameIcon name="sound-on" size={22} />
-                      </button>
-                    ) : (
-                      <>
-                        <div
-                          className="dd-drum__stack"
-                          style={{ "--dd-shift": `${shift}px` } as CSSProperties}
+                  <SlotReel
+                    count={n}
+                    index={reel.index}
+                    rowHeight="var(--dd-row)"
+                    rowClassName="dd-row"
+                    currentStyle={{ "--dd-scale": wordScale(current) } as CSSProperties}
+                    dataPrefix="dd"
+                    reelIndex={r}
+                    ariaUp={STR.spinUp(langLabel)}
+                    ariaDown={STR.spinDown(langLabel)}
+                    disabled={!playing || reel.locked}
+                    onStep={(dir) => spin(r, dir)}
+                    onDragSteps={(steps) => dragSpin(r, steps)}
+                    overlay={
+                      hidden ? (
+                        <button
+                          type="button"
+                          className="dd-word dd-word--hidden"
+                          data-dd-clue-audio={r}
+                          aria-label={STR.listenWord}
+                          onClick={() => playAudio(reel.audioKeys[reel.index]!)}
                         >
-                          {rows.map(({ k, word }) => (
-                            <span
-                              key={k}
-                              className={`dd-drum__row${k === 0 ? " is-current" : ""}`}
-                              data-dd-word={k === 0 ? r : undefined}
-                              style={
-                                k === 0
-                                  ? ({ "--dd-scale": wordScale(word) } as CSSProperties)
-                                  : undefined
-                              }
-                            >
-                              {word}
-                            </span>
-                          ))}
-                        </div>
-                        <div className="dd-drum__mask dd-drum__mask--top" />
-                        <div className="dd-drum__mask dd-drum__mask--bottom" />
-                        <div className="dd-drum__center" />
-                      </>
+                          <GameIcon name="sound-on" size={22} />
+                        </button>
+                      ) : undefined
+                    }
+                    renderRow={(offset) => (
+                      <span className="dd-word">
+                        {reel.words[(((reel.index + offset) % n) + n) % n]}
+                      </span>
                     )}
-                    <button
-                      type="button"
-                      className="dd-zone dd-zone--up"
-                      data-dd-spin-up={r}
-                      aria-label={STR.spinUp(langLabel)}
-                      disabled={!playing || reel.locked}
-                      onClick={(e) => {
-                        // Klavye aktivasyonu (Enter/Space) — pointer dokunuşu pointerup'ta işlenir.
-                        if (e.detail === 0) spin(r, -1);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="dd-zone dd-zone--down"
-                      data-dd-spin-down={r}
-                      aria-label={STR.spinDown(langLabel)}
-                      disabled={!playing || reel.locked}
-                      onClick={(e) => {
-                        if (e.detail === 0) spin(r, 1);
-                      }}
-                    />
-                  </div>
+                  />
                   <div className="dd-reel__actions">
                     {!hidden && (
                       <button
@@ -453,16 +369,6 @@ export function DilliDudukStage({ api }: { api: DilliApi }) {
         {wrong && (
           <div className="dd-wrong" data-dd-wrong role="status">
             {STR.wrongConfirm}
-          </div>
-        )}
-
-        {snapshot.hintReel !== null && snapshot.hintDir !== null && (
-          <div
-            className="dd-hintline"
-            data-dd-hint={snapshot.hintReel}
-            data-dd-hint-dir={snapshot.hintDir}
-          >
-            {STR.hintLine(snapshot.hintDir)}
           </div>
         )}
 

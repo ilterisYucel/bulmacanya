@@ -226,7 +226,7 @@ export function ShapetrisRoot({
             label: STR.restart,
             onClick: () => api.restartLevel(),
           },
-          { id: "exit", icon: "back", label: STR.exit, onClick: () => api.exit() },
+          { id: "exit", icon: "close", label: STR.exit, onClick: () => api.exit() },
         ]}
       >
       {layout.valid && size.width > 0 ? (

@@ -25,6 +25,8 @@
     "./denklem-kurdu/hints": "./src/denklem-kurdu/model/hints.ts",
     "./dilliduduk": "./src/dilliduduk/index.ts",
     "./dilliduduk/hints": "./src/dilliduduk/model/hints.ts",
+    "./tetro-slot": "./src/tetro-slot/index.ts",
+    "./tetro-slot/hints": "./src/tetro-slot/model/hints.ts",
     "./shapetris/hints": "./src/shapetris/model/hints.ts",
     "./game7/hints": "./src/game7/model/hints.ts",
     "./dusenin-dostu/hints": "./src/dusenin-dostu/model/hints.ts",
@@ -43,6 +45,7 @@
     "e2e:ezberci": "DD_E2E=1 bun test e2e/ezberci.e2e.test.ts",
     "e2e:tas-ustasi": "DD_E2E=1 bun test e2e/tas-ustasi.e2e.test.ts",
     "e2e:denkilit": "DD_E2E=1 bun test e2e/denkilit.e2e.test.ts",
+    "e2e:tetro-slot": "DD_E2E=1 bun test e2e/tetro-slot.e2e.test.ts",
     "e2e": "DD_E2E=1 bun test e2e"
   },
   "nx": {
