@@ -170,16 +170,14 @@ export function CilingirHub({ onBack }: { onBack: () => void }) {
                             onClick={() => run(m.id, tier.id, 0)}
                           >
                             {t(`tier.${tier.id}` as TrKey)}
+                            <span className="hub-tier-count">
+                              {levelsDone(m.id, tier.id, progress)}
+                            </span>
                             {isLocked ? <Icon name="lock" size={16} /> : ""}
                           </IonButton>
                         );
                       })}
                     </div>
-                    <p className="hub-card__progress">
-                      {TIERS.filter((t) => !locked(m.id, t.id))
-                        .map((tier) => `${t(`tier.${tier.id}` as TrKey)} ${levelsDone(m.id, tier.id, progress)}`)
-                        .join(" · ")}
-                    </p>
                   </IonCardContent>
                 </IonCard>
               );

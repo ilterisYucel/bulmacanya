@@ -170,19 +170,14 @@ export function DenklemKurduHub({ onBack }: { onBack: () => void }) {
                             onClick={() => void run(mode.id, tier, 0)}
                           >
                             {t(`tier.${tier}` as TrKey)}
+                            <span className="hub-tier-count">
+                              {levelsDone(mode.id, tier, progress)}
+                            </span>
                             {isLocked ? <Icon name="lock" size={16} /> : ""}
                           </IonButton>
                         );
                       })}
                     </div>
-                    <p className="hub-card__progress">
-                      {TIERS.filter((tier) => !locked(mode.id, tier))
-                        .map(
-                          (tier) =>
-                            `${t(`tier.${tier}` as TrKey)} ${levelsDone(mode.id, tier, progress)}`,
-                        )
-                        .join(" · ")}
-                    </p>
                   </IonCardContent>
                 </IonCard>
               );
@@ -221,7 +216,9 @@ export function DenklemKurduHub({ onBack }: { onBack: () => void }) {
                         onClick={() => setDailyTier(tier)}
                       >
                         {t(`tier.${tier}` as TrKey)}{" "}
-                        {dailySolvedCount(tier, dailyProgress)}/{DAILY_SLOTS}
+                        <span className="hub-tier-count">
+                          {dailySolvedCount(tier, dailyProgress)}/{DAILY_SLOTS}
+                        </span>
                         {isLocked ? <Icon name="lock" size={16} /> : ""}
                       </IonButton>
                     );

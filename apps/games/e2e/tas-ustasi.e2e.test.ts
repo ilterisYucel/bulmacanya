@@ -418,7 +418,7 @@ describe.skipIf(!RUN)("Denktaş e2e — 3 mod × 3 kademe", () => {
     await page.waitForSelector(".game-hero__howto");
     const card = page.locator("ion-card", { hasText: "İşlem Zinciri" });
     expect(await card.locator("ion-button").first().innerText()).toContain("Devam Et (Kolay 2)");
-    expect(await card.locator(".hub-card__progress").innerText()).toContain("Kolay 1");
+    expect((await card.locator(".hub-card__tiers").innerText()).replace(/\s+/g, " ")).toContain("Kolay 1");
   }, 60000);
 
   test("AK-21.3/K21.6: moda özel 2 adımlık ders ilk açılışta; 'Nasıl Oynanır?' tekrar açar", async () => {

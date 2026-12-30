@@ -156,18 +156,15 @@ export function Game7Hub({ onBack }: { onBack: () => void }) {
                             }
                           >
                             {t(`tier.${tier.id}` as TrKey)}
+                            <span className="hub-tier-count">
+                              {Math.min(levelsDone(m.id, tier.id), TIER_LEVELS)}/
+                              {TIER_LEVELS}
+                            </span>
                             {locked ? <Icon name="lock" size={16} /> : ""}
                           </IonButton>
                         );
                       })}
                     </div>
-                    <p className="hub-card__progress">
-                      {TIERS.filter(
-                        (tier) => !tierLocked(m.id, tier.id) && tier.id !== "uzman",
-                      ).map(
-                        (tier) => `${t(`tier.${tier.id}` as TrKey)} ${Math.min(levelsDone(m.id, tier.id), TIER_LEVELS)}/${TIER_LEVELS}`,
-                      ).join(" · ")}
-                    </p>
                   </IonCardContent>
                 </IonCard>
               );

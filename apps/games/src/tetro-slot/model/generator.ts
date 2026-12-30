@@ -1,11 +1,23 @@
 /**
  * generator — tohumlu silüet + rotasyon varyantı makara üretimi (SPEC UC-1,
- * K1/K3/K7/K18; SAF).
+ * K1/K3/K7/K18-rev; SAF).
  *
  * Hat: seed → 4 rastgele varyant rastgele konuma yerleştir → 16 hücre +
- * bağlılık kontrolü → solver tüm yolları sayar (maxPaths=3) → 1–2 yol ise
- * kabul → reel adayları = çözüm varyantları (yol birleşimi) + aile öncelikli
- * çeldiriciler → par = min(toplam kol adımı) + 1 mandal (K10).
+ * bağlılık kontrolü → solver kaplamaları sayar (cap 8, erken çıkış) →
+ * İLK yol = makara çözümü (varyant + çeldirici + başlangıç indeksi) →
+ * solutionPaths ilk ≤2 yol (yalnız ipucu) → par = çözüm yolunun adımları
+ * + 1 mandal (siluet/sayim) veya + 4 yerleştir (sira).
+ *
+ * K18 rev (2026-12-30): rastgele 4-parça hedefler neredeyse daima ≥3
+ * kaplamaya sahiptir (ölçüm: 3000 hedefte 1–2 yol = 0); sıkılık hedefin
+ * yol sayısından değil MAKARA ADAY KÜMESİNDEN gelir (kolay 1 çözüm + 2
+ * çeldirici … zor 1 + 4). Zafer geometrik karar (K19/K20) — yol sayısı
+ * doğruluğu değil yalnız ipucu çeşitliliğini etkiler.
+ *
+ * K22 (2026-12-30): `spatialOrder` çözüm yolunu soldan sağa (bant: cx
+ * farkı ≤ 1, bant içi yukarıdan aşağıya) dizer + hintPaths slot-permutasyon
+ * dedupe'sı; solver/runtime değişmez (K19/K20 kararları solutionPaths'e
+ * bakmaz).
  *
  * Solver generator'a bağımlı DEĞİLDİR (§6.6); kabul/reddedme burada.
  */
@@ -13,7 +25,15 @@ import { pickIndex, shuffle } from "./rng";
 import { TETRO_VARIANTS, variantCells, variantKey } from "./pieces";
 import { solveTarget } from "./solver";
 import { TETRO_TIER_RULES } from "./tiers";
-import type { PieceId, TetroLevel, TetroSolutionPath, TetroTier, TetroVariant } from "./types";
+import type {
+  PieceId,
+  TetroLevel,
+  TetroMode,
+  TetroSolutionPath,
+  TetroTier,
+  TetroVariant,
+} from "./types";
+import type { SolvedPlacement } from "./solver";
 
 /** Çeldirici aile önceliği (K7): S/Z, L/J, T/I akraba; O kendi ailesi. */
 const FAMILY: Record<PieceId, readonly PieceId[]> = {
@@ -113,26 +133,78 @@ function decoyPool(solShapes: readonly TetroVariant[], rng: () => number): Tetro
   return [...shuffle(rng, family), ...shuffle(rng, rest)];
 }
 
+/** Solver erken çıkış tavanı: yol seçimi + ipucu havuzu (K18 rev). */
+const MAX_TILINGS = 8;
+
 /**
- * Kademe + tohum → doğrulanmış seviye.
+ * K22 — uzamsal slot sırası: çözüm yolundaki 4 parçayı gelecekleri kutuya
+ * göre **soldan sağa** diz; yatay merkezleri yakın (cx farkı ≤ 1)se aynı
+ * bant sayılır, bant içinde **yukarıdan aşağıya** (cy) sıralanır. Bant içi
+ * cx azalabilir (bant cx'ten sıralanır, ilk elemandan ≤ 1 farkla genişler);
+ * bant sınırları deterministtir: cx sırası + ilk elemandan ≤ 1 fark.
+ */
+function spatialOrder(path: readonly SolvedPlacement[]): SolvedPlacement[] {
+  const boxes = path.map((p) => {
+    const cells = variantCells(p.variant);
+    const maxR = Math.max(...cells.map((c) => c[0]));
+    const maxC = Math.max(...cells.map((c) => c[1]));
+    return { p, cx: 2 * p.col + maxC, cy: 2 * p.row + maxR };
+  });
+  boxes.sort((a, b) => a.cx - b.cx || a.cy - b.cy);
+  // Bant: cx farkı ≤ 1 → aynı x; bant içinde cy (yukarı→aşağı), eşitlikte cx.
+  const out: { p: SolvedPlacement; cx: number; cy: number }[] = [];
+  let band: typeof boxes = [];
+  const flush = (): void => {
+    band.sort((a, b) => a.cy - b.cy || a.cx - b.cx);
+    out.push(...band);
+  };
+  for (const box of boxes) {
+    if (band.length > 0 && box.cx - band[0]!.cx > 1) {
+      flush();
+      band = [];
+    }
+    band.push(box);
+  }
+  flush();
+  return out.map((b) => b.p);
+}
+
+/**
+ * Kademe + mod + tohum → doğrulanmış seviye.
  * @returns seviye; 60 denemede kabul yoksa null (pratikte imkânsız).
  */
-export function generateLevel(tier: TetroTier, rng: () => number): TetroLevel | null {
+export function generateLevel(
+  tier: TetroTier,
+  rng: () => number,
+  mode: TetroMode = "siluet",
+): TetroLevel | null {
   const rule = TETRO_TIER_RULES[tier];
   for (let attempt = 0; attempt < 60; attempt++) {
     const gen = generateTarget(rule.boardSize, rng);
     if (!gen) continue;
-    // Solver: maxPaths=3 — 3 yol bulunursa (belki daha çok) reddedilir (K18).
-    const res = solveTarget(gen.target, 3);
+    // Solver: kaplamaları say (cap 8) — ilk ≤2 yol ipucu havuzudur (K18-rev).
+    const res = solveTarget(gen.target, MAX_TILINGS);
     if (!res) continue;
-    const paths = res.paths;
-    if (paths.length < 1 || paths.length > 2) continue;
+    // K22: her yol parçalarını soldan sağa (bant içi yukarıdan aşağıya) diz;
+    // slot permütasyonu kopyası olan aynı tiling'i tekilleştir.
+    const seenPaths = new Set<string>();
+    const hintPaths: SolvedPlacement[][] = [];
+    for (const path of res.paths) {
+      const ordered = spatialOrder(path);
+      const key = ordered
+        .map((p) => `${variantKey(p.variant)}:${p.row},${p.col}`)
+        .join("|");
+      if (seenPaths.has(key)) continue;
+      seenPaths.add(key);
+      hintPaths.push(ordered);
+      if (hintPaths.length === 2) break;
+    }
 
-    // Reel kurulumu: her kolda tüm yolların çözüm varyantları + çeldiriciler.
-    const reelCount = paths[0]!.length;
-    const solShapes: TetroVariant[][] = Array.from({ length: reelCount }, () => []);
-    for (const path of paths) {
-      for (let r = 0; r < reelCount; r++) {
+    // Reel kurulumu: kol başına ilk ≤2 yolun çözüm varyantları (birleşim)
+    // + aile öncelikli çeldiriciler.
+    const solShapes: TetroVariant[][] = Array.from({ length: 4 }, () => []);
+    for (const path of hintPaths) {
+      for (let r = 0; r < 4; r++) {
         const shape = path[r]!.variant;
         if (!solShapes[r]!.some((s) => variantKey(s) === variantKey(shape))) {
           solShapes[r]!.push(shape);
@@ -144,43 +216,41 @@ export function generateLevel(tier: TetroTier, rng: () => number): TetroLevel | 
       const decoys = decoyPool(shapes, rng).slice(0, need);
       const candidates = shuffle(rng, [...shapes, ...decoys]);
       // Başlangıç indeksi çözüm adaylarından farklı: her kol ≥ 1 adım ister
-      // (par ≥ 2; K10 "par buradan hesaplanır").
+      // (par buradan hesaplanır; K10 rev).
       const solIdx = new Set(
-        shapes.map((s) => candidates.findIndex((c) => variantKey(c) === variantKey(s))),
+        shapes.map((s) =>
+          candidates.findIndex((c) => variantKey(c) === variantKey(s)),
+        ),
       );
       let index = pickIndex(rng, candidates.length);
       while (solIdx.has(index)) index = pickIndex(rng, candidates.length);
       return { size: candidates.length, candidates, index };
     });
 
-    // Çözüm yolları: aday indeksleri + yerleşimler.
-    const solutionPaths: TetroSolutionPath[] = paths.map((path) => ({
+    // Çözüm yolları: aday indeksleri + yerleşimler (yalnız ipucu, ≤2).
+    const solutionPaths: TetroSolutionPath[] = hintPaths.map((path) => ({
       steps: path.map((p, r) => ({
         reel: r,
-        candidateIndex: reels[r]!.candidates.findIndex(
-          (c) => variantKey(c) === variantKey(p.variant),
+        candidateIndex: reels[r]!.candidates.findIndex((c) =>
+          variantKey(c) === variantKey(p.variant),
         ),
         row: p.row,
         col: p.col,
       })),
     }));
 
-    // par = min(toplam kol adımı) + 1 mandal onayı (K10).
-    let minSteps = Infinity;
-    for (const path of solutionPaths) {
-      let steps = 0;
-      for (const step of path.steps) {
-        const reel = reels[step.reel]!;
-        steps += circularDistance(reel.size, reel.index, step.candidateIndex);
-      }
-      minSteps = Math.min(minSteps, steps);
+    // par = ilk yolun toplam kol adımı + 1 mandal / + 4 yerleştir.
+    let steps = 0;
+    for (const step of solutionPaths[0]!.steps) {
+      const reel = reels[step.reel]!;
+      steps += circularDistance(reel.size, reel.index, step.candidateIndex);
     }
 
     return {
       boardSize: rule.boardSize,
       target: gen.target,
       solutionPaths,
-      par: minSteps + 1,
+      par: steps + (mode === "sira" ? 4 : 1),
       reels,
     };
   }

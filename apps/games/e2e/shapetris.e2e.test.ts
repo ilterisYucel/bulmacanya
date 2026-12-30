@@ -428,7 +428,7 @@ suite("TetroVizyon e2e — mod × kademe + coin", () => {
       expect(await card.locator(".daily-slot").count()).toBe(24);
       expect(await card.locator(".daily-slot.is-locked").count()).toBe(18);
       expect(await card.locator(".daily-slot:not(.is-locked)").count()).toBe(6);
-      expect(await card.locator(".hub-card__progress").innerText()).toContain("Kolay 0/24");
+      expect((await card.locator(".hub-card__tiers").innerText()).replace(/\s+/g, " ")).toContain("Kolay 0/24");
 
       await launch(page, "Günlük Puzzle", "Kolay");
       const start = await snap(page);
@@ -459,7 +459,7 @@ suite("TetroVizyon e2e — mod × kademe + coin", () => {
       await page.locator(".game-card", { hasText: "TetroVizyon" }).click();
       const card2 = modeCard(page, "Günlük Puzzle");
       expect(await card2.locator(".daily-slot.is-solved").count()).toBe(1);
-      expect(await card2.locator(".hub-card__progress").innerText()).toContain("Kolay 1/24");
+      expect((await card2.locator(".hub-card__tiers").innerText()).replace(/\s+/g, " ")).toContain("Kolay 1/24");
     } finally {
       await context.close();
     }

@@ -10,7 +10,12 @@ export type Rotation = 0 | 1 | 2 | 3;
 export type TetroPhase = "playing" | "victory";
 
 /** Yerleştirme hatası kategorileri (§8). */
-export type TetroPlaceError = "out-of-bounds" | "collision" | "invalid-reel";
+export type TetroPlaceError =
+  | "out-of-bounds"
+  | "collision"
+  | "invalid-reel"
+  /** Hücre dokunuşu yalnız sayim'de (K21). */
+  | "not-placeable";
 
 /** Makara adayı: parça + rotasyon varyasyonu; oyuncu parçayı döndürmez (K17). */
 export interface TetroVariant {
@@ -59,7 +64,7 @@ export interface PlacedPiece {
   rotation: Rotation;
   row: number;
   col: number;
-  /** sira modu sıra kilidi (undo açar). */
+  /** sira modu sıra kilidi (otomatik yerleşim: siluet confirm / sira placeNext). */
   locked: boolean;
 }
 
@@ -79,6 +84,10 @@ export interface TetroSnapshot {
   activeReel: number;
   moves: number;
   wrongConfirms: number;
+  /** siluet: son yanlış onayın N/4 ışığı (K19); null = hiç yanlış onay yok. */
+  wrongMatch: number | null;
+  /** sira: YERLEŞTİR tamamlanabilirliği bozdu → uyarı şeridi (K20). */
+  doomed: boolean;
   par: number;
   hintReel: number | null;
   hintCandidateIndex: number | null;
@@ -100,12 +109,16 @@ export interface TetroApi {
   rotateReel(reel: number, delta: -1 | 1): void;
   /** Kol seç (siluet/sayim); hamle bedeli yok. */
   selectReel(reel: number): void;
-  /** Aktif kolun o anki adayını (row, col) konumuna yerleştir. */
+  /** Aktif kolun o anki adayını (row, col) konumuna yerleştir (yalnız sayim). */
   place(row: number, col: number): TetroPlaceError | null;
-  /** Son parçayı kaldır; kol serbest kalır, sira sırasını açar. */
+  /** Son parçayı kaldır (yalnız sayim; K21). */
   undo(): void;
-  /** Mandal onayı: 4 parça tam kaplıyorsa zafer. */
+  /** Mandal onayı (siluet: tiling kontrolü, hep açık; sayim: 4 parça mandalı). */
   confirm(): void;
+  /** Sıra: YERLEŞTİR — feasibility-aware otomatik yerleşim (K20). */
+  placeNext(): void;
+  /** Doom kurtarma: aynı seviye, tahta/çarklar/sayaçlar baştan (K20). */
+  resetBoard(): void;
   requestHint(type: TetroHintType): Promise<boolean>;
   clearHint(): void;
   dismissTutorial(): void;

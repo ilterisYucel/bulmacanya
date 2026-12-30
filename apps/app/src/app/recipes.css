@@ -99,18 +99,126 @@
   margin-top: var(--bc-space-2);
 }
 
-/* Ödül oyunu kilidi görünümü (test/prod aynı — disabled look);
-   unlockAllGames flag'i yalnız işlevi açar (tıklanabilir bırakır). */
-.hub-btn--reward-locked {
-  opacity: 0.38;
-  filter: grayscale(0.6);
+/* --- Ödül kilidi: canlı kilit dili (SKILL_REWARDS) ---
+   Sönük/disabled yerine unlock skill renginde (dikkat) aksan: progress CTA +
+   alt ipucu satırı; kilitli kontrole dokunuş sessiz kalmaz (shake + flash).
+   unlockAllGames flag'i yalnız işlevi açar — görünüm test/prod aynı. */
+/* Specificity: `.bc-container ion-button` (0,1,1) + later gradient beats a
+   bare class — the CTA selector keeps the same shape + one class. */
+.bc-container ion-button.reward-cta__btn {
+  --background: color-mix(
+    in srgb,
+    var(--bc-skill-dikkat) 13%,
+    var(--bc-color-card)
+  );
+  --background-hover: color-mix(
+    in srgb,
+    var(--bc-skill-dikkat) 20%,
+    var(--bc-color-card)
+  );
+  --background-activated: color-mix(
+    in srgb,
+    var(--bc-skill-dikkat) 26%,
+    var(--bc-color-card)
+  );
+  /* IonButton solid dolgu ayrı değişken kullanır — yoksa gradient kalır. */
+  --background-solid: color-mix(
+    in srgb,
+    var(--bc-skill-dikkat) 13%,
+    var(--bc-color-card)
+  );
+  --background-solid-hover: color-mix(
+    in srgb,
+    var(--bc-skill-dikkat) 20%,
+    var(--bc-color-card)
+  );
+  --background-solid-disabled: color-mix(
+    in srgb,
+    var(--bc-skill-dikkat) 13%,
+    var(--bc-color-card)
+  );
+  --color: var(--bc-color-text);
+  --box-shadow: 0 6px 18px color-mix(in srgb, var(--bc-skill-dikkat) 26%, transparent);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--bc-skill-dikkat) 45%, transparent);
 }
 
-.hub-card__progress {
-  margin: var(--bc-space-2) 0 0;
+.reward-cta__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--reward-fill, 0%);
+  background: color-mix(in srgb, var(--bc-skill-dikkat) 24%, transparent);
+  pointer-events: none;
+}
+
+.reward-cta__label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.reward-cta__note {
+  margin: var(--bc-space-2) 2px 0;
   font-size: 12px;
+  opacity: 0.75;
+}
+
+.reward-cta__note.is-flash {
+  animation: reward-note-flash 0.9s ease;
+}
+
+@keyframes reward-note-flash {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  35% {
+    opacity: 1;
+    color: var(--bc-skill-dikkat);
+  }
+}
+
+.reward-cta__btn.is-shake,
+.hub-tier-chip.is-shake {
+  animation: reward-shake 0.35s ease;
+}
+
+@keyframes reward-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reward-cta__btn.is-shake,
+  .hub-tier-chip.is-shake {
+    animation: none;
+  }
+}
+
+/* Kilitli kademe çipi (canlı dil): tint korunur, dikkat rengi çerçeve + 🔒. */
+.hub-card__tiers .hub-tier-chip.is-locked {
+  --border-color: color-mix(in srgb, var(--bc-skill-dikkat) 55%, transparent);
+  opacity: 0.85;
+}
+
+/* Kademe çipi içine gömülü geçilen bölüm sayısı (x veya x/y). */
+.hub-tier-count {
+  margin-left: 6px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  opacity: 0.6;
+  opacity: 0.75;
 }
 
 /* Günlük seri (K36): 24 saat yuvası — çözülen yeşil, gelecek saat kilitli. */

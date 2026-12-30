@@ -1,13 +1,25 @@
 import { describe, expect, test } from "bun:test";
 import { generateLevel } from "./generator";
+import { tileWith } from "./solver";
 import { variantCells, variantKey } from "./pieces";
 import { mulberry32 } from "./rng";
 import { TETRO_TIER_RULES } from "./tiers";
-import type { TetroTier } from "./types";
+import type { TetroLevel, TetroSolutionPath, TetroTier } from "./types";
 
 const SEEDS = Array.from({ length: 30 }, (_, i) => 100 + i * 37);
 
-describe("tetro-slot generator — makara garantisi + 1–2 çözüm yolu (K17/K18, SC-2)", () => {
+/** Yolun toplam kol adımı (başlangıç indekslerinden, dairesel). */
+function pathSteps(level: TetroLevel, path: TetroSolutionPath): number {
+  let steps = 0;
+  for (const step of path.steps) {
+    const reel = level.reels[step.reel]!;
+    const d = Math.abs(step.candidateIndex - reel.index) % reel.size;
+    steps += Math.min(d, reel.size - d);
+  }
+  return steps;
+}
+
+describe("tetro-slot generator — makara garantisi + çözüm yolları (K17/K18-rev, SC-2)", () => {
   for (const tier of ["kolay", "orta", "zor"] as const) {
     test(`${tier}: 30 tohum — %100 üretim, yollar ∈ {1,2}, makara garantisi`, () => {
       const rule = TETRO_TIER_RULES[tier];
@@ -54,30 +66,84 @@ describe("tetro-slot generator — makara garantisi + 1–2 çözüm yolu (K17/K
           }
           expect(covered.size).toBe(16);
         }
+
+        // K18-rev: ilk yolun varyantları runtime tileWith ile gerçekten taranabiliyor.
+        const first = lvl.solutionPaths[0]!;
+        expect(
+          tileWith(
+            lvl.target,
+            first.steps.map((s) => lvl.reels[s.reel]!.candidates[s.candidateIndex]!),
+          ),
+        ).not.toBeNull();
       }
     });
   }
 
-  test("par = min(toplam kol adımı) + 1 (tüm yollar arasında tutarlı)", () => {
+  test("par = solutionPaths[0] adımları + 1 (siluet/sayim) / + 4 (sira)", () => {
     for (const seed of SEEDS) {
-      const level = generateLevel("orta", mulberry32(seed))!;
-      let minSteps = Infinity;
-      for (const path of level.solutionPaths) {
-        let steps = 0;
-        for (const step of path.steps) {
-          const reel = level.reels[step.reel]!;
-          const d = Math.abs(step.candidateIndex - reel.index) % reel.size;
-          steps += Math.min(d, reel.size - d);
-        }
-        minSteps = Math.min(minSteps, steps);
-      }
-      expect(level.par, `seed=${seed}`).toBe(minSteps + 1);
+      const a = generateLevel("orta", mulberry32(seed))!;
+      const c = generateLevel("orta", mulberry32(seed), "sira")!;
+      const steps = pathSteps(a, a.solutionPaths[0]!);
+      expect(a.par, `seed=${seed}`).toBe(steps + 1);
+      expect(c.par, `seed=${seed}`).toBe(steps + 4);
+      expect(a.reels).toEqual(c.reels); // makara yapısı moddan bağımsız
     }
   });
 
   test("determinizm: aynı tohum aynı seviye", () => {
     for (const tier of ["kolay", "orta", "zor"] as TetroTier[]) {
       expect(generateLevel(tier, mulberry32(42))).toEqual(generateLevel(tier, mulberry32(42)));
+    }
+  });
+
+  test("K22: her yol soldan sağa (bant: cx farkı ≤ 1), bant içi yukarıdan aşağıya", () => {
+    for (const tier of ["kolay", "orta", "zor"] as const) {
+      for (const seed of SEEDS) {
+        const level = generateLevel(tier, mulberry32(seed))!;
+        for (const path of level.solutionPaths) {
+          const boxes = path.steps.map((step) => {
+            const reel = level.reels[step.reel]!;
+            const variant = reel.candidates[step.candidateIndex]!;
+            const cells = variantCells(variant);
+            const maxR = Math.max(...cells.map((c) => c[0]));
+            const maxC = Math.max(...cells.map((c) => c[1]));
+            return { cx: 2 * step.col + maxC, cy: 2 * step.row + maxR };
+          });
+          // Bant kuralı: parçalar soldan sağa dizilir — bant cx'ten sıralanır;
+          // bant içi cx ≤ 1 azalabilir (bant ilk elemandan ≤ 1 farkla genişler).
+          for (const box of boxes) {
+            expect(box.cx).toBeGreaterThanOrEqual(0);
+            expect(box.cx - boxes[0]!.cx).toBeGreaterThanOrEqual(-1);
+          }
+          for (let i = 1; i < boxes.length; i++) {
+            const prev = boxes[i - 1]!;
+            const cur = boxes[i]!;
+            // Bant içi sıra (cx ≤ 1 fark) → yukarıdan aşağıya.
+            if (cur.cx - prev.cx <= 1) {
+              expect(cur.cy, `tier=${tier} seed=${seed}`).toBeGreaterThanOrEqual(prev.cy);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  test("K22: uzamsal eşleme sonrası yollar tekil (aynı tiling iki kez yok)", () => {
+    for (const tier of ["kolay", "orta", "zor"] as const) {
+      for (const seed of SEEDS) {
+        const level = generateLevel(tier, mulberry32(seed))!;
+        const keys = new Set<string>();
+        for (const path of level.solutionPaths) {
+          const key = path.steps
+            .map((s) => {
+              const v = level.reels[s.reel]!.candidates[s.candidateIndex]!;
+              return `${variantKey(v)}:${s.row},${s.col}`;
+            })
+            .join("|");
+          expect(keys.has(key), `tier=${tier} seed=${seed} kopya yol`).toBe(false);
+          keys.add(key);
+        }
+      }
     }
   });
 });

@@ -17,14 +17,22 @@ export const STR = {
   tutorialTitle: "Nasıl Oynanır?",
   victory: "Silüet tamamlandı!",
   confirm: "Onayla",
-  wrongConfirm: "Tam eşleşme değil — parçaları kontrol et",
+  place: "Yerleştir",
   confirmDisabled: "Dört parça yerleşince Onayla etkinleşir",
+  /** Yanlış onay Mastermind ışığı (K19). */
+  wrongMatch: (n: number) => `${n}/4 kol doğru`,
+  wrongConfirm: "Tam eşleşme değil — parçaları kontrol et",
+  /** Doom uyarı şeridi (K20). */
+  doomed: "Çözülemez kaldı — parça hiçbir çözümü kapatmıyor",
+  doomedRestart: "Yeniden Başla",
   reelLabel: (reel: number) => `${reel + 1}. kol`,
   spinUp: (reel: number) => `${reel + 1}. kol adayı yukarı`,
   spinDown: (reel: number) => `${reel + 1}. kol adayı aşağı`,
-  siluetHint: "Yeşil silüeti parçalarla doldur; dört parça yerleşince Onayla'ya bas",
+  siluetHint:
+    "Yeşil silüeti kafında dört parçaya ayır; kolları doğru varyantlara getir ve Onayla'ya bas",
   sayimHint: "Satır/sütun toplamlarına uyan silüeti doldur; Onayla'ya bas",
-  siraHint: "Kollar sırayla kullanılır (1→4); her parçayı yerleştir, Onayla'ya bas",
+  siraHint:
+    "Kollar sırayla kullanılır (1→4); Yerleştir parçayı otomatik yerleştirir",
 } as const;
 
 function modeHint(mode: TetroMode): string {
@@ -41,7 +49,7 @@ export const TUTORIAL: Record<TetroMode, { title: string; steps: readonly string
     title: "Silüet",
     steps: [
       "Sağdaki dört makara her koldan bir parça adayı taşır; oyuncu parçayı döndürmez, kol döner.",
-      "Parçayı tahtaya bırak, silüeti tam doldur; dört parça yerleşince Onayla'ya bas.",
+      "Silüeti kafında dört parçaya ayır; kolları doğru varyantlara getir ve Onayla'ya bas — parçalar tek tek yerleşir.",
     ],
   },
   sayim: {
@@ -54,8 +62,8 @@ export const TUTORIAL: Record<TetroMode, { title: string; steps: readonly string
   sira: {
     title: "Sıra",
     steps: [
-      "Kollar sırayla kullanılır: 1. kol parçasını yerleştir, sonra 2. kol açılır.",
-      "Geri al son kolun parçasını kaldırır; dört parça yerleşince Onayla'ya bas.",
+      "Kollar sırayla kullanılır: Yerleştir, sıradaki parçayı tahtadaki en uygun kutuya otomatik yerleştirir.",
+      "Parça kalanları kilitlerse uyarı çıkar — Yeniden Başla aynı silüeti baştan verir; dört parça silüeti tamamlayınca bölüm geçer.",
     ],
   },
 };

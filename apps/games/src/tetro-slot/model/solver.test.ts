@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { solveTarget } from "./solver";
-import { TETRO_VARIANTS, variantCells } from "./pieces";
+import { canCover, matchCount, solveTarget, tileWith } from "./solver";
+import { TETRO_VARIANTS, variantCells, variantKey } from "./pieces";
 import type { TetroVariant } from "./types";
 
 /** Test tahtası: 5×5, hedef = sol üst 4×4 blok (16 hücre). */
@@ -40,13 +40,14 @@ describe("tetro-slot solver — exact-cover DFS (K10/K18)", () => {
     expect(solveTarget(t, 5)).toBeNull();
   });
 
-  test("yollar benzersiz: aynı (variant, row, col) çokluğu iki yol olmaz", () => {
+  test("yollar benzersiz: aynı slot-sıralı (variant, row, col) dizisi iki yol olmaz", () => {
     const res = solveTarget(blockTarget(), 99)!;
     const keys = new Set<string>();
     for (const path of res.paths) {
+      // Slot sırası korunur: aynı parça kümesi farklı kollara atanmışsa
+      // FARKLI çözüm yoludur (slot-bound semantik, K18-rev).
       const k = path
         .map((p) => `${p.variant.piece}${p.variant.rotation}:${p.row},${p.col}`)
-        .sort()
         .join("|");
       expect(keys.has(k)).toBe(false);
       keys.add(k);
@@ -69,5 +70,63 @@ describe("tetro-slot solver — exact-cover DFS (K10/K18)", () => {
     const a = solveTarget(blockTarget(), 99);
     const b = solveTarget(blockTarget(), 99);
     expect(a).toEqual(b);
+  });
+});
+
+describe("tetro-slot solver — runtime türevleri (K19/K20)", () => {
+  test("tileWith: yolun varyantları hedefi tarar; hücre yetersizse null", () => {
+    const res = solveTarget(blockTarget(), 1)!;
+    const variants = res.paths[0]!.map((p) => p.variant);
+    const tiling = tileWith(blockTarget(), variants);
+    expect(tiling).not.toBeNull();
+    expect(tiling!).toHaveLength(4);
+    // Kaplama 16 farklı target hücresini tam kaplar.
+    const cells = new Set<string>();
+    for (const p of tiling!) {
+      for (const [r, c] of variantCells(p.variant)) {
+        cells.add(`${p.row + r},${p.col + c}`);
+      }
+    }
+    expect(cells.size).toBe(16);
+    // 20 hücrelik hedef: 4 parça × 4 = 16 < 20 → kaplama imkânsız.
+    const big = blockTarget();
+    big[4]![0] = 1;
+    big[4]![1] = 1;
+    expect(tileWith(big, variants)).toBeNull();
+  });
+
+  test("matchCount: yolun varyantları 4/4; tek değişim ≤ 3", () => {
+    const res = solveTarget(blockTarget(), 1)!;
+    const variants = res.paths[0]!.map((p) => p.variant);
+    expect(matchCount(blockTarget(), variants)).toBe(4);
+    // Slot 0'ı başka varyantla değiştir: orijinal kaplama 3 eşleşme verir.
+    const other = TETRO_VARIANTS.find(
+      (v) => variantKey(v) !== variantKey(variants[0]!),
+    )!;
+    const m = matchCount(blockTarget(), [other, ...variants.slice(1)]);
+    expect(m).toBeGreaterThanOrEqual(3);
+    expect(m).toBeLessThanOrEqual(4);
+  });
+
+  test("canCover: kalan hücre + kol havuzları; imkânsızsa false", () => {
+    const res = solveTarget(blockTarget(), 1)!;
+    const path = res.paths[0]!;
+    // Tam hedef + 4 havuz (yolun varyantları) → true.
+    expect(
+      canCover(blockTarget(), path.map((p) => [p.variant] as const)),
+    ).toBe(true);
+    // path[0]'ın hücreleri çıkarılmış 12 hücre + kalan 3 havuz → true.
+    const rem = blockTarget();
+    for (const [r, c] of variantCells(path[0]!.variant)) {
+      rem[path[0]!.row + r]![path[0]!.col + c] = 0;
+    }
+    expect(
+      canCover(rem, path.slice(1).map((p) => [p.variant] as const)),
+    ).toBe(true);
+    // 20 hücrelik hedef → 16 < 20 → false.
+    const big = blockTarget();
+    big[4]![0] = 1;
+    big[4]![1] = 1;
+    expect(canCover(big, path.map((p) => [p.variant] as const))).toBe(false);
   });
 });

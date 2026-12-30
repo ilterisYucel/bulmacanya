@@ -24,6 +24,8 @@ import {
   createTetro,
   hintFor,
   place,
+  placeNext,
+  resetBoard,
   rotateReel,
   selectReel,
   toSnapshot,
@@ -71,6 +73,8 @@ export {
   hintFor,
   isSolved,
   place,
+  placeNext,
+  resetBoard,
   rotateReel,
   selectReel,
   toSnapshot,
@@ -174,6 +178,17 @@ export class TetroSlotModule extends ModuleLifecycle implements TetroApi {
     this.applyState(confirm(this.session));
   }
 
+  /** Sıra: YERLEŞTİR (K20) — feasibility-aware otomatik yerleşim. */
+  placeNext(): void {
+    if (this.showTutorial) return;
+    this.applyState(placeNext(this.session));
+  }
+
+  /** Doom kurtarma: aynı seviye, tahta/çarklar/sayaçlar baştan (K20). */
+  resetBoard(): void {
+    this.applyState(resetBoard(this.session));
+  }
+
   async requestHint(type: TetroHintType): Promise<boolean> {
     if (type !== "ipucu") return false;
     if (this.showTutorial || this.session.phase !== "playing") return false;
@@ -229,6 +244,7 @@ export class TetroSlotModule extends ModuleLifecycle implements TetroApi {
     this.root.render(createElement(TetroSlotStage, { api: this }));
 
     if (import.meta.env.DEV) {
+      // E2e köprüsü: dev'de window.__tetroslot (snapshot + komutlar).
       (window as unknown as Record<string, unknown>)[BRIDGE_KEY] = this;
     }
   }

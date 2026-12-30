@@ -206,6 +206,7 @@
 }
 
 .game-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--bc-space-1);
@@ -259,15 +260,24 @@
 
 /* Ödül oyunu kilidi (SKILL_REWARDS): unlock skill eşiğinin altında —
    disabled tema; kart hub'a açılır, işlevsel geçit hub butonundadır. */
-.game-card--locked {
-  filter: grayscale(0.85);
-  opacity: 0.55;
-}
-
-.game-card--locked:hover {
-  border-color: var(--bc-color-border);
-  transform: none;
-  box-shadow: none;
+/* Ödül oyunu kilidi (SKILL_REWARDS): kart CANLI kalır (grayscale/opacity
+   yok — kart hub'a açılır, hover çalışır); kilit durumu sağ üstteki rozette:
+   🔒 + skill x/100 (unlock skill rengiyle — skill tag/bar aynı kanal). */
+.game-card__reward {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: 1px solid color-mix(in srgb, var(--bc-skill-dikkat) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bc-skill-dikkat) 12%, var(--bc-color-card));
+  color: var(--bc-skill-dikkat);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .game-card svg {

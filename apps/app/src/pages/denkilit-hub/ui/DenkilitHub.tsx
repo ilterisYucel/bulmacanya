@@ -145,19 +145,14 @@ export function DenkilitHub({ onBack }: { onBack: () => void }) {
                             onClick={() => void run(mode.id, tier, 0)}
                           >
                             {t(`tier.${tier}` as TrKey)}
+                            <span className="hub-tier-count">
+                              {levelsDone(mode.id, tier, progress)}
+                            </span>
                             {isLocked ? <Icon name="lock" size={16} /> : ""}
                           </IonButton>
                         );
                       })}
                     </div>
-                    <p className="hub-card__progress">
-                      {TIERS.filter((tier) => !locked(mode.id, tier))
-                        .map(
-                          (tier) =>
-                            `${t(`tier.${tier}` as TrKey)} ${levelsDone(mode.id, tier, progress)}`,
-                        )
-                        .join(" · ")}
-                    </p>
                   </IonCardContent>
                 </IonCard>
               );

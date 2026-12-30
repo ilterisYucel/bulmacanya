@@ -1,6 +1,7 @@
 /**
  * TetroSlot (tetro-slot) e2e — 3 mod × 3 kademe (Silüet / Sayım / Sıra) +
- * kilit + ders + ipucu/coin + onay slotu + sira sırası + responsive 360px.
+ * kilit + ders + ipucu/coin + siluet Onayla-düz tiling (N/4 ışığı) + sira
+ * YERLEŞTİR (doomed şerit + Yeniden Başla) + responsive 360px.
  *
  * Çalıştırma: DD_E2E=1 bun test e2e/tetro-slot.e2e.test.ts
  */
@@ -40,6 +41,8 @@ interface Snap {
   activeReel: number;
   moves: number;
   wrongConfirms: number;
+  wrongMatch: number | null;
+  doomed: boolean;
   par: number;
   hintReel: number | null;
   hintCandidateIndex: number | null;
@@ -59,6 +62,8 @@ interface Bridge {
   place(row: number, col: number): string | null;
   undo(): void;
   confirm(): void;
+  placeNext(): void;
+  resetBoard(): void;
   requestHint(type: "ipucu"): Promise<boolean>;
   clearHint(): void;
   dismissTutorial(): void;
@@ -71,6 +76,21 @@ const snap = (page: Page): Promise<Snap> =>
   page.evaluate(
     () => (window as unknown as { __tetroslot: Bridge }).__tetroslot.getSnapshot(),
   );
+
+/**
+ * K10-rev par kanıtı: par = ilk çözüm yolunun kol adımları (dairesel mesafe)
+ * + 1 mandal (siluet/sayim) veya +4 yerleştir (sira).
+ */
+function parFrom(snap: Snap): number {
+  let steps = 0;
+  for (const st of snap.solutionPaths[0]!.steps) {
+    const reel = snap.reels[st.reel]!;
+    const n = reel.candidates.length;
+    const d = (((st.candidateIndex - reel.index) % n) + n) % n;
+    steps += Math.min(d, n - d);
+  }
+  return steps + (snap.mode === "sira" ? 4 : 1);
+}
 
 const balance = (page: Page): Promise<number> =>
   page.evaluate(() => {
@@ -165,11 +185,17 @@ async function launch(
   return snap(page);
 }
 
-/** Adım: kol seç + aday index'e dön + yerleştir (place; onay yok). */
-async function applyStep(page: Page, step: Step): Promise<void> {
-  await page.evaluate(({ r }) => {
-    (window as unknown as { __tetroslot: Bridge }).__tetroslot.selectReel(r);
-  }, { r: step.reel });
+/**
+ * Adım: kol seç (yalnız siluet/sayim) + aday index'e dön. `place` çağrısı
+ * mod-farkındalıklı: sayim → hücre place; sira → placeNext; siluet → yok.
+ */
+async function spinStep(page: Page, step: Step): Promise<void> {
+  const s0 = await snap(page);
+  if (s0.mode !== "sira") {
+    await page.evaluate(({ r }) => {
+      (window as unknown as { __tetroslot: Bridge }).__tetroslot.selectReel(r);
+    }, { r: step.reel });
+  }
   for (let guard = 0; guard < 12; guard++) {
     const s = await snap(page);
     const cur = s.reels[step.reel]!.index;
@@ -183,16 +209,30 @@ async function applyStep(page: Page, step: Step): Promise<void> {
       { r: step.reel, d: dir },
     );
   }
-  const err = await page.evaluate(
-    ({ row, col }) =>
-      (window as unknown as { __tetroslot: Bridge }).__tetroslot.place(row, col),
-    { row: step.row, col: step.col },
-  );
-  expect(err).toBeNull();
 }
 
-/** Çözüm yolu 0'ı uygula + onay. Par min yol üzerinden hesaplandığı
- *  için en kısa yol seçilir (moves ≤ par garantisi). */
+/** Adım: spin + mod-özel yerleştirme (place / placeNext). */
+async function applyStep(page: Page, step: Step): Promise<void> {
+  await spinStep(page, step);
+  const s = await snap(page);
+  if (s.mode === "sayim") {
+    const err = await page.evaluate(
+      ({ row, col }) =>
+        (window as unknown as { __tetroslot: Bridge }).__tetroslot.place(row, col),
+      { row: step.row, col: step.col },
+    );
+    expect(err).toBeNull();
+  } else if (s.mode === "sira") {
+    await page.evaluate(() =>
+      (window as unknown as { __tetroslot: Bridge }).__tetroslot.placeNext(),
+    );
+  }
+}
+
+/**
+ * Çözüm yolu 0'ı uygula. Siluet: Onayla-düz (K19); sayim: place×4 + Onayla;
+ * sira: placeNext×4 (otomatik zafer). En kısa yol seçilir (moves ≤ par).
+ */
 async function solve(page: Page): Promise<Snap> {
   const s0 = await snap(page);
   let best = s0.solutionPaths[0]!;
@@ -213,9 +253,15 @@ async function solve(page: Page): Promise<Snap> {
   for (const step of best.steps) {
     await applyStep(page, step);
   }
-  await page.evaluate(() =>
-    (window as unknown as { __tetroslot: Bridge }).__tetroslot.confirm(),
-  );
+  if (s0.mode === "siluet") {
+    await page.evaluate(() =>
+      (window as unknown as { __tetroslot: Bridge }).__tetroslot.confirm(),
+    );
+  } else if (s0.mode === "sayim") {
+    await page.evaluate(() =>
+      (window as unknown as { __tetroslot: Bridge }).__tetroslot.confirm(),
+    );
+  }
   return snap(page);
 }
 
@@ -284,7 +330,7 @@ describe.skipIf(!RUN)("TetroSlot e2e — 3 mod × 3 kademe", () => {
         .locator("ion-card")
         .filter({ has: page.locator("ion-card-title", { hasText: modeLabel }) })
         .locator("ion-button[size=small]", { hasText: tier })
-        .evaluate((el) => el.hasAttribute("disabled"));
+        .evaluate((el) => el.getAttribute("data-reward-locked") === "true");
     for (const mode of MODES) {
       expect(await disabled(mode.label, "Kolay")).toBe(false);
       expect(await disabled(mode.label, "Orta")).toBe(true);
@@ -319,6 +365,16 @@ describe.skipIf(!RUN)("TetroSlot e2e — 3 mod × 3 kademe", () => {
         expect(end.phase).toBe("victory");
         expect(end.moves).toBeLessThanOrEqual(end.par); // 3★ (par dahil)
         expect(end.wrongConfirms).toBe(0);
+        expect(end.wrongMatch).toBeNull();
+        expect(end.doomed).toBe(false);
+        expect(end.placed).toHaveLength(4);
+        // K10-rev: par = çözüm yolu adımları + 1 mandal (siluet/sayim) / +4
+        // yerleştir (sira). Solve seviyeyi değiştirmez → end.par = start.par.
+        expect(start.par).toBe(parFrom(start));
+        expect(end.par).toBe(start.par);
+        if (mode.id === "sira") {
+          expect(end.placed.every((p) => p.locked)).toBe(true);
+        }
 
         const saved = await page.evaluate(() =>
           JSON.parse(localStorage.getItem("tetro-slot.progress") ?? "[]"),
@@ -433,104 +489,201 @@ describe.skipIf(!RUN)("TetroSlot e2e — 3 mod × 3 kademe", () => {
     expect(await poor.locator(".hint-sheet__btn").isDisabled()).toBe(true);
   }, 60000);
 
-  test("AK-2.x: place yalnız sınır+çakışma; onay 4 parçaya dek pasif; yanlış onay sarsar", async () => {
-    const page = await newPage({ coins: 0 });
-    const start = await launch(page, "Silüet", "Kolay");
-    const latch = page.locator("[data-ts-latch]");
-    expect(await latch.count()).toBe(1);
-    expect(await latch.evaluate((el) => el.tagName)).toBe("BUTTON");
+  test("AK-2.x: place yalnız sayim'de; siluet Onayla hep açık — N/4 ışığı; mandal 4 parçaya dek pasif", async () => {
+     // --- Silüet: Onayla-düz (K19) ---
+     const page = await newPage({ coins: 0 });
+     const start = await launch(page, "Silüet", "Kolay");
+     const latch = page.locator("[data-ts-latch]");
+     expect(await latch.count()).toBe(1);
+     expect(await latch.evaluate((el) => el.tagName)).toBe("BUTTON");
 
-    // Sahne-içi undo: parça yokken disabled; place sonrası etkinleşir.
-    const undoBtn = page.locator("[data-ts-undo]");
-    expect(await undoBtn.count()).toBe(1);
-    expect(await undoBtn.isDisabled()).toBe(true);
+     // 5. slot hep açık (0 parça yerleşikken bile).
+     expect(await latch.evaluate((el) => el.hasAttribute("disabled"))).toBe(false);
+     // Sahne-içi undo yalnız sayim'de → siluet'te DOM'da yok.
+     expect(await page.locator("[data-ts-undo]").count()).toBe(0);
+     // Hücre dokunuşu kapalı: place → not-placeable (K21).
+     expect(
+       await page.evaluate(() =>
+         (window as unknown as { __tetroslot: Bridge }).__tetroslot.place(0, 0),
+       ),
+     ).toBe("not-placeable");
 
-    // Parça yokken: onay pasif (disabled), place çalışır ama confirm no-op.
-    expect(await latch.evaluate((el) => el.hasAttribute("disabled"))).toBe(true);
-    await page.evaluate(() =>
-      (window as unknown as { __tetroslot: Bridge }).__tetroslot.confirm(),
-    );
-    expect((await snap(page)).wrongConfirms).toBe(0);
+     // Yanlış onay: başlangıç kolları çözüm dışı → N/4 ışığı.
+     await latch.click();
+     const wrong = await snap(page);
+     expect(wrong.phase).toBe("playing");
+     expect(wrong.wrongConfirms).toBe(1);
+     expect(wrong.moves).toBe(1);
+     expect(wrong.wrongMatch).not.toBeNull();
+     expect(wrong.wrongMatch!).toBeGreaterThanOrEqual(0);
+     expect(wrong.wrongMatch!).toBeLessThanOrEqual(3);
+     expect(wrong.placed).toHaveLength(0); // tahta boş kaldı
+     // UI: wrong bandı "N/4 kol doğru" ışığı.
+     await page.waitForSelector("[data-ts-wrong]");
+     expect(await page.locator("[data-ts-wrong]").innerText()).toContain("/4 kol doğru");
 
-    // Sınır dışı place → out-of-bounds, state değişmez.
-    const oob = await page.evaluate(
-      () =>
-        (window as unknown as { __tetroslot: Bridge }).__tetroslot.place(-1, 0),
-    );
-    expect(oob).toBe("out-of-bounds");
-    expect((await snap(page)).placed).toHaveLength(0);
+     // Doğru kombinasyon → Onayla zafer (parçalar tek geçişte yerleşir).
+     const steps = start.solutionPaths[0]!.steps;
+     for (const step of steps) await applyStep(page, step);
+     await page.evaluate(() =>
+       (window as unknown as { __tetroslot: Bridge }).__tetroslot.confirm(),
+     );
+     const won = await snap(page);
+     expect(won.phase).toBe("victory");
+     expect(won.placed).toHaveLength(4);
+     expect(won.wrongConfirms).toBe(1);
+     await page.waitForSelector(".level-end", { timeout: 5000 });
+     expect(await page.locator("[data-ts-next]").count()).toBe(1);
+   }, 60000);
 
-    // 1. adım: yerleştir → onay hâlâ pasif (1/4).
-    const steps = start.solutionPaths[0]!.steps;
-    await applyStep(page, steps[0]!);
-    const after0 = await snap(page);
-    expect(after0.placed).toHaveLength(1);
-    expect(after0.moves).toBeGreaterThanOrEqual(1);
-    expect(await latch.evaluate((el) => el.hasAttribute("disabled"))).toBe(true);
-    // Sahne-içi undo etkinleşti.
-    expect(await undoBtn.isDisabled()).toBe(false);
-    await undoBtn.click();
-    expect((await snap(page)).placed).toHaveLength(0);
+   test("AK-2.x: sayim mandalı — parça yokken pasif, 4 parça + onay; undo kol serbest bırakır", async () => {
+     const page = await newPage({ coins: 0 });
+     const start = await launch(page, "Sayım", "Kolay");
+     const latch = page.locator("[data-ts-latch]");
 
-    // 4 parçayı yerleştir ama birini boz: undo + yanlış konum → yanlış onay.
-    for (const step of steps) {
-      await applyStep(page, step);
-    }
-    const full = await snap(page);
-    expect(full.placed).toHaveLength(4);
-    expect(full.phase).toBe("playing"); // onay gerek
-    expect(
-      await latch.evaluate((el) => el.hasAttribute("disabled")),
-    ).toBe(false);
+     // Parça yokken: onay pasif (disabled), undo sahne-içi disabled.
+     expect(await latch.evaluate((el) => el.hasAttribute("disabled"))).toBe(true);
+     expect(await page.locator("[data-ts-undo]").count()).toBe(1);
+     expect(await page.locator("[data-ts-undo]").isDisabled()).toBe(true);
 
-    // Yanlış onay simülasyonu: son parçayı undo → farklı kol 4. olur... geometry
-    // bağımlı; deterministik yol: onay doğru kaplamada zafer verir.
-    // Buradaki kanıt: 4 parça + onay → zafer (doğru yol).
-    await latch.click();
-    await page.waitForFunction(
-      () =>
-        (window as unknown as { __tetroslot: Bridge }).__tetroslot.getSnapshot()
-          .phase === "victory",
-    );
-    const won = await snap(page);
-    expect(won.phase).toBe("victory");
-    expect(won.wrongConfirms).toBe(0);
-    await page.waitForSelector(".level-end", { timeout: 5000 });
-    expect(await page.locator("[data-ts-next]").count()).toBe(1);
-  }, 60000);
+     // Sınır dışı place → out-of-bounds, state değişmez.
+     const oob = await page.evaluate(
+       () =>
+         (window as unknown as { __tetroslot: Bridge }).__tetroslot.place(-1, 0),
+     );
+     expect(oob).toBe("out-of-bounds");
+     expect((await snap(page)).placed).toHaveLength(0);
 
-  test("AK-4.2: sira modu — sıradaki kol aktif, sıra dışı no-op, undo sırayı açar", async () => {
-    const page = await newPage({ coins: 0 });
-    const start = await launch(page, "Sıra", "Kolay");
-    expect(start.activeReel).toBe(0);
+     // 1. adım: yerleştir → onay hâlâ pasif (1/4).
+     const steps = start.solutionPaths[0]!.steps;
+     await applyStep(page, steps[0]!);
+     const after0 = await snap(page);
+     expect(after0.placed).toHaveLength(1);
+     expect(after0.moves).toBeGreaterThanOrEqual(1);
+     expect(await latch.evaluate((el) => el.hasAttribute("disabled"))).toBe(true);
+     // Sahne-içi undo etkinleşti.
+     expect(await page.locator("[data-ts-undo]").isDisabled()).toBe(false);
+     await page.locator("[data-ts-undo]").click();
+     expect((await snap(page)).placed).toHaveLength(0);
 
-    // Sıra dışı kol: rotateReel no-op (moves 0).
-    await page.evaluate(() =>
-      (window as unknown as { __tetroslot: Bridge }).__tetroslot.rotateReel(2, 1),
-    );
-    expect((await snap(page)).moves).toBe(0);
+     // 4 parça + Onayla → zafer (doğru yol).
+     for (const step of steps) await applyStep(page, step);
+     const full = await snap(page);
+     expect(full.placed).toHaveLength(4);
+     expect(full.phase).toBe("playing"); // onay gerek
+     expect(await latch.evaluate((el) => el.hasAttribute("disabled"))).toBe(false);
+     await latch.click();
+     await page.waitForFunction(
+       () =>
+         (window as unknown as { __tetroslot: Bridge }).__tetroslot.getSnapshot()
+           .phase === "victory",
+     );
+     const won = await snap(page);
+     expect(won.phase).toBe("victory");
+     expect(won.wrongConfirms).toBe(0);
+     await page.waitForSelector(".level-end", { timeout: 5000 });
+     expect(await page.locator("[data-ts-next]").count()).toBe(1);
+   }, 60000);
 
-    // 1. adımı yerleştir → aktif kol 1.
-    const step0 = start.solutionPaths[0]!.steps[0]!;
-    await applyStep(page, step0);
-    const after0 = await snap(page);
-    expect(after0.activeReel).toBe(1);
-    expect(after0.placed[0]!.locked).toBe(true);
+   test("AK-4.2: sira modu — sıra dışı kol no-op; YERLEŞTİR otomatik yerleştirir", async () => {
+     const page = await newPage({ coins: 0 });
+     const start = await launch(page, "Sıra", "Kolay");
+     expect(start.activeReel).toBe(0);
 
-    // Undo → aktif kol 0, parça kaldırıldı.
-    await page.evaluate(() =>
-      (window as unknown as { __tetroslot: Bridge }).__tetroslot.undo(),
-    );
-    const undone = await snap(page);
-    expect(undone.activeReel).toBe(0);
-    expect(undone.placed).toHaveLength(0);
+     // Sıra dışı kol: rotateReel no-op (moves 0).
+     await page.evaluate(() =>
+       (window as unknown as { __tetroslot: Bridge }).__tetroslot.rotateReel(2, 1),
+     );
+     expect((await snap(page)).moves).toBe(0);
 
-    // Tam çözüm → zafer.
-    const end = await solve(page);
-    expect(end.phase).toBe("victory");
-  }, 60000);
+     // 5. slot YERLEŞTİR etiketiyle (CSS uppercase → innerText "YERLEŞTİR";
+     // toLowerCase Türkçe birleşik nokta üretir → normalize).
+     const label = (await page.locator("[data-ts-confirm]").innerText()).toLowerCase();
+     expect(label.replace(/i̇/g, "i")).toContain("yerleştir");
 
-  test("AK-4.1: sayim modu — hücreler gizli, toplamlar görünür", async () => {
+     // 1. adımı yerleştir → aktif kol 1; undo yok (yalnız sayim).
+     const step0 = start.solutionPaths[0]!.steps[0]!;
+     await applyStep(page, step0);
+     const after0 = await snap(page);
+     expect(after0.activeReel).toBe(1);
+     expect(after0.placed[0]!.locked).toBe(true);
+     expect(await page.locator("[data-ts-undo]").count()).toBe(0);
+
+     // Kalan adımlar (step0 yerleştirildi): placeNext×3 → otomatik zafer.
+     // (solve yeniden değil — ilk adım zaten uygulandı.)
+     for (const step of start.solutionPaths[0]!.steps.slice(1)) {
+       await applyStep(page, step);
+     }
+     const end = await snap(page);
+     expect(end.phase).toBe("victory");
+     expect(end.doomed).toBe(false);
+     expect(end.placed).toHaveLength(4);
+   }, 60000);
+
+   test("AK-4.2: sira doomed → uyarı şeridi + Yeniden Başla aynı seviyeyi verir (K20)", async () => {
+     const page = await newPage({ coins: 0 });
+     // Seed 42: modül bridge'i; doom'u bridge üzerinden senkron bul.
+     const start = await launch(page, "Sıra", "Kolay");
+     const seed = 42;
+     // Bridge'e erişim: window.__tetroslot — doom senkronu: her aday dene.
+     const found = await page.evaluate((s) => {
+       const bridge = (window as unknown as { __tetroslot: Bridge }).__tetroslot;
+       const s0 = bridge.getSnapshot();
+       const size = s0.reels[0]!.candidates.length;
+       for (let c = 0; c < size; c++) {
+         // Yeniden kur: her aday için kolu çevir + placeNext, doomed ara.
+         bridge.resetBoard(); // no-op guard (doom değil)
+         const cur = bridge.getSnapshot().reels[0]!.index;
+         if (cur !== c) {
+           let guard = 0;
+           while (bridge.getSnapshot().reels[0]!.index !== c && guard++ < size + 1) {
+             const n = bridge.getSnapshot().reels[0]!.candidates.length;
+             const k = bridge.getSnapshot().reels[0]!.index;
+             const fwd = (((c - k) % n) + n) % n;
+             bridge.rotateReel(0, fwd <= n - fwd ? 1 : -1);
+           }
+         }
+         bridge.placeNext();
+         const snap = bridge.getSnapshot();
+         if (snap.doomed) return { candidate: c, snap };
+       }
+       return null;
+     }, seed);
+     expect(found).not.toBeNull();
+     const doomedSnap = found!.snap;
+     // UI: uyarı şeridi + Yeniden Başla butonu + doom işaretli boş hücreler.
+     await page.waitForSelector("[data-ts-doomed]");
+     expect(await page.locator("[data-ts-doomed]").innerText()).toContain("Çözülemez kaldı");
+     expect(await page.locator("[data-ts-reset-board]").count()).toBe(1);
+     // Çarklar kilitli: rotateReel no-op.
+     const movesBefore = doomedSnap.moves;
+     await page.evaluate(() =>
+       (window as unknown as { __tetroslot: Bridge }).__tetroslot.rotateReel(1, 1),
+     );
+     expect((await snap(page)).moves).toBe(movesBefore);
+     // Boş hedef hücreler doom işaretli (en az 1; parça hiç düşmemiş olabilir).
+     const doomCells = await page.locator(".ts-cell.is-doom-empty").count();
+     expect(doomCells).toBeGreaterThanOrEqual(1);
+
+     // Yeniden Başla → aynı seviye, sayaçlar sıfır, çarklar başlangıç konumuna.
+     await page.locator("[data-ts-reset-board]").click();
+     const reset = await snap(page);
+     expect(reset.doomed).toBe(false);
+     expect(reset.moves).toBe(0);
+     expect(reset.placed).toHaveLength(0);
+     expect(reset.wrongConfirms).toBe(0);
+     expect(reset.wrongMatch).toBeNull();
+     expect(reset.reels.map((r) => r.index)).toEqual(start.reels.map((r) => r.index));
+     // Aynı seviye: hedef değişmedi.
+     expect(reset.target).toEqual(doomedSnap.target);
+     expect(await page.locator("[data-ts-doomed]").count()).toBe(0);
+
+     // Aynı silüetle çöz → zafer (yeniden başlama işe yaradı).
+     const end = await solve(page);
+     expect(end.phase).toBe("victory");
+   }, 60000);
+
+   test("AK-4.1: sayim modu — hücreler gizli, toplamlar görünür", async () => {
     const page = await newPage({ coins: 0 });
     const start = await launch(page, "Sayım", "Kolay");
     expect(start.mode).toBe("sayim");
@@ -561,7 +714,7 @@ describe.skipIf(!RUN)("TetroSlot e2e — 3 mod × 3 kademe", () => {
     expect(back.reels[0]!.index).toBe(reel0.index);
   }, 60000);
 
-  test("AK-reward: ödül kilidi görünümü test/prod aynı; flag yalnız işlevi açar", async () => {
+  test("AK-reward: ödül kilidi canlı kilit dili — test/prod görünüm aynı; flag yalnız işlevi açar", async () => {
     const cardLocked = async (page: Page): Promise<string | null> =>
       page
         .locator(".game-card", { hasText: "TetroSlot" })
@@ -571,12 +724,14 @@ describe.skipIf(!RUN)("TetroSlot e2e — 3 mod × 3 kademe", () => {
         .locator("ion-card")
         .filter({ has: page.locator("ion-card-title", { hasText: "Silüet" }) })
         .locator("ion-button[expand=block]");
-    // ion-button özel eleman — Playwright isDisabled() tanımaz; attribute okunur.
-    const hasDisabledAttr = (locator: ReturnType<Page["locator"]>): Promise<boolean> =>
-      locator.evaluate((el) => el.hasAttribute("disabled"));
+    // ion-button özel eleman — aria host'a yansımıyor; data kanca okunur.
+    const dataLocked = (
+      locator: ReturnType<Page["locator"]>,
+    ): Promise<boolean> =>
+      locator.evaluate((el) => el.getAttribute("data-reward-locked") === "true");
 
-    // A) prod simülasyonu: flag "0" + dikkat 50 → kart disabled tema,
-    //    hub başla disabled + "Dikkat ... 100" notu, kademeler disabled.
+    // A) prod simülasyonu: flag "0" + dikkat 50 → kartta canlı kilit rozeti,
+    //    hub'da progress CTA (🔒 Dikkat 50/100) + alt ipucu + kilitli çipler.
     const prodCtx = await browser.newContext({ viewport: { width: 1440, height: 950 } });
     contexts.push(prodCtx);
     const prodPage = await prodCtx.newPage();
@@ -585,30 +740,60 @@ describe.skipIf(!RUN)("TetroSlot e2e — 3 mod × 3 kademe", () => {
     expect(
       await prodPage.locator(".game-card", { hasText: "TetroSlot" }).getAttribute("class"),
     ).toContain("game-card--locked");
-    // Ödül oyunu olmayan kartlar kilitli değil.
+    // Canlı kart: rozet 🔒 Dikkat 50/100; ödül oyunu olmayan kartta rozet yok.
+    const badge = prodPage
+      .locator(".game-card", { hasText: "TetroSlot" })
+      .locator(".game-card__reward");
+    expect(await badge.count()).toBe(1);
+    expect(await badge.innerText()).toContain("Dikkat");
+    expect(await badge.innerText()).toContain("50/100");
     expect(
-      await prodPage.locator(".game-card", { hasText: "DilliDüdük" }).getAttribute("data-reward-locked"),
-    ).toBe("false");
+      await prodPage
+        .locator(".game-card", { hasText: "DilliDüdük" })
+        .locator(".game-card__reward")
+        .count(),
+    ).toBe(0);
     await prodPage.locator(".game-card", { hasText: "TetroSlot" }).click();
     await prodPage.waitForTimeout(300);
     const prodStart = siluetStart(prodPage);
-    expect(await hasDisabledAttr(prodStart)).toBe(true);
-    const note = await prodStart.innerText();
-    expect(note).toContain("Dikkat");
-    expect(note).toContain("100");
+    expect(await dataLocked(prodStart)).toBe(true);
+    const label = await prodStart.innerText();
+    expect(label).toContain("Dikkat");
+    expect(label).toContain("50/100");
+    // Progress dolgu %50 + alt ipucu satırı.
     expect(
-      await hasDisabledAttr(prodPage.locator("ion-button[size=small]").first()),
+      await prodPage
+        .locator(".reward-cta__fill")
+        .first()
+        .evaluate((el) => el.style.getPropertyValue("--reward-fill")),
+    ).toBe("50%");
+    const note = prodPage.locator("[data-reward-note]").first();
+    expect(await note.innerText()).toContain("Dikkat");
+    expect(await note.innerText()).toContain("100");
+    // Kademe çipleri canlı kilitli (ödül kilidi).
+    expect(
+      await dataLocked(prodPage.locator("ion-button[size=small]").first()),
     ).toBe(true);
+    // Tıklama sessiz değil: sarsıntı + ipucu vurgusu; oyun açılmaz.
+    await prodStart.click();
+    expect(await prodStart.getAttribute("class")).toContain("is-shake");
+    expect(await note.getAttribute("class")).toContain("is-flash");
 
-    // B) flag "0" + dikkat 100 → eşik aşıldı, kilit açılır.
+    // B) flag "0" + dikkat 100 → eşik aşıldı: rozet ve kilit yok.
     const richCtx = await browser.newContext({ viewport: { width: 1440, height: 950 } });
     contexts.push(richCtx);
     const richPage = await richCtx.newPage();
     await openHome(richPage, { coins: 50, unlockAll: "0", skills: { dikkat: 100 } });
     expect(await cardLocked(richPage)).toBe("false");
+    expect(
+      await richPage
+        .locator(".game-card", { hasText: "TetroSlot" })
+        .locator(".game-card__reward")
+        .count(),
+    ).toBe(0);
 
-    // C) test modu: flag tanımsız (varsayılan açık) + dikkat 50 → kart
-    //    hâlâ kilitli görünür ama başla tıklanır ve oyun açılır.
+    // C) test modu: flag tanımsız (varsayılan açık) + dikkat 50 → görünüm
+    //    BİREBİR aynı (rozet + progress CTA + aria-disabled) ama tık → oyun.
     const testCtx = await browser.newContext({ viewport: { width: 1440, height: 950 } });
     contexts.push(testCtx);
     const testPage = await testCtx.newPage();
@@ -617,8 +802,9 @@ describe.skipIf(!RUN)("TetroSlot e2e — 3 mod × 3 kademe", () => {
     await testPage.locator(".game-card", { hasText: "TetroSlot" }).click();
     await testPage.waitForTimeout(300);
     const testStart = siluetStart(testPage);
-    expect(await hasDisabledAttr(testStart)).toBe(false);
+    expect(await testStart.getAttribute("class")).toContain("reward-cta__btn");
     expect(await testStart.innerText()).toContain("Dikkat");
+    expect(await testStart.innerText()).toContain("50/100");
     await testStart.click();
     await testPage.waitForFunction(
       () => Boolean((window as unknown as { __tetroslot?: unknown }).__tetroslot),

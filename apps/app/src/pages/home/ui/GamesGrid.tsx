@@ -7,7 +7,9 @@
 import { visibleGames, type GameId } from "../../../entities/game";
 import {
   SKILL_LABEL_KEYS,
+  SKILL_MAX,
   rewardLocked,
+  rewardSkillForGame,
   type SkillId,
 } from "../../../entities/skill";
 import { t } from "../../../shared/lib";
@@ -32,9 +34,15 @@ export function GamesGrid({
       ) : (
         <div className="games__grid">
           {games.map((game) => {
-            // Ödül oyunu: unlock skill eşiğinin altında → disabled tema
-            // (test/prod aynı görünüm; işlevsel geçit hub'daki butondadır).
+            // Ödül oyunu: unlock skill eşiğinin altında → canlı kart + kilit
+            // rozeti (🔒 skill x/100; kart yine hub'a açılır, işlevsel geçit
+            // hub'daki butondadır — test/prod aynı görünüm).
+            const rewardSkill = rewardSkillForGame(game.id);
             const locked = rewardLocked(game.id, skills);
+            const rewardValue =
+              rewardSkill !== null
+                ? Math.min(SKILL_MAX, skills[rewardSkill] ?? 0)
+                : 0;
             return (
               <button
                 key={game.id}
@@ -43,6 +51,16 @@ export function GamesGrid({
                 data-reward-locked={locked ? "true" : "false"}
                 onClick={() => onPlay(game.id)}
               >
+                {locked && rewardSkill !== null && (
+                  <span
+                    className="game-card__reward"
+                    data-reward-value={rewardValue}
+                  >
+                    <Icon name="lock" size={13} />
+                    {t(SKILL_LABEL_KEYS[rewardSkill])} {rewardValue}/
+                    {SKILL_MAX}
+                  </span>
+                )}
                 <Icon name={game.icon} size={32} />
                 <span className="game-card__title">{t(game.titleKey)}</span>
                 <span className="game-card__description">{t(game.descriptionKey)}</span>

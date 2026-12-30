@@ -143,10 +143,15 @@
   border: 1px solid #1e293b;
   border-radius: 5px;
   background: #111c30;
-  cursor: pointer;
+  cursor: default;
   padding: 0;
   min-width: 0;
   min-height: 0;
+}
+
+/* Hücre dokunuşu yalnız sayim'de (K21). */
+.ts-board--placeable .ts-cell {
+  cursor: pointer;
 }
 
 .ts-cell.is-target {
@@ -317,9 +322,63 @@
   font-size: 13px;
 }
 
-.ts-guide {
-  color: #64748b;
+/* --- Doom uyarı şeridi (K20) --- */
+
+.ts-doomed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 1px solid rgba(251, 146, 60, 0.6);
+  border-radius: 12px;
+  background: rgba(251, 146, 60, 0.14);
+  color: #fdba74;
   font-size: 12px;
+  font-weight: 700;
+}
+
+.ts-doomed__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border: 1px solid #92400e;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fbbf24, #b45309);
+  color: #1e293b;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Doom: kaplanmamış hedef hücreler pulse ile işaretli (K20). */
+.ts-cell.is-doom-empty {
+  animation: ts-doom-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes ts-doom-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(251, 146, 60, 0.55); }
+  50% { box-shadow: 0 0 0 3px rgba(251, 146, 60, 0.25); }
+}
+
+/* Siluet zaferi: parçalar reel 0→3 tek tek yerleşir (K19). */
+.ts-cell--in {
+  animation: ts-piece-in 0.35s ease backwards;
+}
+
+@keyframes ts-piece-in {
+  from { opacity: 0; transform: scale(0.35); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.ts-guide {
+  /* DilliDüdük .dd-guide ile aynı stil. */
+  font-size: 12px;
+  font-weight: 600;
+  color: #a5b4fc;
+  opacity: 0.85;
   text-align: center;
   max-width: 420px;
 }

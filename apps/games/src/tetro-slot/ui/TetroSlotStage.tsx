@@ -1,11 +1,14 @@
 /**
- * TetroSlotStage — TetroSlot oyun sahnesi (SPEC K1–K18 + K14 UI).
+ * TetroSlotStage — TetroSlot oyun sahnesi (SPEC K1–K21 + K14 UI).
  *
  * Üstte sayım chip'leri; ortada hedef tahtası (siluet: yeşil hücreler,
  * sayim: satır/sütun toplamları); altta tek sırada 5 hücre: 4 kol makarası
  * (ortak SlotReel — sürükle/bölge = aday çevirme, siluet/sayim'de dokun =
- * kol seç, sira'da aktif kol otomatik) + tam slot boyutunda Onayla kutusu
- * (4 parça yerleşince etkinleşir). Parça tahtaya dokunarak bırakılır.
+ * kol seç, sira'da aktif kol otomatik) + tam slot boyutunda mod butonu:
+ * siluet ONAYLA (hep açık, tiling kontrolü, yanlış → N/4 ışığı) ·
+ * sira YERLEŞTİR (feasibility-aware otomatik yerleşim, doomed → şerit +
+ * Yeniden Başla) · sayim mandal (4 parça dolunca). Parça tahtaya yalnız
+ * sayim'de dokunarak bırakılır; undo yalnız sayim'de.
  * GameScreen + HintSheet + LevelEndModal + moda özel TutorialModal.
  */
 import { useEffect, useRef, useState } from "react";
@@ -98,12 +101,17 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
   const playing = snapshot.phase === "playing" && !snapshot.showTutorial;
   const reelCount = snapshot.reels.length;
   const allPlaced = snapshot.placed.length >= reelCount;
+  const mode = snapshot.mode;
 
-  // Yerleşik hücreler: "r,c" → parça kimliği (renk).
-  const filledCells = new Map<string, string>();
-  for (const piece of snapshot.placed) {
+  // Yerleşik hücreler: "r,c" → parça kimliği (renk) + yerleşim sırası
+  // (siluet zaferinde reel 0→3 stagger animasyonu için).
+  const filledCells = new Map<string, { piece: string; index: number }>();
+  for (const [i, piece] of snapshot.placed.entries()) {
     for (const [r, c] of variantCells({ piece: piece.piece, rotation: piece.rotation })) {
-      filledCells.set(`${piece.row + r},${piece.col + c}`, piece.piece);
+      filledCells.set(`${piece.row + r},${piece.col + c}`, {
+        piece: piece.piece,
+        index: i,
+      });
     }
   }
 
@@ -179,8 +187,9 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
     },
   });
 
+  // Hücre dokunuşu yalnız sayim'de (K21); siluet/sira otomatik yerleşir.
   const onCellTap = (row: number, col: number) => {
-    if (!playing) return;
+    if (!playing || mode !== "sayim") return;
     const error = api.place(row, col);
     if (!error) playPlace();
   };
@@ -204,7 +213,7 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
           {/* Tahta + sayım chip'leri */}
           <div className="ts-board-wrap">
             <div
-              className="ts-board"
+              className={`ts-board${mode === "sayim" ? " ts-board--placeable" : ""}`}
               data-ts-board
               style={{
                 gridTemplateColumns: `repeat(${snapshot.boardSize}, 1fr)`,
@@ -214,14 +223,21 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
               {boardRows.map((r) =>
                 boardCols.map((c) => {
                   const key = `${r},${c}`;
-                  const piece = filledCells.get(key);
+                  const filled = filledCells.get(key);
                   const isTarget = showSiluet && snapshot.target[r]![c] === 1;
                   const isHint = hintCells.has(key);
+                  // Doom (K20): kaplanmamış hedef hücreler pulse ile işaretli.
+                  const doomEmpty = snapshot.doomed && isTarget && !filled;
                   return (
                     <button
                       key={key}
                       type="button"
-                      className={`ts-cell${isTarget ? " is-target" : ""}${piece ? ` is-filled ts-cell--${piece}` : ""}${isHint ? " is-hint" : ""}`}
+                      className={`ts-cell${isTarget ? " is-target" : ""}${filled ? ` is-filled ts-cell--${filled.piece}` : ""}${isHint ? " is-hint" : ""}${doomEmpty ? " is-doom-empty" : ""}${filled && mode === "siluet" ? " ts-cell--in" : ""}`}
+                      style={
+                        filled && mode === "siluet"
+                          ? { animationDelay: `${filled.index * 140}ms` }
+                          : undefined
+                      }
                       data-ts-cell={key}
                       data-ts-cell-target={isTarget ? "true" : "false"}
                       aria-label={`${r + 1}. satır ${c + 1}. sütun`}
@@ -250,6 +266,22 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
               </div>
             )}
           </div>
+
+          {/* Doom uyarı şeridi (K20): YERLEŞTİR tamamlanabilirliği bozdu. */}
+          {snapshot.doomed && (
+            <div className="ts-doomed" data-ts-doomed role="alert">
+              <span className="ts-doomed__text">{STR.doomed}</span>
+              <button
+                type="button"
+                className="ts-doomed__btn"
+                data-ts-reset-board
+                onClick={() => api.resetBoard()}
+              >
+                <GameIcon name="refresh" size={14} />
+                {STR.doomedRestart}
+              </button>
+            </div>
+          )}
 
           {/* Makaralar + onay (5. hücre, tam slot boyutunda) */}
           <div className="ts-reels" data-ts-reels>
@@ -281,7 +313,10 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
                     ariaUp={STR.spinUp(r)}
                     ariaDown={STR.spinDown(r)}
                     disabled={
-                      !playing || used || snapshot.hintLockedReel === r
+                      !playing ||
+                      used ||
+                      snapshot.hintLockedReel === r ||
+                      snapshot.doomed
                     }
                     onStep={(dir) => spin(r, dir)}
                     onDragSteps={(steps) => {
@@ -297,41 +332,53 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
                 </div>
               );
             })}
+            {/* 5. slot — mod-özel (K19/K20): siluet ONAYLA hep açık ·
+                sira YERLEŞTİR · sayim mandal (4 parça doluluk kapısı). */}
             <button
               type="button"
               className={`ts-confirm${allPlaced ? " is-ready" : ""}${wrong ? " is-wrong" : ""}`}
               data-ts-latch
               data-ts-confirm
-              aria-label={STR.confirm}
-              title={allPlaced ? STR.confirm : STR.confirmDisabled}
-              disabled={!playing || !allPlaced}
+              aria-label={mode === "sira" ? STR.place : STR.confirm}
+              title={
+                mode === "sayim" && !allPlaced ? STR.confirmDisabled : undefined
+              }
+              disabled={!playing || (mode === "sayim" && !allPlaced)}
               onClick={() => {
-                if (playing && allPlaced) api.confirm();
+                if (!playing) return;
+                if (mode === "sira") api.placeNext();
+                else api.confirm();
               }}
             >
-              <GameIcon name="check" size={22} />
-              <span className="ts-confirm__label">{STR.confirm}</span>
+              <GameIcon name={mode === "sira" ? "refresh" : "check"} size={22} />
+              <span className="ts-confirm__label">
+                {mode === "sira" ? STR.place : STR.confirm}
+              </span>
             </button>
           </div>
 
-          {/* Sahne-içi Geri Al (undo — oyun-özel; ray'da yer kaplamasın) */}
-          <button
-            type="button"
-            className="ts-undo"
-            data-ts-undo
-            aria-label={STR.undo}
-            title={STR.undo}
-            disabled={!playing || snapshot.placed.length === 0}
-            onClick={() => api.undo()}
-          >
-            <GameIcon name="undo" size={16} />
-            {STR.undo}
-          </button>
+          {/* Sahne-içi Geri Al (undo — yalnız sayim; K21) */}
+          {mode === "sayim" && (
+            <button
+              type="button"
+              className="ts-undo"
+              data-ts-undo
+              aria-label={STR.undo}
+              title={STR.undo}
+              disabled={!playing || snapshot.placed.length === 0}
+              onClick={() => api.undo()}
+            >
+              <GameIcon name="undo" size={16} />
+              {STR.undo}
+            </button>
+          )}
         </div>
 
-        {wrong && (
+        {(wrong || (mode === "siluet" && snapshot.wrongMatch !== null)) && (
           <div className="ts-wrong" data-ts-wrong role="status">
-            {STR.wrongConfirm}
+            {mode === "siluet" && snapshot.wrongMatch !== null
+              ? STR.wrongMatch(snapshot.wrongMatch)
+              : STR.wrongConfirm}
           </div>
         )}
 

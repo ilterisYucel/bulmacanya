@@ -207,15 +207,13 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
                       }
                     >
                       {t(`tier.${d.id}` as TrKey)}
+                      <span className="hub-tier-count">
+                        {difficultyProgress(d.id)}/100
+                      </span>
                       {locked(d.id) ? <Icon name="lock" size={16} /> : ""}
                     </IonButton>
                   ))}
                 </div>
-                <p className="hub-card__progress">
-                  {DIFFICULTIES.filter((d) => !locked(d.id))
-                    .map((d) => `${t(`tier.${d.id}` as TrKey)} ${difficultyProgress(d.id)}/100`)
-                    .join(" · ")}
-                </p>
               </IonCardContent>
             </IonCard>
 
@@ -250,7 +248,10 @@ export function ShapetrisHub({ onBack }: { onBack: () => void }) {
                         className={d.id === activeDailyDiff ? "is-active" : undefined}
                         onClick={() => setDailyDiff(d.id)}
                       >
-                        {t(`tier.${d.id}` as TrKey)} {dailySolvedCount(d.id, dailyProgress)}/{DAILY_SLOTS}
+                        {t(`tier.${d.id}` as TrKey)}{" "}
+                        <span className="hub-tier-count">
+                          {dailySolvedCount(d.id, dailyProgress)}/{DAILY_SLOTS}
+                        </span>
                         {isLocked ? <Icon name="lock" size={16} /> : ""}
                       </IonButton>
                     );
