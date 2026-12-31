@@ -102,6 +102,9 @@
 
 .ts-board-wrap:has(.ts-sum) {
   display: grid;
+  /* K24 rev: gap tahtanın 3px'iyle eşit → chip↔hücre merkezleri ±0.8px
+     (auto track'ler chip'i chip, tahtayı tahtanın track'ine göre oturtur). */
+  gap: 3px;
 }
 
 .ts-board {
@@ -116,10 +119,11 @@
 }
 
 .ts-board-wrap:has(.ts-sum) .ts-board {
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
+  /* K24 rev: tahta her modda KENDİ sabit kuralıyla çizilir — .ts-board'ın
+     min(72vw, 340px) + aspect-ratio 1/1'i geçerli; wrap esnemez, tahta
+     esnemez (sayım wrap'ı 622px'e şiip stage'i 21px taşırıyordu). Chip
+     track'leri wrap'ın 1fr'lerinde kalır, tahta ortalanır. */
+  padding: 0;
 }
 
 .ts-cell {
@@ -145,6 +149,13 @@
   box-shadow: 0 0 0 2px #fbbf24 inset;
 }
 
+/* K26: sayım reveal kareleri — silüet yeşilinden ayırt (gökkuşağı mavisi). */
+.ts-cell.is-reveal {
+  background: rgba(125, 211, 252, 0.2);
+  border-color: rgba(125, 211, 252, 0.6);
+  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.4) inset;
+}
+
 .ts-cell--I.is-filled { background: #22d3ee; }
 .ts-cell--O.is-filled { background: #facc15; }
 .ts-cell--T.is-filled { background: #a78bfa; }
@@ -162,22 +173,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  align-self: stretch;
-  justify-self: stretch;
-  min-width: 0;
-  min-height: 0;
-  padding: 2px;
-  border-radius: 7px;
-  background: #1e293b;
-  border: 1px solid #334155;
+  /* K24 rev: sabit 34×34 alan (360×760'da oyun box'ı üstü → tahta üstü
+     mesafesi) — kutusuz, sadece kalın rakam; dikey satır chip'leri aynı. */
+  width: 34px;
+  height: 34px;
+  align-self: center;
+  justify-self: center;
   color: #7dd3fc;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .ts-sum--corner {
-  background: transparent;
-  border-color: transparent;
   color: #475569;
 }
 
@@ -352,7 +359,8 @@
   50% { box-shadow: 0 0 0 3px rgba(251, 146, 60, 0.25); }
 }
 
-/* Siluet zaferi: parçalar reel 0→3 tek tek yerleşir (K19). */
+/* Zafer: parçalar reel 0→3 tek tek yerleşir (K19 stagger; K24-rev: tüm
+   modlar — sayım/sıra da zaferde animasyonla yerleşir, modal 1300ms'de). */
 .ts-cell--in {
   animation: ts-piece-in 0.35s ease backwards;
 }

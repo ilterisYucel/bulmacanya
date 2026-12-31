@@ -32,6 +32,7 @@ import { DenkilitHub } from "../pages/denkilit-hub";
 import { DenklemKurduHub } from "../pages/denklem-kurdu-hub";
 import { DilliDudukHub } from "../pages/dilliduduk-hub";
 import { TetroSlotHub } from "../pages/tetro-slot-hub";
+import { RoboKodHub } from "../pages/robo-kod-hub";
 import type { ShapetrisHintHost } from "@bulmacanya/games/shapetris";
 import type { Game7HintHost } from "@bulmacanya/games/game7";
 import type { DuseninDostuHintHost } from "@bulmacanya/games/dusenin-dostu";
@@ -43,6 +44,7 @@ import { HINT_COSTS as DENKILIT_HINT_COSTS } from "@bulmacanya/games/denkilit/hi
 import { HINT_COSTS as DENKLEM_KURDU_HINT_COSTS } from "@bulmacanya/games/denklem-kurdu/hints";
 import { HINT_COSTS as DILLIDUDUK_HINT_COSTS } from "@bulmacanya/games/dilliduduk/hints";
 import { HINT_COSTS as TETRO_SLOT_HINT_COSTS } from "@bulmacanya/games/tetro-slot/hints";
+import { HINT_COSTS as ROBO_KOD_HINT_COSTS } from "@bulmacanya/games/robo-kod/hints";
 import { HINT_COSTS as SHAPETRIS_HINT_COSTS } from "@bulmacanya/games/shapetris/hints";
 import { HINT_COSTS as GAME7_HINT_COSTS } from "@bulmacanya/games/game7/hints";
 import { HINT_COSTS as DUSENIN_HINT_COSTS } from "@bulmacanya/games/dusenin-dostu/hints";
@@ -73,6 +75,8 @@ const denklemKurduHintHost = coinHintHost(DENKLEM_KURDU_HINT_COSTS);
 const dillidudukHintHost = coinHintHost(DILLIDUDUK_HINT_COSTS);
 // TetroSlot ipucu coin ile: Parçayı Göster 1 coin (K14).
 const tetroSlotHintHost = coinHintHost(TETRO_SLOT_HINT_COSTS);
+// RoboKod ipucu coin ile: Adım Göster 2 coin (K11).
+const roboKodHintHost = coinHintHost(ROBO_KOD_HINT_COSTS);
 
 // Faz 1: Shapetris — apps/games paketinden lazy yüklenir (FR-4.2).
 registerGame("shapetris", async () => {
@@ -146,6 +150,12 @@ registerGame("tetro-slot", async () => {
   return { default: new TetroSlotModule({ hintHost: tetroSlotHintHost }) };
 });
 
+// RoboKod — program editörü (karolar + TEKRAR/KOŞUL blokları); ipucu coin ile.
+registerGame("robo-kod", async () => {
+  const { RoboKodModule } = await import("@bulmacanya/games/robo-kod");
+  return { default: new RoboKodModule({ hintHost: roboKodHintHost }) };
+});
+
 type View =
   | "home"
   | "shapetris-hub"
@@ -159,7 +169,8 @@ type View =
   | "denkilit-hub"
   | "denklem-kurdu-hub"
   | "dilliduduk-hub"
-  | "tetro-slot-hub";
+  | "tetro-slot-hub"
+  | "robo-kod-hub";
 
 const HUB_VIEWS: Record<GameId, View> = {
   shapetris: "shapetris-hub",
@@ -174,6 +185,7 @@ const HUB_VIEWS: Record<GameId, View> = {
   "denklem-kurdu": "denklem-kurdu-hub",
   dilliduduk: "dilliduduk-hub",
   "tetro-slot": "tetro-slot-hub",
+  "robo-kod": "robo-kod-hub",
 };
 
 export function App() {
@@ -226,8 +238,10 @@ export function App() {
               <DenklemKurduHub onBack={() => setView("home")} />
             ) : view === "dilliduduk-hub" ? (
               <DilliDudukHub onBack={() => setView("home")} />
-            ) : (
+            ) : view === "tetro-slot-hub" ? (
               <TetroSlotHub onBack={() => setView("home")} />
+            ) : (
+              <RoboKodHub onBack={() => setView("home")} />
             )}
           </IonContent>
         </IonPage>

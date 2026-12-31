@@ -20,7 +20,8 @@ export type GameId =
   | "denkilit"
   | "denklem-kurdu"
   | "dilliduduk"
-  | "tetro-slot";
+  | "tetro-slot"
+  | "robo-kod";
 
 export interface GameInfo {
   id: GameId;
@@ -155,6 +156,16 @@ export const GAME_CATALOG: readonly GameInfo[] = [
     skills: [
       { id: "zeka", weight: 1 },
       { id: "hafiza", weight: 0.4 },
+      { id: "dikkat", weight: 0.3 },
+    ],
+  },
+  {
+    id: "robo-kod",
+    titleKey: "games.robo-kod.title",
+    descriptionKey: "games.robo-kod.description",
+    icon: "brain",
+    skills: [
+      { id: "zeka", weight: 1 },
       { id: "dikkat", weight: 0.3 },
     ],
   },

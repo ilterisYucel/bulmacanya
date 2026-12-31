@@ -164,14 +164,15 @@ describe("skill — matematik (UC-2)", () => {
     expect(skillGain(Number.NaN, "kolay")).toBe(0);
   });
 
-  test("G5 ödül: dikkat 100 → tetro-slot; özel haritada eşik 100", () => {
+  test("G5 ödül: dikkat 100 → tetro-slot; zeka 100 → robo-kod; eşik 100", () => {
     expect(SKILL_REWARDS).toEqual({
       dikkat: { gameId: "tetro-slot", threshold: 100 },
+      zeka: { gameId: "robo-kod", threshold: 100 },
     });
     expect(rewardUnlocked("dikkat", 100)).toBe(true);
     expect(rewardUnlocked("dikkat", 99)).toBe(false);
     for (const id of SKILL_IDS) {
-      if (id !== "dikkat") expect(rewardUnlocked(id, 100)).toBe(false);
+      if (id !== "dikkat" && id !== "zeka") expect(rewardUnlocked(id, 100)).toBe(false);
     }
     const rewards = { zeka: { gameId: "odul-oyun", threshold: 100 } };
     expect(rewardUnlocked("zeka", 99, rewards)).toBe(false);
@@ -181,6 +182,7 @@ describe("skill — matematik (UC-2)", () => {
 
   test("G5 ödül kilidi: rewardSkillForGame + rewardLocked (eşik/flag)", () => {
     expect(rewardSkillForGame("tetro-slot")).toBe("dikkat");
+    expect(rewardSkillForGame("robo-kod")).toBe("zeka");
     expect(rewardSkillForGame("shapetris")).toBeNull();
 
     // Ödül oyunu değil → hiç kilitli değil.
@@ -191,6 +193,10 @@ describe("skill — matematik (UC-2)", () => {
     expect(rewardLocked("tetro-slot", undefined)).toBe(true);
     // Başka skill 100 olsa da kilidi açmaz.
     expect(rewardLocked("tetro-slot", { dikkat: 0, zeka: 100 })).toBe(true);
+    // RoboKod: zeka 100 → açık; dikkat 100 → kilitli.
+    expect(rewardLocked("robo-kod", { zeka: 99 })).toBe(true);
+    expect(rewardLocked("robo-kod", { zeka: 100 })).toBe(false);
+    expect(rewardLocked("robo-kod", { zeka: 0, dikkat: 100 })).toBe(true);
     // Özel harita: gameId eşleşmesi.
     const rewards = { zeka: { gameId: "odul-oyun", threshold: 100 } };
     expect(rewardSkillForGame("odul-oyun", rewards)).toBe("zeka");

@@ -8,8 +8,8 @@ review_date: 2026-12-31
 # TETROSLOT — SPEC
 
 > **İş akışı aşaması:** 2/5 — SÖZLEŞME + TEST → IMPL (AGENTS.md "Geliştirme İş Akışı").
-> **Durum:** ✅ Approved — 2026-12-28 developer onayı; T-2..T-13 build; 2026-12-30 mekanik revizyonu T-14..T-18; 2026-12-30 uzamsal sıra T-19..T-21; 2026-12-30 kasa içi durum şeridi (K23, DilliDüdük K17.7 portu); 2026-12-31 Onayla-düz + satranç toplamları + col-major T-22..T-24.
-> **Revizyon:** 2026-12-28 — manuel rotasyon kaldırıldı; rotasyon varyasyonları makara adayı; üretim 1–2 çözüm yollu (K17–K18). 2026-12-30 — **mekanik revizyonu** (K19–K21, onaylı plan görüşmesi): Silüet = Onayla-düz geometrik tiling kontrolü (tahta tıklama yok, N/4 geri bildirimli); Sıra = feasibility-aware YERLEŞTİR + `doomed` uyarı şeridi; `undo` yalnız Sayım; par moda bağlı. 2026-12-30 — **uzamsal slot sırası** (K22, onaylı plan görüşmesi — kural A): çözüm yolunun 4 parçası soldan sağa (bant: cx farkı ≤ 1, bant içi yukarıdan aşağıya) dizilir; `reel r` = sıradaki parça; aynı tiling'in slot permütasyonları tekilleştirilir. 2026-12-30 — **kasa içi durum şeridi** (K23, DilliDüdük K17.7 portu, developer talebi). 2026-12-31 — **Onayla-düz + satranç toplamları + col-major** (K24–K25, onaylı plan görüşmesi): Sayım Onayla-düz'e geçer (hücre tıklama + place + undo KALKAR; `tileWith`/`matchCount` siluet ile aynı dal); toplamlar satranç düzeni (satır sol başında, sütun üst başında, tahtayla aynı ızgara); K25: YERLEŞTİR aday kutularını **sütun-öncelikli** (col-major) tarar.
+> **Durum:** ✅ Approved — 2026-12-28 developer onayı; T-2..T-13 build; 2026-12-30 mekanik revizyonu T-14..T-18; 2026-12-30 uzamsal sıra T-19..T-21; 2026-12-30 kasa içi durum şeridi (K23, DilliDüdük K17.7 portu); 2026-12-31 Onayla-düz + satranç toplamları + col-major T-22..T-24; 2026-12-31 sayım reveal kareleri K26 (developer onayı; T-25..T-27).
+> **Revizyon:** 2026-12-28 — manuel rotasyon kaldırıldı; rotasyon varyasyonları makara adayı; üretim 1–2 çözüm yollu (K17–K18). 2026-12-30 — **mekanik revizyonu** (K19–K21, onaylı plan görüşmesi): Silüet = Onayla-düz geometrik tiling kontrolü (tahta tıklama yok, N/4 geri bildirimli); Sıra = feasibility-aware YERLEŞTİR + `doomed` uyarı şeridi; `undo` yalnız Sayım; par moda bağlı. 2026-12-30 — **uzamsal slot sırası** (K22, onaylı plan görüşmesi — kural A): çözüm yolunun 4 parçası soldan sağa (bant: cx farkı ≤ 1, bant içi yukarıdan aşağıya) dizilir; `reel r` = sıradaki parça; aynı tiling'in slot permütasyonları tekilleştirilir. 2026-12-30 — **kasa içi durum şeridi** (K23, DilliDüdük K17.7 portu, developer talebi). 2026-12-31 — **Onayla-düz + satranç toplamları + col-major** (K24–K25, onaylı plan görüşmesi): Sayım Onayla-düz'e geçer (hücre tıklama + place + undo KALKAR; `tileWith`/`matchCount` siluet ile aynı dal); toplamlar satranç düzeni (satır sol başında, sütun üst başında, tahtayla aynı ızgara); K25: YERLEŞTİR aday kutularını **sütun-öncelikli** (col-major) tarar. 2026-12-31 — **sayım reveal kareleri** (K26, onaylı plan görüşmesi): sayım modunda her makaranın çözüm varyantının yerleşim kutusundan 1 hücre önceden görünür (K=4 sabit); arama uzayı ~%75 daralır (ölçüm: kolay 38→10, orta 70→15, zor 170→42 medyan); 2-yol uyumu K22 uzamsal sırasıyla garantili (0/49 uyumsuzluk).
 > **İlişkili:** [SPEC-SABLONU](SPEC-SABLONU.md), [FAZ-SHAPETRIS-ENTEGRASYONU-SPEC](FAZ-SHAPETRIS-ENTEGRASYONU-SPEC.md), [DILLIDUDUK-SPEC](DILLIDUDUK-SPEC.md), [SKILL-SISTEMI-SPEC](SKILL-SISTEMI-SPEC.md), [README §4.4](../README.md), [AGENTS-GAMES](../AGENTS-GAMES.md)
 
 ## 1. Amaç ve Bağlam
@@ -31,7 +31,7 @@ Makinadaki kumar hissi sunumdayken sonuçta şans kaybettirmez: **her makaranın
 | App | catalog, i18n, ikon, hub, registerGame, reward rozeti | Skill sistemi iç mekaniği |
 | Sunum | ses (WebAudio), makara animasyonu | Reklam/kasa spin shader’ı |
 
-## 2. Kararlar (kullanıcı onaylı plan görüşmesi — 2026-12-25; revize 2026-12-28; mekanik revizyonu 2026-12-30; K24/K25 2026-12-31)
+## 2. Kararlar (kullanıcı onaylı plan görüşmesi — 2026-12-25; revize 2026-12-28; mekanik revizyonu 2026-12-30; K24/K25 2026-12-31; K26 2026-12-31)
 
 | Kod | Karar | Sonuç |
 |:----|:------|:------|
@@ -58,8 +58,9 @@ Makinadaki kumar hissi sunumdayken sonuçta şans kaybettirmez: **her makaranın
 | K21 | **Geri alma** *(rev. 2026-12-31)* | `undo`/`place` **KALKTI** (K24-rev — Onayla-düz): hiçbir modda hücre tıklama/undo yok; sahne-içi undo butonu + `ts-board--placeable` + `playPlace` silindi (`undo` ikonu ikon sözleşmesinde kalır) |
 | K22 | **Uzamsal slot sırası** *(rev. 2026-12-31 — zincir bant)* | Çözüm yolunun 4 parçası gelecekleri kutuya göre **soldan sağa** dizilir: bant kuralı **zincir** — `box.cx - band[band.length-1].cx > 1` → yeni bant (ardışık cx farkı ≤ 1 → aynı bant; bant başı önceki bant sonundan >1). Bantlar `cx` artan; bant içi `cy` artan (yukarıdan aşağıya). Reel r = sıradaki parça → siluet'te 0. slot en soldaki parça, sira'da YERLEŞTİR soldan sağa akar. Uzamsal sıra sonrası **aynı geometrik tiling'in slot permütasyonu kopyaları tekilleştirilir** (`solutionPaths` ≤ 2 korunur). Solver/runtime değişmez (K19/K20/K24 kararları `solutionPaths`'e bakmaz) |
 | K23 | **Kasa içi durum şeridi** *(yeni 2026-12-30, DilliDüdük K17.7 portu)* | Mod anlatımı (`ts-guide`) ve durum belirteçleri kasa (`ts-case`) içine alınır: `.ts-status` gravür plakası case'in son çocuğu, **full-width** (makara satırının genişliği değil kasa genişliği; içerik ortalanır), merkez eksende. Varsayılan içerik mod anlatımı; yanlış onayda (`wrong` sarsıntısı veya siluet/sayim `wrongMatch` ışığı) plaka `is-wrong` kırmızısına döner ve `[data-ts-wrong]` mesajını gösterir. Düz ekranda çıplak metin/chip kalmaz; stage'in tek çocuğu case'dir. Model/API değişmez — yalnız UI yerleşimi |
-| K24 | **Onayla-düz + satranç toplamları** *(yeni 2026-12-31, onaylı plan görüşmesi)* | **Sayım Onayla-düz'e geçmez, geçer:** `confirm` siluet/sayim aynı dal — `tileWith(gizli hedef, seçili 4 varyant)` doğruysa parçalar tek geçişte yerleşir + zafer; yanlışsa `wrongConfirms+1, moves+1, wrongMatch = N/4` (K19 ile aynı). Hücre tıklama + place + undo + mandal kapısı + sahne-içi undo butonu kalkar (`TetroApi.place`/`undo` silindi); `hintFor` sayim'de reel-index'ten türetilir; par aynı (+1 mandal). **Toplamlar satranç düzeni:** satır toplamı sol başında, sütun toplamı üst başında (sol üst köşe Σ boş); tahtayla aynı 7px iç boşluk + 3px gap ile hücre merkezlerine hizalı; `[data-ts-row-sum]`/`[data-ts-col-sum]` korunur; 360/390px'te taşma yok |
+| K24 | **Onayla-düz + satranç toplamları** *(yeni 2026-12-31, onaylı plan görüşmesi)* | **Sayım Onayla-düz'e geçmez, geçer:** `confirm` siluet/sayim aynı dal — `tileWith(gizli hedef, seçili 4 varyant)` doğruysa parçalar tek geçişte yerleşir + zafer; yanlışsa `wrongConfirms+1, moves+1, wrongMatch = N/4` (K19 ile aynı). Hücre tıklama + place + undo + mandal kapısı + sahne-içi undo butonu kalkar (`TetroApi.place`/`undo` silindi); `hintFor` sayim'de reel-index'ten türetilir; par aynı (+1 mandal). **Toplamlar satranç düzeni:** satır toplamı sol başında, sütun toplamı üst başında (sol üst köşe Σ boş); tahtayla aynı 7px iç boşluk + 3px gap ile hücre merkezlerine hizalı; `[data-ts-row-sum]`/`[data-ts-col-sum]` korunur; 360/390px'te taşma yok. **K24 rev (2026-12-31 — tahta çizimi onarımı):** tahta her modda **kendi sabit kuralıyla** çizilir — `min(72vw, 340px)` + `aspect-ratio: 1/1` + inline `repeat(n, 1fr)` şablonu. K24'ün iki yan etkisi düzeldi: (1) siluet/sira — ternary `undefined` bırakmıştı (326×10 çubuklar), şablon geri geldi; (2) sayım — subgrid + wrap gap 8px çakışması köşe hücrelerini 9.5px küçültüyordu (ölçüm: 92.5 vs 102). Sayım wrap'ı `auto` track'li ızgara + `gap: 3px` (tahtayla eşit) → chip track'i chip, tahta track'i tahtanın kendi track'ine göre oturur; wrap tahtayı esnetmez (622px'e şiip stage'i 21px taşırıyordu → overflow 0), chip↔hücre merkez ±0.8px (e2e ±5px). **Chip'ler kutusuz** — sabit 34×34 alanda sadece kalın rakam (font-weight 800); boyut 360×760'da oyun box'ı üstü → tahta üstü mesafesi (34px), dikey satır chip'leri aynı. **Zafer animasyonu tüm modlarda**: parçaların reel 0→3 tek tek yerleşme stagger'ı (140ms/parça + 0.35s) yalnız siluet'te değildi — sayım/sıra da zaferde animasyonla yerleşir (sıra oyun sırasında değil yalnız zaferde yeniden oynar); modal gecikmesi 700→1300ms (animasyon bitişi 770ms + ~0.5s nefes — oyuncu ürettiği şekli görür). E2E: boyut eşitliği (±0.5px) her modda + overflow 0 + tahta 340px sabit (mobil 360px'te de overflow 0, yatay taşma 0) |
 | K25 | **Col-major YERLEŞTİR** *(yeni 2026-12-31, onaylı plan görüşmesi)* | `placeNext` aday kutularını **sütun-öncelikli** tarar (soldan sağa sütun, sütun içinde yukarıdan aşağıya); ilk tamamlanabilir kutu (K20 feasibility aynen), hiç yoksa bu sırayla **ilk geometrik kutu** + `doomed`. Runtime `solutionPaths`'e bakmaz. Kanıt: adım-0 sapma row-major 0/2/1 → col-major 0/0/0; doom yalnız seed 96 (kolay+orta) |
+| K26 | **Sayım reveal kareleri** *(yeni 2026-12-31, onaylı plan görüşmesi)* | `sayim` modunda hedefin **4 hücresi önceden görünür**: her makaranın **çözüm varyantının** tahtadaki yerleşim kutusundan 1 hücre (`solutionPaths[0]`'ın her adımı; adım başına 1 → 4 makara × 1 = K=4 sabit, tier bağımsız). Kural deterministik (adım sırası + kutu içi ilk uygun hücre) → seed rng sırası değişmez. Snapshot'ta `revealCells: ReadonlyArray<readonly [number, number]>` (siluet/sira'da boş). UI: `is-reveal` + `[data-ts-reveal]` — silüet yeşilinden görsel ayırt. **Etki:** arama uzayı ~%75 daralır (ölçüm: kolay medyan 38→10, orta 70→15, zor 170→42); geri bildirim (N/4), hint, par, solver, Onayla-düz **dokunmaz**. **2-yol garantisi:** K22 uzamsal sıra + zincir bant sayesinde kareler her iki çözümün parça bölgeleriyle de uyumludur (ölçüm: 3 tier × 20 tohumda 0/49 uyumsuzluk). Neden B (rastgele/hedef-ilk-k) değil C-kilitli: K=2–4'te arama uzayı eşdeğer veya daha kötü, ama "her makara bir parçasını gösterir" eşleşme bilgisi + determinizm + tek satır kural kazanır |
 
 ## 3. Mevcut Durum / Kök Nedenler
 
@@ -103,6 +104,9 @@ export interface TetroLevel {
   target: number[][];  // boardSize × boardSize; 1 = yeşil hedef
   /** Generator garantisi: solutionPaths.length ∈ {1, 2}. */
   solutionPaths: TetroSolutionPath[];
+  /** K26 (yalnız sayim): her makaranın çözüm varyantı kutusundan 1 hücre — 4 eleman.
+   *  Siluet/sira'da boş dizi. (solutionPaths[0]'dan türetilir; deterministik.) */
+  revealCells: ReadonlyArray<readonly [number, number]>;
   par: number;
   reels: Array<{
     size: number;
@@ -129,6 +133,8 @@ export interface TetroSnapshot {
   target: number[][];
   rowSums: number[];
   colSums: number[];
+  /** K26: sayim'de önceden görünür hücreler (4 × [row,col]); siluet/sira'da boş. */
+  revealCells: ReadonlyArray<readonly [number, number]>;
   reels: Array<{ candidates: TetroVariant[]; index: number }>;
   placed: PlacedPiece[];
   activeReel: number;
@@ -144,9 +150,9 @@ export interface TetroSnapshot {
 }
 ```
 
-**API ekleri (K19–K25):** `TetroApi.placeNext()` (sıra: col-major feasibility-aware otomatik yerleşim, K25), `TetroApi.resetBoard()` (doomed kurtarma — aynı seviye, sayaçlar sıfırlanır); `place`/`undo` API'den **sadeleşti** (K24-rev — hücre tıklama/undo yok). `TetroPlaceError` (`out-of-bounds` | `collision`) types.ts'te kalır — board iç geometri. Solver ekleri: `tileWith(target, variants)` (sabit varyant exact-cover) + `matchCount(target, variants)` (N/4 ışığı).
+**API ekleri (K19–K26):** `TetroApi.placeNext()` (sıra: col-major feasibility-aware otomatik yerleşim, K25), `TetroApi.resetBoard()` (doomed kurtarma — aynı seviye, sayaçlar sıfırlanır); `place`/`undo` API'den **sadeleşti** (K24-rev — hücre tıklama/undo yok). `TetroPlaceError` (`out-of-bounds` | `collision`) types.ts'te kalır — board iç geometri. Solver ekleri: `tileWith(target, variants)` (sabit varyant exact-cover) + `matchCount(target, variants)` (N/4 ışığı).
 
-**Generator ekleri (K22 rev):** `spatialOrder(path)` — çözüm yolunu soldan sağa (zincir bant: ardışık cx farkı > 1 → yeni bant; bant içi cy) dizer; hintPaths slot-permutasyon dedupe'sı.
+**Generator ekleri (K22 rev + K26):** `spatialOrder(path)` — çözüm yolunu soldan sağa (zincir bant: ardışık cx farkı > 1 → yeni bant; bant içi cy) dizer; hintPaths slot-permutasyon dedupe'sı. **K26:** `revealCells` — `solutionPaths[0]`'ın her adımı için o makaranın çözüm varyantının yerleşim kutusundan (`step.row/col` + `variantCells`) `target` içindeki ilk hücre; adım sırası deterministik, ek rng çağrısı yok.
 
 ## 5. Mimari
 
@@ -363,16 +369,16 @@ apps/app/src/shared/lib/i18n.ts                     # TR/EN/RU metinler
 
 ### 7.4 UC-4 — Üç mod
 
-**Status:** ✅ Approved (2026-12-28)
+**Status:** ✅ Approved (2026-12-28; revize 2026-12-31 — K26)
 
 **Kapsam:**
-- dahil: `siluet` varsayılan; `sayim` satır/sütun toplamları; `sira` sıralı kol kuralı.
+- dahil: `siluet` varsayılan; `sayim` satır/sütun toplamları + **revealCells** (K26 — her makaranın çözüm parçasından 1 önceden görünür hücre); `sira` sıralı kol kuralı.
 - hariç: mod-özel generator/solver.
 
 **Akış:**
 1. Hub'da mod seçilir; `TetroMode` module option olur.
 2. `siluet`: hedef hücreleri yeşil görünür.
-3. `sayim`: hedef gizli; `rowSums`/`colSums` **satranç düzeninde** gösterilir — satır toplamı sol başında, sütun toplamı üst başında, sol üst köşe Σ boş (tahtayla aynı ızgara, hücre merkezleri hizalı; K24).
+3. `sayim`: hedef gizli; `rowSums`/`colSums` **satranç düzeninde** gösterilir — satır toplamı sol başında, sütun toplamı üst başında, sol üst köşe Σ boş (tahtayla aynı ızgara, hücre merkezleri hizalı; K24). **Ayrıca 4 hücre önceden görünür** (K26): her makaranın çözüm varyantının yerleşim kutusundan 1 hücre (`revealCells`) — silüet yeşilinden görsel ayırt (`is-reveal`); parça-havuzu eşleşmesi sayıma sızar (oyuncu "bu kareyi hangi parça kapatır" sorusunu tahtada çözer).
 4. `sira`: `siluet` + kollar sırayla (0→3): yalnız sıradaki boş kol aktif; **YERLEŞTİR** otomatik yerleştirir (K20/K25 col-major); yerleşen parça kilitli.
 
 **Gereksinimler:**
@@ -381,11 +387,13 @@ apps/app/src/shared/lib/i18n.ts                     # TR/EN/RU metinler
 | FR-4.1 | `sayim` MUST hedef hücrelerini gizlesin; satır/sütun toplamlarını doğru versin (satranç düzeninde sol baş/üst baş, hücre merkezine hizalı) | AK-4.1 |
 | FR-4.2 | `sira` MUST kolları 0→3 sırasıyla kullanmaya zorlasın: yalnız sıradaki boş kol çevrilir/yerleştirilir, sıra dışı no-op; `doomed` iken dönüşler de no-op | AK-4.2 |
 | FR-4.3 | Mod farkı MUST yalnız bilgi/kural olsun; generator/solver aynı çekirdek | AK-4.3 |
+| FR-4.4 | `sayim` MUST `revealCells`'ta tam 4 hücre taşısın: her biri `target` içinde VE `solutionPaths[0]`'ın ilgili adımının çözüm varyantının yerleşim kutusunda (`step.row/col` + `variantCells`); `siluet`/`sira` MUST boş dizi alsın; UI MUST `is-reveal` + `[data-ts-reveal]` ile çizersin (silüet yeşilinden ayırt) | AK-4.4 |
 
 **Kabul Senaryoları (GWT):**
 1. **AK-4.1 — GIVEN** mod `sayim` **WHEN** render **THEN** hedef hücreleri görünmez, satır/sütun toplamları `rowSums/colSums` ile doğru; `[data-ts-row-sum]` sol sütunda satır merkezi, `[data-ts-col-sum]` üst satırda sütun merkezi hizalı (±2px), köşe Σ.
 2. **AK-4.2 — GIVEN** mod `sira`, 0. kol boş **WHEN** 1. kol çevrilmek istenir **THEN** no-op; 0. kol YERLEŞTİRılınca 1. kol aktif olur; `doomed` iken dönüşler no-op.
 3. **AK-4.3 — GIVEN** aynı seed+tier **WHEN** üç mod üretilir **THEN** silüet makara yapısı aynı çekirdek kuraldadır.
+4. **AK-4.4 — GIVEN** mod `sayim` **WHEN** snapshot okunur **THEN** `revealCells.length === 4`; her hücre `target[r][c] === 1` ve `solutionPaths[0]`'ın bir adımının çözüm varyantı kutusuna düşer; 3 kademe × 30 tohumda her iki çözüm yolunun parça bölgeleriyle uyumsuzluk yok. GIVEN `siluet`/`sira` **THEN** `revealCells` boş. GIVEN sayim render **THEN** 4 hücre `[data-ts-reveal="true"]` işaretli.
 
 **Kabul Kriterleri:**
 | Kod | Kriter | Kanıt | Durum |
@@ -393,23 +401,30 @@ apps/app/src/shared/lib/i18n.ts                     # TR/EN/RU metinler
 | AK-4.1 | Sayım toplamları doğru + satranç düzeni geometri (hizalı ±2px, köşe Σ) | unit + e2e | ⬜ |
 | AK-4.2 | Sıra modu sıralı kol/sıra kilidi davranışı | unit (game) | ⬜ |
 | AK-4.3 | Modlar tek çekirdek | kod inceleme | ⬜ |
+| AK-4.4 | Sayim: 4 reveal hücresi (target üyeliği + çözüm kutusu üyeliği + 2-yol uyumu); siluet/sira boş; UI'da 4 `[data-ts-reveal]` | unit (generator/game) + e2e | ⬜ |
 
 **T Görev Listesi:**
 - [x] T-5: mode kuralları (game; `sira` sıralı kol)
 - [x] T-9: UI bilgi katmanı
 - [ ] T-22: sayim satranç toplamları (grid + hizalama e2e) RED → GREEN
+- [x] T-26: `revealCells` (TetroLevel/TetroSnapshot + generator türetimi + game snapshot) RED sözleşme testi (3 tier × 30 tohum: target/kutu üyeliği + 2-yol uyumu + siluet/sira boş) → GREEN
+- [x] T-27: Stage UI `is-reveal`/`[data-ts-reveal]` render + e2e + `bun run check` + README
 
 **Edge Cases:**
 | Durum | Davranış |
 |:------|:---------|
 | `sayim` + tek hücre toplamları | Gösterilebilir; kural değişmez |
 | `sira` + yerleşik kol | Kilitli; geri alma yok — sıradaki parça aktif koldan gelir |
+| `sayim` + 2 çözüm yollu seviye | Reveal kareleri K22 zincir-bant sırası sayesinde her iki yolun parça bölgeleriyle de uyumludur (ölçüm: 0/49 uyumsuzluk) |
+| `sayim` + confirm sonrası | Reveal hücreleri zafer ekranında da görünür (tahta dolu); kural değişmez |
 
 **Involved Files:**
 | Dosya | Rol |
 |:------|:----|
-| `model/game.ts` | mode davranışı |
-| `ui/TetroSlotStage.tsx` | bilgi katmanı + satranç grid |
+| `model/generator.ts` | `revealCells` türetimi (solutionPaths[0] + variantCells; deterministik) |
+| `model/game.ts` | snapshot'a `revealCells` aktarımı (mode'a bağlı) |
+| `model/types.ts` | `TetroLevel.revealCells` + `TetroSnapshot.revealCells` |
+| `ui/TetroSlotStage.tsx` | `is-reveal` + `[data-ts-reveal]` render (silüet yeşilinden ayırt) |
 
 ### 7.5 UC-5 — Par, yıldız, ilerleme ve rozet
 
@@ -474,7 +489,7 @@ apps/app/src/shared/lib/i18n.ts                     # TR/EN/RU metinler
 |:------|:------|:------|
 | `playing` | `rotateReel(i, ±1)` | `playing`; `moves+1`; dairesel index (kullanılmış/sıra dışı/`doomed`/ipucu-kilitli kolda no-op) |
 | `playing` (siluet) | confirm (hep açık) | `tileWith` geçerli → 4 parça yerleşir + `victory`; değil → `wrongConfirms+1`, `moves+1`, `wrongMatch=N/4` |
-| `playing` (sayim) | confirm (hep açık; K24) | siluet ile aynı dal — `tileWith` geçerli → zafer; değil → `wrongConfirms+1`, `moves+1`, `wrongMatch=N/4`. Hücre tıklama/undo yoktur |
+| `playing` (sayim) | confirm (hep açık; K24) | siluet ile aynı dal — `tileWith` geçerli → zafer; değil → `wrongConfirms+1`, `moves+1`, `wrongMatch=N/4`. Hücre tıklama/undo yoktur. `revealCells` (K26) yalnız bilgi katmanı — confirm akışına dokunmaz |
 | `playing` (sira) | placeNext | col-major (K25) tarar: tamamlanabilir kutu → yerleşir (4. parçada silüet tammsa `victory`); bozuldu → ilk geometrik kutu + `doomed`; geometrik kutu yok → yalnız `doomed` |
 | `playing` (sira) | confirm | no-op (yalnız YERLEŞTİR) |
 | `doomed` | `resetBoard` | aynı seviye; `placed=[]`, `moves=0`, `wrongConfirms=0`, `doomed=false`, çarklar başlangıç indeksi (`hintUsed` korunur) |
@@ -553,6 +568,10 @@ apps/app/src/shared/lib/i18n.ts                     # TR/EN/RU metinler
 | T-22 | SPEC revizyonu (K24/K25 + K22 zincir-bant rev) — bu doküman | — | ✅ 2026-12-31 |
 | T-23 | Onayla-düz: `confirm` siluet+sayim aynı dal; `place`/`undo` + sahne-içi undo + `ts-board--placeable` + `playPlace` kaldırma; sayim satranç toplamları; col-major `placeNext`; K22 zincir-bant test güncellemesi — RED → GREEN | T-22 | ✅ 2026-12-31 |
 | T-24 | e2e (sayim Onayla-düz akışı + satranç toplamları geometri + col-major 0. sütun) + `bun run check` + README 0.74 | T-23 | ✅ 2026-12-31 |
+| T-25 | SPEC revizyonu (K26 sayım reveal kareleri) — bu doküman | — | ✅ 2026-12-31 |
+| T-26 | `types.ts` + `generator.ts` + `game.ts`: `revealCells` türetimi (sayim: solutionPaths[0] adım-başına 1 hücre) + RED sözleşme testi (3 tier × 30 tohum: target/kutu üyeliği + 2-yol uyumu + siluet/sira boş) → GREEN | T-25 | ✅ 2026-12-31 |
+| T-27 | Stage UI `is-reveal`/`[data-ts-reveal]` render (silüet yeşilinden ayırt) + e2e + `bun run check` + README 0.75 | T-26 | ✅ 2026-12-31 |
+| T-28 | K24 rev — tahta çizimi onarımı: tahta her modda sabit 340px + kendi şablonu (subgrid kalktı), sayım wrap auto track + gap 3px (21px taşma → 0), siluet/sira inline şablonu geri; e2e boyut eşitliği (±0.5px) + overflow 0 her modda | T-27 | ✅ 2026-12-31 |
 
 ---
 

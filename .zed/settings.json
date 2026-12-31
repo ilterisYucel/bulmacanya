@@ -1,0 +1,18 @@
+// .zed/settings.json — proje-yerel ayarlar.
+// NOT (2026-12-31, kaynak doğrulaması): auto_install_extensions Zed'de YALNIZ user-level
+// okunur — ExtensionSettings::get_global → SettingsContent; ProjectSettingsContent'ta
+// (yani .zed/settings.json şemasında) extension alanı yok. Buradaki blok sessizce yok
+// sayılır; ASIL kopya: ~/.config/zed/settings.json. Bu dosya ekip referansı olarak kalır.
+// Dev extension'lar (registry'de olmayanlar) auto_install'a konamaz — zed: install dev extension:
+//   - bfmatei/zed-bun   → Bun test/debug/coverage (github.com/bfmatei/zed-bun)
+//   - jacksonopp/nx-zed → Nx LSP + proje:target task'ları (github.com/jacksonopp/nx-zed)
+{
+  "auto_install_extensions": {
+    "git-firefly": true,
+    "emmet": true,
+    "sql": true,
+    "react-typescript-snippets": true,
+    "bun-docs-mcp": true,
+    "postgres-context-server": true
+  }
+}

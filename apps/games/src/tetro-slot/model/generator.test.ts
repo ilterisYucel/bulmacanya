@@ -154,4 +154,51 @@ describe("tetro-slot generator — makara garantisi + çözüm yolları (K17/K18
       }
     }
   });
+
+  test("K26: sayim revealCells — 4 hücre, target + çözüm kutusu üyeliği, 2-yol uyumu", () => {
+    for (const tier of ["kolay", "orta", "zor"] as const) {
+      for (const seed of SEEDS) {
+        const level = generateLevel(tier, mulberry32(seed), "sayim")!;
+        const reveal = level.revealCells;
+        expect(reveal, `tier=${tier} seed=${seed}`).toHaveLength(4);
+        const seen = new Set<string>();
+        for (const [r, c] of reveal) {
+          const key = `${r},${c}`;
+          expect(seen.has(key), `tekrar hücre ${key}`).toBe(false);
+          seen.add(key);
+          expect(level.target[r]![c], `reveal ${key} target dışı`).toBe(1);
+        }
+        // Her hücre solutionPaths[0] adımının çözüm varyantı kutusundadır.
+        for (let i = 0; i < 4; i++) {
+          const step = level.solutionPaths[0]!.steps[i]!;
+          const variant = level.reels[step.reel]!.candidates[step.candidateIndex]!;
+          const box = new Set(
+            variantCells(variant).map(([cr, cc]) => `${step.row + cr},${step.col + cc}`),
+          );
+          expect(box.has(`${reveal[i]![0]},${reveal[i]![1]}`), `adım ${i} kutu dışı`).toBe(true);
+        }
+        // 2-yol uyumu: her yolun parça bölgeleri en az bir reveal hücresi içerir.
+        for (const path of level.solutionPaths) {
+          const union = new Set<string>();
+          for (const step of path.steps) {
+            const variant = level.reels[step.reel]!.candidates[step.candidateIndex]!;
+            for (const [cr, cc] of variantCells(variant)) {
+              union.add(`${step.row + cr},${step.col + cc}`);
+            }
+          }
+          const hit = reveal.some(([r, c]) => union.has(`${r},${c}`));
+          expect(hit, `tier=${tier} seed=${seed} 2-yol uyumsuz`).toBe(true);
+        }
+      }
+    }
+  });
+
+  test("K26: revealCells yalnız sayim'de — siluet/sira boş", () => {
+    for (const tier of ["kolay", "orta", "zor"] as const) {
+      for (const seed of SEEDS) {
+        expect(generateLevel(tier, mulberry32(seed))!.revealCells, `siluet seed=${seed}`).toEqual([]);
+        expect(generateLevel(tier, mulberry32(seed), "sira")!.revealCells, `sira seed=${seed}`).toEqual([]);
+      }
+    }
+  });
 });

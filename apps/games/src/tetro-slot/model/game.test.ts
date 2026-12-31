@@ -121,6 +121,20 @@ describe("TetroSlot — üretim + snapshot (UC-1)", () => {
       expect(c.par).toBe(a.par + 3);
     }
   });
+
+  test("K26/FR-4.4: snapshot revealCells — sayim 4 hücre (target üyesi), siluet/sira boş", () => {
+    for (const tier of ["kolay", "orta", "zor"] as const) {
+      for (const seed of [7, 9, 21]) {
+        const snap = toSnapshot(create("sayim", tier, seed));
+        expect(snap.revealCells, `tier=${tier} seed=${seed}`).toHaveLength(4);
+        for (const [r, c] of snap.revealCells) {
+          expect(snap.target[r]![c]).toBe(1);
+        }
+        expect(toSnapshot(create("siluet", tier, seed)).revealCells).toEqual([]);
+        expect(toSnapshot(create("sira", tier, seed)).revealCells).toEqual([]);
+      }
+    }
+  });
 });
 
 describe("TetroSlot — rotateReel (AK-1.3)", () => {

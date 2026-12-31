@@ -1,0 +1,44 @@
+// .zed/tasks.json — ÇIPLAK JSON array olmalı ({"tasks": [...]} map'i DEĞİL —
+// TaskTemplates(Vec<TaskTemplate>) serde'su array bekler; map → "invalid type: map, expected a sequence").
+// JSONC yorum/trailing comma serbest. Modal: command palette → "task: spawn".
+// Değişkenler: $ZED_FILE, $ZED_WORKTREE_ROOT, $ZED_SELECTED_TEXT vb. — docs: zed.dev/docs/tasks
+[
+  {
+    "label": "check — gate (contracts + lint + typecheck + test)",
+    "command": "bun run check",
+    "save": "all"
+  },
+  {
+    "label": "check:contracts — I-prefix + DIP audit",
+    "command": "bun run check:contracts",
+    "save": "all"
+  },
+  {
+    "label": "lint — nx run-many -t lint",
+    "command": "bunx nx run-many -t lint",
+    "save": "all"
+  },
+  {
+    "label": "typecheck — nx run-many -t typecheck",
+    "command": "bunx nx run-many -t typecheck",
+    "save": "all"
+  },
+  {
+    "label": "test — nx run-many -t test",
+    "command": "bunx nx run-many -t test",
+    "save": "all"
+  },
+  {
+    "label": "dev — app (Vite dev server)",
+    "command": "nx dev app",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": true,
+    "save": "all"
+  },
+  {
+    "label": "sprites — <tema> [element...] [--all] (modal'da Tab ile komutu düzenle, FAL_KEY gerekli)",
+    "command": "bun tools/generate-sprite.mjs",
+    "use_new_terminal": true,
+    "save": "all"
+  }
+]

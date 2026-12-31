@@ -98,6 +98,10 @@ export const icons = {
     // Dairesel ok (Yeniden).
     stroke: "M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5",
   },
+  play: {
+    // Oynat üçgeni (RoboKod Çalıştır).
+    fill: "M8 5.2v13.6L19 12 8 5.2Z",
+  },
   star: {
     // Yıldız (skor/puan).
     fill: "M12 3.2l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8L12 3.2Z",

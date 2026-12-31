@@ -48,6 +48,9 @@ export interface TetroLevel {
   target: number[][];
   /** Generator garantisi: solutionPaths.length ∈ {1, 2}. */
   solutionPaths: TetroSolutionPath[];
+  /** K26 (yalnız sayim): her makaranın çözüm varyantı kutusundan 1 hücre — 4 eleman.
+   *  Siluet/sira'da boş dizi. (solutionPaths[0]'dan türetilir; deterministik.) */
+  revealCells: ReadonlyArray<readonly [number, number]>;
   /** min(toplam kol adımı) + 1 mandal (K10). */
   par: number;
   reels: TetroReelSpec[];
@@ -75,6 +78,8 @@ export interface TetroSnapshot {
   /** sayim modu: satır/sütun toplamları. */
   rowSums: number[];
   colSums: number[];
+  /** K26: sayim'de önceden görünür hücreler (4 × [row,col]); siluet/sira'da boş. */
+  revealCells: ReadonlyArray<readonly [number, number]>;
   reels: Array<{ candidates: TetroVariant[]; index: number }>;
   placed: PlacedPiece[];
   /** sira modunda sıradaki boş kol; diğer modlarda 0. */

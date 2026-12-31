@@ -247,10 +247,28 @@ export function generateLevel(
       steps += circularDistance(reel.size, reel.index, step.candidateIndex);
     }
 
+    // K26: sayim reveal kareleri — solutionPaths[0]'ın her adımı için o
+    // makaranın çözüm varyantının yerleşim kutusundan target içindeki ilk
+    // hücre. Adım sırası + variantCells sırası deterministik → ek rng yok.
+    const revealCells: ReadonlyArray<readonly [number, number]> =
+      mode === "sayim"
+        ? solutionPaths[0]!.steps.map((step) => {
+            const variant = reels[step.reel]!.candidates[step.candidateIndex]!;
+            for (const [r, c] of variantCells(variant)) {
+              if (gen.target[step.row + r]![step.col + c] === 1) {
+                return [step.row + r, step.col + c] as const;
+              }
+            }
+            // Erişilemez: yol adımı target kaplaması garantili (yukarıda doğrulandı).
+            throw new Error("tetro-slot: reveal hücresi bulunamadı");
+          })
+        : [];
+
     return {
       boardSize: rule.boardSize,
       target: gen.target,
       solutionPaths,
+      revealCells,
       par: steps + (mode === "sira" ? 4 : 1),
       reels,
     };

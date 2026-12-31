@@ -370,6 +370,7 @@ export function toSnapshot(state: TetroState): TetroSnapshot {
     target,
     rowSums,
     colSums,
+    revealCells: state.level.revealCells,
     reels: state.level.reels.map((reel, i) => ({
       candidates: reel.candidates,
       index: state.reelIndex[i]!,

@@ -556,7 +556,9 @@ describe.skipIf(!RUN)("Denktaş e2e — 3 mod × 3 kademe", () => {
       expect(h.reachable).toContain(idx);
       await call(page, "selectStone", idx);
       const after = await snap(page);
-      if (after.phase === "playing" && after.stage === 1) {
+      // Yalnız stage=1'e İLK geçişte hv=10 kontrolü: splitGap ikinci parçası
+      // da stage=1 içinde seçilebilir (hv=10+a), model doğru — test koşulu yanıyordu.
+      if (after.phase === "playing" && after.stage === 1 && !sawStageOne) {
         expect(after.hungryValue!).toBe(10);
         sawStageOne = true;
       }

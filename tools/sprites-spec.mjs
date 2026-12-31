@@ -21,6 +21,16 @@ export const SPRITE_SPECS = {
   "bg-mid": { canvas: { width: 1024, height: 1024 }, bg: true },
   "bg-sky": { canvas: { width: 1024, height: 1024 }, bg: true },
   "hud-ip": { canvas: { width: 48, height: 48 }, margin: 3 },
+
+  // --- robo-kod (RoboKod) — 8 sprite; robot 128 tek sprite (yön runtime rotation) ---
+  robot: { canvas: { width: 128, height: 128 }, margin: 4 },
+  wall: { canvas: { width: 96, height: 96 }, margin: 0 },
+  floor: { canvas: { width: 96, height: 96 }, margin: 0 },
+  chip: { canvas: { width: 64, height: 64 }, margin: 4 },
+  flag: { canvas: { width: 64, height: 64 }, margin: 4 },
+  "tile-repeat": { canvas: { width: 64, height: 64 }, margin: 4 },
+  "tile-when": { canvas: { width: 64, height: 64 }, margin: 4 },
+  "bg-board": { canvas: { width: 1024, height: 1024 }, bg: true },
   "hud-coin": { canvas: { width: 48, height: 48 }, margin: 3 },
   "hud-chain": { canvas: { width: 48, height: 48 }, margin: 3 },
 

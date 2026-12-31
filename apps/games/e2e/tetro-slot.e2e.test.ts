@@ -36,6 +36,7 @@ interface Snap {
   target: number[][];
   rowSums: number[];
   colSums: number[];
+  revealCells: Array<[number, number]>;
   reels: Array<{ candidates: Variant[]; index: number }>;
   placed: Array<{ reel: number; piece: string; rotation: number; row: number; col: number; locked: boolean }>;
   activeReel: number;
@@ -708,6 +709,75 @@ describe.skipIf(!RUN)("TetroSlot e2e — 3 mod × 3 kademe", () => {
     expect(Math.abs(colBox.x + colBox.width / 2 - (cell00.x + cell00.width / 2))).toBeLessThanOrEqual(5);
     const targets = await page.locator("[data-ts-cell-target=true]").count();
     expect(targets).toBe(0);
+    // K24 rev: subgrid gap çakışması bitti — 25 hücre eşit boyda (köşe-kenar
+    // karışması ölçülür; ±0.5px track yuvarlama payı).
+    const cellBoxes = await page.evaluate(() => {
+      const out: Array<[number, number]> = [];
+      for (const c of document.querySelectorAll<HTMLElement>("[data-ts-cell]")) {
+        const r = c.getBoundingClientRect();
+        out.push([r.width, r.height]);
+      }
+      return out;
+    });
+    expect(cellBoxes).toHaveLength(25);
+    const [w0, h0] = cellBoxes[0]!;
+    for (const [w, h] of cellBoxes) {
+      expect(Math.abs(w - w0)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(h - h0)).toBeLessThanOrEqual(0.5);
+    }
+    // K24 rev: tahta her modda KENDİ sabit kuralıyla çizilir —
+    // min(72vw, 340px) + aspect-ratio 1/1. Sayım wrap'ı tahtayı esnetmez
+    // (wrap 622px'e şiip stage'i 21px taşırıyordu → overflow 0).
+    expect(Math.abs(boardBox.width - 340)).toBeLessThanOrEqual(1);
+    expect(Math.abs(boardBox.height - 340)).toBeLessThanOrEqual(1);
+    const overflow = await page.evaluate(() => {
+      const s = document.querySelector<HTMLElement>("[data-ts-stage]")!;
+      return s.scrollHeight - s.clientHeight;
+    });
+    expect(overflow).toBe(0);
+  }, 60000);
+
+  test("K24 rev: siluet/sıra tahtası kare ızgara — hücre çubuk değil kare (326×10 regresyonu)", async () => {
+    for (const label of ["Silüet", "Sıra"]) {
+      const page = await newPage({ coins: 0 });
+      const start = await launch(page, label, "Kolay");
+      expect(start.mode).toBe(label === "Silüet" ? "siluet" : "sira");
+      // Inline grid-template geri geldi → 5×5 (veya 6×6) eşit kare hücreler.
+      const cellBoxes = await page.evaluate(() => {
+        const out: Array<[number, number]> = [];
+        for (const c of document.querySelectorAll<HTMLElement>("[data-ts-cell]")) {
+          const r = c.getBoundingClientRect();
+          out.push([r.width, r.height]);
+        }
+        return out;
+      });
+      expect(cellBoxes).toHaveLength(start.boardSize * start.boardSize);
+      const [w0, h0] = cellBoxes[0]!;
+      expect(w0).toBeGreaterThan(30); // çubuk değil (K24 kırıklığı: 10px)
+      for (const [w, h] of cellBoxes) {
+        expect(Math.abs(w - w0)).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(h - h0)).toBeLessThanOrEqual(0.5);
+      }
+    }
+  }, 60000);
+
+  test("K26/AK-4.4: sayim reveal kareleri — 4 hücre target üyesi; siluet/sira'da yok", async () => {
+    const page = await newPage({ coins: 0 });
+    const start = await launch(page, "Sayım", "Kolay");
+    expect(start.revealCells).toHaveLength(4);
+    const seen = new Set<string>();
+    for (const [r, c] of start.revealCells) {
+      expect(start.target[r]![c], `reveal ${r},${c} target dışı`).toBe(1);
+      seen.add(`${r},${c}`);
+    }
+    expect(seen.size).toBe(4); // tekil
+    // UI: tam 4 hücre data-ts-reveal işaretli.
+    expect(await page.locator('[data-ts-reveal="true"]').count()).toBe(4);
+    // Siluet: reveal yok (tahta zaten görünür) — fresh page (stage hub'ı örtüyor).
+    const page2 = await newPage({ coins: 0 });
+    const sil = await launch(page2, "Silüet", "Kolay");
+    expect(sil.revealCells).toEqual([]);
+    expect(await page2.locator('[data-ts-reveal="true"]').count()).toBe(0);
   }, 60000);
 
   test("K17: oyuncu parça döndürmez — kol ▲▼ aday değiştirir, place o adayı kullanır", async () => {

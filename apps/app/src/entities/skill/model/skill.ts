@@ -132,6 +132,7 @@ export interface SkillReward {
 /** Skill 100 ödül oyunu haritası — K7: developer açıkça belirtmeden boş kalır. */
 export const SKILL_REWARDS: Partial<Record<SkillId, SkillReward>> = {
   dikkat: { gameId: "tetro-slot", threshold: 100 },
+  zeka: { gameId: "robo-kod", threshold: 100 },
 };
 
 /** Skill değeri ödül eşiğine ulaştı mı? (Eşleme yoksa her zaman false.) */

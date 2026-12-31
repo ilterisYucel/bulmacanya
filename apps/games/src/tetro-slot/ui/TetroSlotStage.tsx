@@ -73,7 +73,7 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
   const coinBalance = useCoinBalance();
 
   useEffect(() => api.subscribe(() => setSnapshot(api.getSnapshot())), [api]);
-  const showEnd = useEndDelay(snapshot.phase);
+  const showEnd = useEndDelay(snapshot.phase, 1300);
 
   useEffect(() => {
     if (!snapshot.showTutorial) setTutorialStep(0);
@@ -103,7 +103,7 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
   const mode = snapshot.mode;
 
   // Yerleşik hücreler: "r,c" → parça kimliği (renk) + yerleşim sırası
-  // (siluet zaferinde reel 0→3 stagger animasyonu için).
+  // (zaferde reel 0→3 stagger animasyonu için — tüm modlar, K24-rev).
   const filledCells = new Map<string, { piece: string; index: number }>();
   for (const [i, piece] of snapshot.placed.entries()) {
     for (const [r, c] of variantCells({ piece: piece.piece, rotation: piece.rotation })) {
@@ -189,6 +189,12 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
   const boardRows = Array.from({ length: snapshot.boardSize }, (_, r) => r);
   const boardCols = Array.from({ length: snapshot.boardSize }, (_, c) => c);
   const showSiluet = snapshot.mode !== "sayim";
+  // K26: sayim reveal kareleri — her makaranın çözüm parçasından 1 önceden görünür hücre.
+  const revealKeys = new Set(
+    snapshot.mode === "sayim"
+      ? snapshot.revealCells.map(([r, c]) => `${r},${c}`)
+      : [],
+  );
 
   // Durum şeridi içeriği: yanlış onay mesajı (kısa süreli) ya da siluet/sayim
   // N/4 ışığı; yoksa mod anlatımı.
@@ -210,21 +216,25 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
     >
       <div className="ts-stage" data-ts-stage data-ts-mode={snapshot.mode}>
         <div className="ts-case" data-ts-case>
-          {/* Tahta + sayım chip'leri (K24): sayim'de satranç düzeni — sol
-              chip sütunu (satır toplamları) + üst chip satırı (sütun
+          {/* Tahta + sayım chip'leri (K24/K24-rev): sayim'de satranç düzeni —
+              sol chip sütunu (satır toplamları) + üst chip satırı (sütun
               toplamları) tahtayla TEK ızgada: (boardSize+1) sütun,
               (boardSize+1) satır; (1,1) köşe Σ, (1, r+2) satır toplamı,
-              (c+2, 1) sütun toplamı, (2..n, 2..n) tahta. Siluet/sira'da
-              chip yok → tahta tüm ızgarayı kaplar. */}
+              (c+2, 1) sütun toplamı, (2..n, 2..n) tahta. Tahta her modda
+              KENDİ sabit kuralıyla çizilir (min(72vw, 340px) + aspect-ratio
+              1/1 — K24 rev: sayım wrap'ı tahtayı esnetmesin, 21px stage
+              taşması biter); track'lar `auto` → chip track'i chip içeriğine,
+              tahta track'i tahtanın kendi track'ine göre oturur (merkezler
+              ±0.8px — gap 3px tahtayla eşit). Siluet/sira'da chip yok →
+              flex, tahta ortalanır. */}
           <div
             className="ts-board-wrap"
             data-ts-sums
             style={
               snapshot.mode === "sayim"
                 ? {
-                    gridTemplateColumns: `1fr repeat(${snapshot.boardSize}, 1fr)`,
-                    gridTemplateRows: `1fr repeat(${snapshot.boardSize}, 1fr)`,
-                    aspectRatio: "1 / 1",
+                    gridTemplateColumns: `auto repeat(${snapshot.boardSize}, auto)`,
+                    gridTemplateRows: `auto repeat(${snapshot.boardSize}, auto)`,
                   }
                 : undefined
             }
@@ -263,16 +273,15 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
             <div
               className="ts-board"
               data-ts-board
-              style={
-                snapshot.mode === "sayim"
-                  ? {
-                      gridColumn: "2 / -1",
-                      gridRow: "2 / -1",
-                      gridTemplateColumns: "subgrid",
-                      gridTemplateRows: "subgrid",
-                    }
-                  : undefined
-              }
+              style={{
+                // K24 rev: her mod KENDİ n×n şablonunu kurar (siluet/sira
+                // K24'te inline şablonunu kaybetmişti → 326×10 çubuklar;
+                // sayım subgrid yerine aynı şablon → eşit kareler).
+                gridColumn: snapshot.mode === "sayim" ? "2 / -1" : undefined,
+                gridRow: snapshot.mode === "sayim" ? "2 / -1" : undefined,
+                gridTemplateColumns: `repeat(${snapshot.boardSize}, 1fr)`,
+                gridTemplateRows: `repeat(${snapshot.boardSize}, 1fr)`,
+              }}
             >
               {boardRows.map((r) =>
                 boardCols.map((c) => {
@@ -280,20 +289,26 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
                   const filled = filledCells.get(key);
                   const isTarget = showSiluet && snapshot.target[r]![c] === 1;
                   const isHint = hintCells.has(key);
+                  // K26: sayim'de önceden görünür reveal hücresi (boşken; zaferde parça kapanır).
+                  const isReveal = !showSiluet && !filled && revealKeys.has(key);
                   // Doom (K20): kaplanmamış hedef hücreler pulse ile işaretli.
                   const doomEmpty = snapshot.doomed && isTarget && !filled;
+                  // K24-rev: zafer stagger'ı tüm modlarda (siluet'te solo değildi);
+                  // sira'da oyun sırasında değil yalnız zaferde yeniden oynar.
+                  const winIn = Boolean(filled) && snapshot.phase === "victory";
                   return (
                     <button
                       key={key}
                       type="button"
-                      className={`ts-cell${isTarget ? " is-target" : ""}${filled ? ` is-filled ts-cell--${filled.piece}` : ""}${isHint ? " is-hint" : ""}${doomEmpty ? " is-doom-empty" : ""}${filled && mode === "siluet" ? " ts-cell--in" : ""}`}
+                      className={`ts-cell${isTarget ? " is-target" : ""}${filled ? ` is-filled ts-cell--${filled.piece}` : ""}${isHint ? " is-hint" : ""}${isReveal ? " is-reveal" : ""}${doomEmpty ? " is-doom-empty" : ""}${winIn ? " ts-cell--in" : ""}`}
                       style={
-                        filled && mode === "siluet"
-                          ? { animationDelay: `${filled.index * 140}ms` }
+                        winIn
+                          ? { animationDelay: `${filled!.index * 140}ms` }
                           : undefined
                       }
                       data-ts-cell={key}
                       data-ts-cell-target={isTarget ? "true" : "false"}
+                      data-ts-reveal={isReveal ? "true" : "false"}
                       aria-label={`${r + 1}. satır ${c + 1}. sütun`}
                     />
                   );

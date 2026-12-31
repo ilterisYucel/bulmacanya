@@ -54,7 +54,7 @@ export const TUTORIAL: Record<TetroMode, { title: string; steps: readonly string
   sayim: {
     title: "Sayım",
     steps: [
-      "Silüet gizli; kenarlardaki satır/sütun toplamları hedefin büyüklüğünü söyler.",
+      "Silüet gizli; kenarlardaki satır/sütun toplamları hedefin büyüklüğünü söyler. Mavi işaretli 4 kare ise her makaranın parçasından önceden görünür — parça↔kare eşleşmesini buradan kur.",
       "Toplamlara uyan silüeti kafında dört parçaya ayır; kolları doğru varyantlara getir ve Onayla'ya bas — parçalar tek tek yerleşir.",
     ],
   },
