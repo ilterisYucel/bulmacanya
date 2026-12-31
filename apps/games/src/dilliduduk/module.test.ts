@@ -29,9 +29,14 @@ function align(mod: DilliDudukModule): void {
   for (let guard = 0; guard < 80; guard++) {
     const s = mod.getSnapshot();
     if (s.phase !== "playing") return;
-    const r = s.reels.findIndex((reel) => !reel.locked && reel.index !== reel.targetIndex);
+    const r = s.slots.findIndex(
+      (slot) =>
+        slot.reel !== null &&
+        !slot.reel.locked &&
+        slot.reel.index !== slot.reel.targetIndex,
+    );
     if (r < 0) return;
-    const reel = s.reels[r]!;
+    const reel = s.slots[r]!.reel!;
     const n = reel.words.length;
     const forward = (((reel.targetIndex - reel.index) % n) + n) % n;
     mod.rotate(r, forward <= n - forward ? 1 : -1);
@@ -85,7 +90,9 @@ describe("DilliDüdük modülü — yaşam döngüsü (UC-5)", () => {
     const mod = make("dinle", "orta", { seed: 7 });
     const start = mod.getSnapshot();
     const key = (s: typeof start) =>
-      s.reels.map((r) => `${r.lang}:${r.words.join(",")}`).join("|");
+      s.slots
+        .map((x) => (x.reel ? `${x.reel.lang}:${x.reel.words.join(",")}` : "null"))
+        .join("|");
     mod.restart();
     const restarted = mod.getSnapshot();
     expect(restarted.phase).toBe("playing");
@@ -101,24 +108,67 @@ describe("DilliDüdük modülü — yaşam döngüsü (UC-5)", () => {
     expect(fallback.getSnapshot().playerLang).toBe("tr");
   });
 
-  test("languages seçimi: 2 çark, oynanan dil seçiliyse kilitli (K15)", () => {
+  test("slots seçimi: 2 slot + 1 boş, oynanan dil seçiliyse kilitli (K15/K17)", () => {
     const mod = new DilliDudukModule({
       mode: "kasa",
       tier: "kolay",
       seed: 42,
       language: "tr",
-      languages: ["tr", "en"],
+      slots: ["tr", "en", null],
     });
     const snap = mod.getSnapshot();
-    expect(snap.reels.map((r) => r.lang)).toEqual(["tr", "en"]);
-    expect(snap.reels[0]!.locked).toBe(true);
-    expect(snap.reels[1]!.locked).toBe(false);
+    expect(snap.slots.map((s) => s.lang)).toEqual(["tr", "en", null]);
+    expect(snap.slots[0]!.reel!.locked).toBe(true);
+    expect(snap.slots[0]!.reel!.source).toBe(true);
+    expect(snap.slots[1]!.reel!.locked).toBe(false);
+    expect(snap.slots[2]).toEqual({ lang: null, reel: null });
+    // Boş slot no-op; kilitli kaynak slot no-op.
+    mod.rotate(2, 1);
+    expect(mod.getSnapshot().moves).toBe(0);
     mod.rotate(0, 1);
     expect(mod.getSnapshot().moves).toBe(0);
     mod.rotate(1, 1);
     expect(mod.getSnapshot().moves).toBe(1);
     solve(mod);
     expect(mod.getSnapshot().phase).toBe("victory");
+  });
+
+  test("K17: oyun içi dil değişimi — setSlotLang/setPlayerLang + onConfigChange", () => {
+    const changes: Array<{ slots: readonly ("tr" | "en" | "ru" | null)[]; sourceLang: string }> = [];
+    const mod = new DilliDudukModule({
+      mode: "kasa",
+      tier: "kolay",
+      seed: 42,
+      language: "tr",
+      slots: ["tr", "en", "ru"],
+      onConfigChange: (c) => changes.push(c),
+    });
+    const clueBefore = mod.getSnapshot().clue;
+    mod.rotate(1, 1);
+    mod.rotate(2, 1);
+    expect(mod.getSnapshot().moves).toBe(2);
+    // Slot 1'i RU yap: aynı hedef (ipucu korunur), hamle 0.
+    mod.setSlotLang(1, "ru");
+    let s = mod.getSnapshot();
+    expect(s.slots.map((x) => x.lang)).toEqual(["tr", "ru", "en"]);
+    expect(s.moves).toBe(0);
+    expect(s.clue).toEqual(clueBefore);
+    // Slot 2 boşalt: konfigürasyon yazıldı.
+    mod.setSlotLang(2, null);
+    s = mod.getSnapshot();
+    expect(s.slots.map((x) => x.lang)).toEqual(["tr", "ru", null]);
+    expect(changes.at(-1)!.slots).toEqual(["tr", "ru", null]);
+    // Kaynak dil EN: ipucu EN diline döner, konfigürasyon yazıldı.
+    mod.setPlayerLang("en");
+    s = mod.getSnapshot();
+    expect(s.playerLang).toBe("en");
+    expect(s.clue.kind).toBe("word");
+    expect(changes.at(-1)!.sourceLang).toBe("en");
+    // Zafer sonrası değişim yok sayılır.
+    solve(mod);
+    expect(mod.getSnapshot().phase).toBe("victory");
+    mod.setSlotLang(0, null);
+    expect(mod.getSnapshot().slots[0]!.lang).toBe("tr");
   });
 
   test("K16: hizalama zafer değil; yanlış onay save/skor/hamle üretmez, mandal onayı zafer", () => {

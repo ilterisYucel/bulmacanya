@@ -59,8 +59,6 @@ interface Bridge {
   getSnapshot(): Snap;
   selectReel(reel: number): void;
   rotateReel(reel: number, delta: -1 | 1): void;
-  place(row: number, col: number): string | null;
-  undo(): void;
   confirm(): void;
   placeNext(): void;
   resetBoard(): void;
@@ -215,14 +213,7 @@ async function spinStep(page: Page, step: Step): Promise<void> {
 async function applyStep(page: Page, step: Step): Promise<void> {
   await spinStep(page, step);
   const s = await snap(page);
-  if (s.mode === "sayim") {
-    const err = await page.evaluate(
-      ({ row, col }) =>
-        (window as unknown as { __tetroslot: Bridge }).__tetroslot.place(row, col),
-      { row: step.row, col: step.col },
-    );
-    expect(err).toBeNull();
-  } else if (s.mode === "sira") {
+  if (s.mode === "sira") {
     await page.evaluate(() =>
       (window as unknown as { __tetroslot: Bridge }).__tetroslot.placeNext(),
     );
@@ -230,8 +221,8 @@ async function applyStep(page: Page, step: Step): Promise<void> {
 }
 
 /**
- * Çözüm yolu 0'ı uygula. Siluet: Onayla-düz (K19); sayim: place×4 + Onayla;
- * sira: placeNext×4 (otomatik zafer). En kısa yol seçilir (moves ≤ par).
+ * Çözüm yolu 0'ı uygula. Siluet/sayim: Onayla-düz (K19/K24 — tahta tıklama
+ * yok); sira: placeNext×4 (otomatik zafer). En kısa yol seçilir (moves ≤ par).
  */
 async function solve(page: Page): Promise<Snap> {
   const s0 = await snap(page);
@@ -253,11 +244,7 @@ async function solve(page: Page): Promise<Snap> {
   for (const step of best.steps) {
     await applyStep(page, step);
   }
-  if (s0.mode === "siluet") {
-    await page.evaluate(() =>
-      (window as unknown as { __tetroslot: Bridge }).__tetroslot.confirm(),
-    );
-  } else if (s0.mode === "sayim") {
+  if (s0.mode === "siluet" || s0.mode === "sayim") {
     await page.evaluate(() =>
       (window as unknown as { __tetroslot: Bridge }).__tetroslot.confirm(),
     );
@@ -335,6 +322,23 @@ describe.skipIf(!RUN)("TetroSlot e2e — 3 mod × 3 kademe", () => {
       expect(await disabled(mode.label, "Kolay")).toBe(false);
       expect(await disabled(mode.label, "Orta")).toBe(true);
       expect(await disabled(mode.label, "Zor")).toBe(true);
+    }
+  });
+
+  test("AK-4.1: satranç chip'leri yalnız sayim'de — siluet/sira flex düzeni", async () => {
+    for (const label of ["Silüet", "Sıra"]) {
+      const page = await newPage({ coins: 0 });
+      await launch(page, label, "Kolay");
+      expect(await page.locator("[data-ts-row-sum]").count(), label).toBe(0);
+      expect(await page.locator("[data-ts-col-sum]").count(), label).toBe(0);
+      expect(await page.locator(".ts-sum--corner").count(), label).toBe(0);
+      // Tahta tek yerleşim öğesi: flex → chip yok, board ortalanır.
+      expect(
+        await page.evaluate(() => {
+          const wrap = document.querySelector("[data-ts-sums]") as HTMLElement | null;
+          return wrap ? getComputedStyle(wrap).display : "missing";
+        }),
+      ).toBe("flex");
     }
   });
 
@@ -489,7 +493,7 @@ describe.skipIf(!RUN)("TetroSlot e2e — 3 mod × 3 kademe", () => {
     expect(await poor.locator(".hint-sheet__btn").isDisabled()).toBe(true);
   }, 60000);
 
-  test("AK-2.x: place yalnız sayim'de; siluet Onayla hep açık — N/4 ışığı; mandal 4 parçaya dek pasif", async () => {
+  test("AK-2.x: Onayla-düz — siluet/sayim aynı dal; Onayla hep açık, N/4 ışığı", async () => {
      // --- Silüet: Onayla-düz (K19) ---
      const page = await newPage({ coins: 0 });
      const start = await launch(page, "Silüet", "Kolay");
@@ -499,14 +503,18 @@ describe.skipIf(!RUN)("TetroSlot e2e — 3 mod × 3 kademe", () => {
 
      // 5. slot hep açık (0 parça yerleşikken bile).
      expect(await latch.evaluate((el) => el.hasAttribute("disabled"))).toBe(false);
-     // Sahne-içi undo yalnız sayim'de → siluet'te DOM'da yok.
+     // Sahne-içi undo hiçbir modda yok (K24-rev).
      expect(await page.locator("[data-ts-undo]").count()).toBe(0);
-     // Hücre dokunuşu kapalı: place → not-placeable (K21).
+     // Hücreler React-oluşturmalı (DOM API'siyle dokunma imkânsız; place yok, K24-rev).
      expect(
-       await page.evaluate(() =>
-         (window as unknown as { __tetroslot: Bridge }).__tetroslot.place(0, 0),
-       ),
-     ).toBe("not-placeable");
+       await page.evaluate(() => {
+         const el = document.querySelector("[data-ts-cell]");
+         return el instanceof HTMLButtonElement &&
+           !el.hasAttribute("onclick")
+           ? "button-no-native"
+           : "other";
+       }),
+     ).toBe("button-no-native");
 
      // Yanlış onay: başlangıç kolları çözüm dışı → N/4 ışığı.
      await latch.click();
@@ -536,51 +544,34 @@ describe.skipIf(!RUN)("TetroSlot e2e — 3 mod × 3 kademe", () => {
      expect(await page.locator("[data-ts-next]").count()).toBe(1);
    }, 60000);
 
-   test("AK-2.x: sayim mandalı — parça yokken pasif, 4 parça + onay; undo kol serbest bırakır", async () => {
+   test("AK-2.x: sayim Onayla-düz — Onayla hep açık, yanlış → N/4, doğru yol → zafer", async () => {
      const page = await newPage({ coins: 0 });
      const start = await launch(page, "Sayım", "Kolay");
      const latch = page.locator("[data-ts-latch]");
 
-     // Parça yokken: onay pasif (disabled), undo sahne-içi disabled.
-     expect(await latch.evaluate((el) => el.hasAttribute("disabled"))).toBe(true);
-     expect(await page.locator("[data-ts-undo]").count()).toBe(1);
-     expect(await page.locator("[data-ts-undo]").isDisabled()).toBe(true);
-
-     // Sınır dışı place → out-of-bounds, state değişmez.
-     const oob = await page.evaluate(
-       () =>
-         (window as unknown as { __tetroslot: Bridge }).__tetroslot.place(-1, 0),
-     );
-     expect(oob).toBe("out-of-bounds");
-     expect((await snap(page)).placed).toHaveLength(0);
-
-     // 1. adım: yerleştir → onay hâlâ pasif (1/4).
-     const steps = start.solutionPaths[0]!.steps;
-     await applyStep(page, steps[0]!);
-     const after0 = await snap(page);
-     expect(after0.placed).toHaveLength(1);
-     expect(after0.moves).toBeGreaterThanOrEqual(1);
-     expect(await latch.evaluate((el) => el.hasAttribute("disabled"))).toBe(true);
-     // Sahne-içi undo etkinleşti.
-     expect(await page.locator("[data-ts-undo]").isDisabled()).toBe(false);
-     await page.locator("[data-ts-undo]").click();
-     expect((await snap(page)).placed).toHaveLength(0);
-
-     // 4 parça + Onayla → zafer (doğru yol).
-     for (const step of steps) await applyStep(page, step);
-     const full = await snap(page);
-     expect(full.placed).toHaveLength(4);
-     expect(full.phase).toBe("playing"); // onay gerek
+     // Latch hep açık (0 parça yerleşikken bile; K24 — kapı yok).
      expect(await latch.evaluate((el) => el.hasAttribute("disabled"))).toBe(false);
+
+     // Yanlış onay: başlangıç kolları çözüm dışı → N/4 ışığı, tahta boş.
      await latch.click();
-     await page.waitForFunction(
-       () =>
-         (window as unknown as { __tetroslot: Bridge }).__tetroslot.getSnapshot()
-           .phase === "victory",
-     );
+     const wrong = await snap(page);
+     expect(wrong.phase).toBe("playing");
+     expect(wrong.wrongConfirms).toBe(1);
+     expect(wrong.moves).toBe(1);
+     expect(wrong.wrongMatch).not.toBeNull();
+     expect(wrong.wrongMatch!).toBeLessThanOrEqual(3);
+     expect(wrong.placed).toHaveLength(0);
+     await page.waitForSelector("[data-ts-wrong]");
+     expect(await page.locator("[data-ts-wrong]").innerText()).toContain("/4 kol doğru");
+
+     // Doğru yol: kolları adaylara getir + Onayla → 4 parça tek geçişte yerleşir.
+     const steps = start.solutionPaths[0]!.steps;
+     for (const step of steps) await applyStep(page, step);
+     await latch.click();
      const won = await snap(page);
      expect(won.phase).toBe("victory");
-     expect(won.wrongConfirms).toBe(0);
+     expect(won.placed).toHaveLength(4);
+     expect(won.wrongConfirms).toBe(1);
      await page.waitForSelector(".level-end", { timeout: 5000 });
      expect(await page.locator("[data-ts-next]").count()).toBe(1);
    }, 60000);
@@ -601,13 +592,17 @@ describe.skipIf(!RUN)("TetroSlot e2e — 3 mod × 3 kademe", () => {
      const label = (await page.locator("[data-ts-confirm]").innerText()).toLowerCase();
      expect(label.replace(/i̇/g, "i")).toContain("yerleştir");
 
-     // 1. adımı yerleştir → aktif kol 1; undo yok (yalnız sayim).
+     // 1. adımı yerleştir → aktif kol 1; sahne-içi undo yok (K24-rev).
      const step0 = start.solutionPaths[0]!.steps[0]!;
      await applyStep(page, step0);
      const after0 = await snap(page);
      expect(after0.activeReel).toBe(1);
      expect(after0.placed[0]!.locked).toBe(true);
      expect(await page.locator("[data-ts-undo]").count()).toBe(0);
+
+      // K25: YERLEŞTİR col-major — ilk parça 0. sütunda (sol kenar),
+      // feasibility aynen; doomed senkronu yalnız derinlik 2'de bulunur.
+      expect(after0.placed[0]!.col).toBe(0);
 
      // Kalan adımlar (step0 yerleştirildi): placeNext×3 → otomatik zafer.
      // (solve yeniden değil — ilk adım zaten uygulandı.)
@@ -683,7 +678,7 @@ describe.skipIf(!RUN)("TetroSlot e2e — 3 mod × 3 kademe", () => {
      expect(end.phase).toBe("victory");
    }, 60000);
 
-   test("AK-4.1: sayim modu — hücreler gizli, toplamlar görünür", async () => {
+   test("AK-4.1: sayim modu — hücreler gizli, toplamlar satranç düzeninde", async () => {
     const page = await newPage({ coins: 0 });
     const start = await launch(page, "Sayım", "Kolay");
     expect(start.mode).toBe("sayim");
@@ -691,8 +686,26 @@ describe.skipIf(!RUN)("TetroSlot e2e — 3 mod × 3 kademe", () => {
     expect(start.colSums).toHaveLength(start.boardSize);
     expect(start.rowSums.reduce((a, b) => a + b, 0)).toBe(16);
     expect(start.colSums.reduce((a, b) => a + b, 0)).toBe(16);
-    // UI: hedef hücre vurgusu yok (showSiluet=false) ama chip'ler var.
+    // UI: hedef hücre vurgusu yok (showSiluet=false) ama satranç chip'leri var.
     expect(await page.locator("[data-ts-sums]").count()).toBe(1);
+    expect(await page.locator("[data-ts-row-sum]").count()).toBe(start.boardSize);
+    expect(await page.locator("[data-ts-col-sum]").count()).toBe(start.boardSize);
+    // Köşe Σ: sol üstte, satır/sütun chip'leri dışarıda.
+    expect(await page.locator(".ts-sum--corner").count()).toBe(1);
+    const wrapBox = (await page.locator("[data-ts-sums]").boundingBox())!;
+    const boardBox = (await page.locator("[data-ts-board]").boundingBox())!;
+    const cell00 = (await page.locator("[data-ts-cell='0,0']").boundingBox())!;
+    // Chip ızgarası tahtanın sağında: sol chip sütunu + tahta = 6 sütun.
+    expect(cell00.x).toBeGreaterThan(wrapBox.x);
+    // Satır toplamı sol başında, hücre satır merkezi hizalı (±5px —
+    // tahtanın 6px padding'i track eşitliğini ±4.75 kaydırır).
+    const rowBox = (await page.locator("[data-ts-row-sum='0']").boundingBox())!;
+    expect(rowBox.x + rowBox.width / 2).toBeLessThan(boardBox.x);
+    expect(Math.abs(rowBox.y + rowBox.height / 2 - (cell00.y + cell00.height / 2))).toBeLessThanOrEqual(5);
+    // Sütun toplamı üst başında, sütun merkezi hizalı (±5px).
+    const colBox = (await page.locator("[data-ts-col-sum='0']").boundingBox())!;
+    expect(colBox.y + colBox.height).toBeLessThan(boardBox.y);
+    expect(Math.abs(colBox.x + colBox.width / 2 - (cell00.x + cell00.width / 2))).toBeLessThanOrEqual(5);
     const targets = await page.locator("[data-ts-cell-target=true]").count();
     expect(targets).toBe(0);
   }, 60000);

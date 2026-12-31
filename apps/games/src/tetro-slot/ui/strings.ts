@@ -10,7 +10,6 @@ export const STR = {
   hint: "İpucu",
   hintName: "Parçayı Göster",
   restart: "Yeniden",
-  undo: "Geri Al",
   exit: "Çıkış",
   next: "Sonraki",
   skip: "Geç",
@@ -18,7 +17,6 @@ export const STR = {
   victory: "Silüet tamamlandı!",
   confirm: "Onayla",
   place: "Yerleştir",
-  confirmDisabled: "Dört parça yerleşince Onayla etkinleşir",
   /** Yanlış onay Mastermind ışığı (K19). */
   wrongMatch: (n: number) => `${n}/4 kol doğru`,
   wrongConfirm: "Tam eşleşme değil — parçaları kontrol et",
@@ -30,9 +28,10 @@ export const STR = {
   spinDown: (reel: number) => `${reel + 1}. kol adayı aşağı`,
   siluetHint:
     "Yeşil silüeti kafında dört parçaya ayır; kolları doğru varyantlara getir ve Onayla'ya bas",
-  sayimHint: "Satır/sütun toplamlarına uyan silüeti doldur; Onayla'ya bas",
+  sayimHint:
+    "Satır/sütun toplamlarına uyan silüeti kafında kolları doğru varyantlara getir ve Onayla'ya bas",
   siraHint:
-    "Kollar sırayla kullanılır (1→4); Yerleştir parçayı otomatik yerleştirir",
+    "Kollar sırayla kullanılır (1→4); Yerleştir parçayı soldan sağa, yukarıdan aşağıya otomatik yerleştirir",
 } as const;
 
 function modeHint(mode: TetroMode): string {
@@ -56,7 +55,7 @@ export const TUTORIAL: Record<TetroMode, { title: string; steps: readonly string
     title: "Sayım",
     steps: [
       "Silüet gizli; kenarlardaki satır/sütun toplamları hedefin büyüklüğünü söyler.",
-      "Toplamları tutarak parçaları yerleştir; dört parça yerleşince Onayla'ya bas.",
+      "Toplamlara uyan silüeti kafında dört parçaya ayır; kolları doğru varyantlara getir ve Onayla'ya bas — parçalar tek tek yerleşir.",
     ],
   },
   sira: {

@@ -43,25 +43,42 @@ describe("DilliDüdük — çözülebilirlik garantisi (SC-1)", () => {
     }
   });
 
-  test("dil seçimi (K15): 2 çarklı seçimler 3 modda çözülebilir (oynanan dil dahil/hariç)", () => {
-    const pairs = [
-      ["tr", "en"],
-      ["tr", "ru"],
-      ["en", "ru"],
-      ["en", "tr"],
-    ] as const;
-    for (const langs of pairs) {
+  test("K17: slot konfigürasyonları (2 slot + boş, 1 slot, boşluklu) çözülebilir", () => {
+    const configs: Array<readonly ("tr" | "en" | "ru" | null)[]> = [
+      ["tr", "en", null],
+      ["tr", null, "ru"],
+      ["en", "ru", null],
+      ["en", null, "tr"],
+      [null, "tr", "en"],
+      ["tr", null, null], // yalnız kaynak → kilit kuralı + koruma
+      ["en", null, null], // yalnız serbest slot
+      [null, null, null], // tümü boş → zafer yok (koruma)
+    ];
+    for (const slots of configs) {
       for (const mode of ["kasa", "dinle", "anlam"] as const) {
         for (const seed of [5, 17, 29]) {
-          const start = createDilli(mode, "orta", 0, "tr", mulberry32(seed), langs);
-          expect(start.reels).toHaveLength(2);
-          const locked = start.reels.filter((r) => r.locked);
-          const expectLocked = mode !== "anlam" && (langs as readonly string[]).includes("tr");
-          expect(locked).toHaveLength(expectLocked ? 1 : 0);
-          if (expectLocked) expect(locked[0]!.lang).toBe("tr");
+          const start = createDilli(mode, "orta", 0, "tr", mulberry32(seed), slots);
+          expect(start.slots.map((s) => s?.lang ?? null)).toEqual([...slots]);
+          const activeCount = slots.filter((s) => s !== null).length;
+          if (activeCount === 0) {
+            // Tümü boş: ipucu yok, onay zafer üretmez.
+            expect(hintFor(start)).toBeNull();
+            expect(confirm(start).phase).toBe("playing");
+            continue;
+          }
+          const freeCount = slots.filter(
+            (s) => s !== null && !(mode !== "anlam" && s === "tr"),
+          ).length;
+          if (freeCount === 0) {
+            // Yalnız kaynak slot: hiza "tam" ama koruma geçer.
+            expect(start.par).toBe(0);
+            expect(confirm(start).phase).toBe("playing");
+            continue;
+          }
           const end = solveWithHints(start);
-          expect(end.phase, `${mode}/${langs.join("-")}/${seed}`).toBe("victory");
+          expect(end.phase, `${mode}/${slots.join("-")}/${seed}`).toBe("victory");
           expect(end.moves).toBe(end.par);
+          expect(end.stars).toBe(3);
         }
       }
     }
@@ -76,9 +93,9 @@ describe("DilliDüdük — çözülebilirlik garantisi (SC-1)", () => {
           let s = createDilli(mode, tier, 0, "en", mulberry32(seed));
           const taps = Math.floor(rng() * 7);
           for (let t = 0; t < taps && s.phase === "playing"; t++) {
-            const reel = Math.floor(rng() * s.reels.length);
+            const slot = Math.floor(rng() * s.slots.length);
             const dir = rng() < 0.5 ? 1 : -1;
-            s = rotate(s, reel, dir as 1 | -1);
+            s = rotate(s, slot, dir as 1 | -1);
           }
           if (s.phase === "victory") continue;
           const end = solveWithHints(s);

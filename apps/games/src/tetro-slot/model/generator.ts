@@ -14,10 +14,10 @@
  * çeldirici … zor 1 + 4). Zafer geometrik karar (K19/K20) — yol sayısı
  * doğruluğu değil yalnız ipucu çeşitliliğini etkiler.
  *
- * K22 (2026-12-30): `spatialOrder` çözüm yolunu soldan sağa (bant: cx
- * farkı ≤ 1, bant içi yukarıdan aşağıya) dizer + hintPaths slot-permutasyon
- * dedupe'sı; solver/runtime değişmez (K19/K20 kararları solutionPaths'e
- * bakmaz).
+ * K22 (2026-12-30, rev: zincir bant): `spatialOrder` çözüm yolunu soldan
+ * sağa dizer — bant kuralı zincir (ardışık cx farkı ≤ 1 → aynı bant),
+ * bant içi yukarıdan aşağıya + hintPaths slot-permutasyon dedupe'sı;
+ * solver/runtime değişmez (K19/K20 kararları solutionPaths'e bakmaz).
  *
  * Solver generator'a bağımlı DEĞİLDİR (§6.6); kabul/reddedme burada.
  */
@@ -137,11 +137,12 @@ function decoyPool(solShapes: readonly TetroVariant[], rng: () => number): Tetro
 const MAX_TILINGS = 8;
 
 /**
- * K22 — uzamsal slot sırası: çözüm yolundaki 4 parçayı gelecekleri kutuya
- * göre **soldan sağa** diz; yatay merkezleri yakın (cx farkı ≤ 1)se aynı
- * bant sayılır, bant içinde **yukarıdan aşağıya** (cy) sıralanır. Bant içi
- * cx azalabilir (bant cx'ten sıralanır, ilk elemandan ≤ 1 farkla genişler);
- * bant sınırları deterministtir: cx sırası + ilk elemandan ≤ 1 fark.
+ * K22 — uzamsal slot sırası (zincir bant): çözüm yolundaki 4 parçayı
+ * gelecekleri kutuya göre **soldan sağa** diz. Bant kuralı **zincir**:
+ * ardışık iki parçanın cx farkı ≤ 1 ise aynı bant, farklıysa yeni bant
+ * (bant cx'ten ≤ 1 azalabilir — doğal okuma). Bantlar `cx` artan; bant
+ * içi `cy` (yukarıdan aşağıya) artan (eşitlikte cx). Bant sınırları
+ * deterministtir: zincir fark + cy sıralaması.
  */
 function spatialOrder(path: readonly SolvedPlacement[]): SolvedPlacement[] {
   const boxes = path.map((p) => {
@@ -151,7 +152,7 @@ function spatialOrder(path: readonly SolvedPlacement[]): SolvedPlacement[] {
     return { p, cx: 2 * p.col + maxC, cy: 2 * p.row + maxR };
   });
   boxes.sort((a, b) => a.cx - b.cx || a.cy - b.cy);
-  // Bant: cx farkı ≤ 1 → aynı x; bant içinde cy (yukarı→aşağı), eşitlikte cx.
+  // Zincir bant: ardışık cx farkı ≤ 1 → aynı bant; bant içi cy (yukarı→aşağı).
   const out: { p: SolvedPlacement; cx: number; cy: number }[] = [];
   let band: typeof boxes = [];
   const flush = (): void => {
@@ -159,7 +160,7 @@ function spatialOrder(path: readonly SolvedPlacement[]): SolvedPlacement[] {
     out.push(...band);
   };
   for (const box of boxes) {
-    if (band.length > 0 && box.cx - band[0]!.cx > 1) {
+    if (band.length > 0 && box.cx - band[band.length - 1]!.cx > 1) {
       flush();
       band = [];
     }
@@ -239,7 +240,7 @@ export function generateLevel(
       })),
     }));
 
-    // par = ilk yolun toplam kol adımı + 1 mandal / + 4 yerleştir.
+    // par = ilk yolun toplam kol adımı + 1 mandal (siluet/sayim) / + 4 yerleştir (sira).
     let steps = 0;
     for (const step of solutionPaths[0]!.steps) {
       const reel = reels[step.reel]!;

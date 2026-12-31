@@ -2,7 +2,7 @@
  * index — TetroSlotModule: IGameModule + tetromino kaplama motoru (SPEC K1–K18).
  *
  * - Modlar: `siluet` (yeşil hedef) · `sayim` (satır/sütun toplamları) ·
- *   `sira` (sıralı kol 0→3, undo sırayı açar).
+ *   `sira` (sıralı kol 0→3, YERLEŞTİR otomatik yerleştirir).
  * - Model saf (`model/`), UI DOM (`ui/`). Oyuncu parça döndürmez (K17).
  * - Kayıp yok; zaferde tek `saveRequested {mode,tier,levelNo+1,completed:true}`.
  */
@@ -23,13 +23,11 @@ import {
   confirm,
   createTetro,
   hintFor,
-  place,
   placeNext,
   resetBoard,
   rotateReel,
   selectReel,
   toSnapshot,
-  undo,
   type TetroState,
 } from "./model/game";
 import type { TetroHintType } from "./model/hints";
@@ -37,7 +35,6 @@ import type {
   TetroApi,
   TetroCheckpointPayload,
   TetroMode,
-  TetroPlaceError,
   TetroSnapshot,
   TetroTier,
 } from "./model/types";
@@ -47,7 +44,6 @@ export type {
   TetroCheckpointPayload,
   TetroMode,
   TetroPhase,
-  TetroPlaceError,
   TetroSolutionPath,
   TetroSolutionStep,
   TetroSnapshot,
@@ -72,13 +68,11 @@ export {
   createTetro,
   hintFor,
   isSolved,
-  place,
   placeNext,
   resetBoard,
   rotateReel,
   selectReel,
   toSnapshot,
-  undo,
 } from "./model/game";
 export { levelScore, starsForMoves } from "./model/scoring";
 
@@ -162,23 +156,12 @@ export class TetroSlotModule extends ModuleLifecycle implements TetroApi {
     this.applyState(selectReel(this.session, reel));
   }
 
-  place(row: number, col: number): TetroPlaceError | null {
-    if (this.showTutorial) return null;
-    const { state, error } = place(this.session, row, col);
-    if (!error) this.applyState(state);
-    return error;
-  }
-
-  undo(): void {
-    this.applyState(undo(this.session));
-  }
-
   confirm(): void {
     if (this.showTutorial) return;
     this.applyState(confirm(this.session));
   }
 
-  /** Sıra: YERLEŞTİR (K20) — feasibility-aware otomatik yerleşim. */
+  /** Sıra: YERLEŞTİR (K20/K25) — feasibility-aware otomatik yerleşim. */
   placeNext(): void {
     if (this.showTutorial) return;
     this.applyState(placeNext(this.session));

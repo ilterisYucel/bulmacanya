@@ -96,7 +96,7 @@ describe("tetro-slot generator — makara garantisi + çözüm yolları (K17/K18
     }
   });
 
-  test("K22: her yol soldan sağa (bant: cx farkı ≤ 1), bant içi yukarıdan aşağıya", () => {
+  test("K22: zincir bant — ardışık cx farkı ≤ 1 aynı bant, bant içi cy artan", () => {
     for (const tier of ["kolay", "orta", "zor"] as const) {
       for (const seed of SEEDS) {
         const level = generateLevel(tier, mulberry32(seed))!;
@@ -109,18 +109,26 @@ describe("tetro-slot generator — makara garantisi + çözüm yolları (K17/K18
             const maxC = Math.max(...cells.map((c) => c[1]));
             return { cx: 2 * step.col + maxC, cy: 2 * step.row + maxR };
           });
-          // Bant kuralı: parçalar soldan sağa dizilir — bant cx'ten sıralanır;
-          // bant içi cx ≤ 1 azalabilir (bant ilk elemandan ≤ 1 farkla genişler).
-          for (const box of boxes) {
-            expect(box.cx).toBeGreaterThanOrEqual(0);
-            expect(box.cx - boxes[0]!.cx).toBeGreaterThanOrEqual(-1);
+          // Zincir bant (K22 rev): ardışık iki parçanın cx farkı ≤ 1 → aynı
+          // bant; > 1 → yeni bant. Bantlar cx'ten monotom artar; bant içi
+          // cy artan (yukarı→aşağı) ve cx farkı ≤ 1.
+          let bandStart = 0;
+          for (let i = 1; i <= boxes.length; i++) {
+            const isBandStart = i === boxes.length || boxes[i]!.cx - boxes[i - 1]!.cx > 1;
+            if (!isBandStart) continue;
+            // Bant sonu: bant içi cx ≤ 1 + cy artan.
+            for (let k = bandStart + 1; k < i; k++) {
+              expect(boxes[k]!.cx - boxes[bandStart]!.cx).toBeLessThanOrEqual(1);
+              expect(boxes[k]!.cy).toBeGreaterThanOrEqual(boxes[k - 1]!.cy);
+            }
+            bandStart = i;
           }
-          for (let i = 1; i < boxes.length; i++) {
-            const prev = boxes[i - 1]!;
-            const cur = boxes[i]!;
-            // Bant içi sıra (cx ≤ 1 fark) → yukarıdan aşağıya.
-            if (cur.cx - prev.cx <= 1) {
-              expect(cur.cy, `tier=${tier} seed=${seed}`).toBeGreaterThanOrEqual(prev.cy);
+          // Bant başları cx'ten monotom artar (yeni bant öncekinin sağındadır).
+          let prevBandCx = boxes[0]!.cx;
+          for (let b = 1; b < boxes.length; b++) {
+            if (boxes[b]!.cx - boxes[b - 1]!.cx > 1) {
+              expect(boxes[b]!.cx).toBeGreaterThan(prevBandCx);
+              prevBandCx = boxes[b]!.cx;
             }
           }
         }

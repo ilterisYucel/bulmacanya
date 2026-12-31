@@ -1,11 +1,14 @@
 /**
- * DilliDudukStage — DilliDüdük oyun sahnesi (SPEC K3/K5/K6/K11 + K14 UI).
+ * DilliDudukStage — DilliDüdük oyun sahnesi (SPEC K3/K5/K6/K11 + K14/K17 UI).
  *
- * Kasa çerçevesi + LCD ipucu paneli + mandal; dil çarkları (dikey sürükle =
- * döndür, yaylanarak oturur; görünmez ▲▼ dokunma bölgeleri erişilebilirlik
- * için), megafon (bundle MP3) ve anlam butonu çark altı aksiyon satırında;
- * WebAudio tik/açılış akoru. GameScreen + HintSheet + LevelEndModal +
- * moda özel TutorialModal.
+ * K17: ekran daima 3 slot (1/3 genişlik sütunlar); dil seçimi her slotun
+ * üstündeki seçicilerle oyun içinde yapılır (boşaltılabilir); kaynak dil LCD
+ * panelinden değiştirilir. Kasa Kilidi'nde kaynak slot kelimeyi tekrar
+ * göstermez (placeholder), Düdük Dinle mevcut megafon overlay'ini korur.
+ * Anlatım/meta mesajları kasa içi durum şeridinde (düz ekranda metin yok).
+ *
+ * Kasa çerçevesi + LCD ipucu paneli + mandal; dikey sürükle = döndür;
+ * megafon (bundle MP3) + anlam butonu çark altı aksiyon satırında.
  */
 import {
   useEffect,
@@ -14,7 +17,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { levelCoinReward } from "@bulmacanya/shared";
+import { levelCoinReward, LANGUAGES, type Language } from "@bulmacanya/shared";
 import { GameScreen, type GameAction, type GameStat } from "../../shared/GameScreen";
 import { LevelEndModal, useEndDelay } from "../../shared/LevelEndModal";
 import { HintSheet, HintSheetButton } from "../../shared/HintSheet";
@@ -78,7 +81,7 @@ export function DilliDudukStage({ api }: { api: DilliApi }) {
     snapshot.par,
   ]);
 
-  // Yanlış mandal onayı: sarsıntı + hata sesi + kısa mesaj (K16).
+  // Yanlış mandal onayı: sarsıntı + hata sesi + kısa mesaj (K16, kasa içi şerit K17.7).
   useEffect(() => {
     if (snapshot.wrongConfirms <= prevWrongRef.current) {
       prevWrongRef.current = snapshot.wrongConfirms;
@@ -136,26 +139,26 @@ export function DilliDudukStage({ api }: { api: DilliApi }) {
     `${STR.stars}: ${snapshot.stars}/3`,
   ];
 
-  const spin = (reel: number, delta: -1 | 1) => {
+  const spin = (slot: number, delta: -1 | 1) => {
     setMeaningReel(null);
     playTick();
-    api.rotate(reel, delta);
+    api.rotate(slot, delta);
   };
 
-  const dragSpin = (reel: number, steps: number) => {
+  const dragSpin = (slot: number, steps: number) => {
     setMeaningReel(null);
     const dir: -1 | 1 = steps > 0 ? 1 : -1;
     for (let i = 0; i < Math.abs(steps); i++) {
       playTick();
-      api.rotate(reel, dir);
+      api.rotate(slot, dir);
     }
   };
 
-  // Ortak ipucu mekanizması: işaretli çark hedef kelimeye döner, orada
-  // kilitlenir (model rotate'da sabitler); chip/yön metni yok — çark yanar.
-  const hintReelIdx = snapshot.hintReel;
+  // Ortak ipucu mekanizması: işaretli slot hedef kelimeye döner, orada
+  // kilitlenir (model rotate'da sabitler); çark yanar.
+  const hintSlotIdx = snapshot.hintReel;
   const hintReelState =
-    hintReelIdx !== null ? (snapshot.reels[hintReelIdx] ?? null) : null;
+    hintSlotIdx !== null ? (snapshot.slots[hintSlotIdx]?.reel ?? null) : null;
   useHintSpin({
     active:
       playing &&
@@ -166,15 +169,41 @@ export function DilliDudukStage({ api }: { api: DilliApi }) {
     count: hintReelState?.words.length ?? 1,
     dir: snapshot.hintDir,
     step: (dir) => {
-      if (hintReelIdx !== null) spin(hintReelIdx, dir);
+      if (hintSlotIdx !== null) spin(hintSlotIdx, dir);
     },
   });
+
+  // Slot dil seçicisi seçenekleri: Boş + bu slotun dili + diğer slotlarda
+  // kullanılmayan diller (K17.2).
+  const usedLangs = new Set(
+    snapshot.slots.map((s) => s.lang).filter((l): l is Language => l !== null),
+  );
+  const activeCount = snapshot.slots.filter((s) => s.reel !== null).length;
+
+  // Kaynak (oynanan) dil seçici — LCD panel içinde (K17.4).
+  const sourceSelect = (
+    <select
+      className="dd-source"
+      data-dd-source-lang
+      aria-label={STR.sourceLangLabel}
+      value={snapshot.playerLang}
+      disabled={!playing}
+      onChange={(e) => api.setPlayerLang(e.target.value as Language)}
+    >
+      {LANGUAGES.map((lang) => (
+        <option key={lang} value={lang} lang={lang}>
+          {LANG_LABEL[lang]}
+        </option>
+      ))}
+    </select>
+  );
 
   const clueData = snapshot.clue;
   let clue: ReactNode;
   if (clueData.kind === "word") {
     clue = (
       <div className="dd-clue dd-clue--word" data-dd-clue="word">
+        {sourceSelect}
         <span className="dd-clue__label">{STR.clueWordLabel}</span>
         <span className="dd-clue__word" data-dd-clue-word>
           {clueData.text}
@@ -203,11 +232,13 @@ export function DilliDudukStage({ api }: { api: DilliApi }) {
           <GameIcon name="sound-on" size={26} />
         </button>
         <span className="dd-clue__label">{STR.clueAudioLabel}</span>
+        {sourceSelect}
       </div>
     );
   } else {
     clue = (
       <div className="dd-clue dd-clue--gloss" data-dd-clue="gloss">
+        {sourceSelect}
         <span className="dd-clue__label">{STR.clueGlossLabel}</span>
         <span className="dd-clue__gloss" data-dd-clue-gloss>
           {clueData.text}
@@ -250,86 +281,135 @@ export function DilliDudukStage({ api }: { api: DilliApi }) {
             </button>
           </div>
 
-          <div className="dd-reels" data-dd-reels data-dd-count={snapshot.reels.length}>
-            {snapshot.reels.map((reel, r) => {
-              const n = reel.words.length;
-              const current = reel.words[reel.index]!;
-              const hidden = snapshot.mode === "dinle" && reel.locked;
-              const showHit = reel.matched && (snapshot.mode !== "anlam" || solvedNow);
-              const isHint = snapshot.hintReel === r;
-              const meaningOpen = meaningReel === r;
-              const langLabel = LANG_LABEL[reel.lang];
+          {/* K17.1: daima 3 sütun — aktif sayısından bağımsız. */}
+          <div className="dd-reels" data-dd-reels data-dd-count={activeCount}>
+            {snapshot.slots.map((slot, s) => {
+              const reel = slot.reel;
+              const isSourceCard = reel !== null && reel.source && snapshot.mode === "kasa";
+              const langLabel = reel ? LANG_LABEL[reel.lang] : "";
               return (
-                <div
-                  key={reel.lang}
-                  className={`dd-reel${reel.locked ? " is-locked" : ""}${showHit ? " is-matched" : ""}${isHint ? " is-hint" : ""}`}
-                  data-dd-reel={r}
-                  data-dd-lang={reel.lang}
-                  data-dd-matched={reel.matched ? "true" : "false"}
-                  data-dd-locked={reel.locked ? "true" : "false"}
-                  data-dd-index={reel.index}
-                  data-dd-target-index={reel.targetIndex}
-                  aria-label={STR.reelLabel(langLabel)}
-                >
-                  <span className="dd-reel__lang" lang={reel.lang}>
-                    {langLabel}
-                  </span>
-                  <SlotReel
-                    count={n}
-                    index={reel.index}
-                    rowHeight="var(--dd-row)"
-                    rowClassName="dd-row"
-                    currentStyle={{ "--dd-scale": wordScale(current) } as CSSProperties}
-                    dataPrefix="dd"
-                    reelIndex={r}
-                    ariaUp={STR.spinUp(langLabel)}
-                    ariaDown={STR.spinDown(langLabel)}
-                    disabled={!playing || reel.locked}
-                    onStep={(dir) => spin(r, dir)}
-                    onDragSteps={(steps) => dragSpin(r, steps)}
-                    overlay={
-                      hidden ? (
-                        <button
-                          type="button"
-                          className="dd-word dd-word--hidden"
-                          data-dd-clue-audio={r}
-                          aria-label={STR.listenWord}
-                          onClick={() => playAudio(reel.audioKeys[reel.index]!)}
-                        >
-                          <GameIcon name="sound-on" size={22} />
-                        </button>
-                      ) : undefined
+                <div className="dd-slot" data-dd-slot={s} key={s}>
+                  <select
+                    className="dd-slot__lang"
+                    data-dd-slot-lang={s}
+                    aria-label={STR.slotLang(s)}
+                    value={slot.lang ?? ""}
+                    disabled={!playing}
+                    onChange={(e) =>
+                      api.setSlotLang(
+                        s,
+                        e.target.value === "" ? null : (e.target.value as Language),
+                      )
                     }
-                    renderRow={(offset) => (
-                      <span className="dd-word">
-                        {reel.words[(((reel.index + offset) % n) + n) % n]}
-                      </span>
-                    )}
-                  />
-                  <div className="dd-reel__actions">
-                    {!hidden && (
-                      <button
-                        type="button"
-                        className="dd-act dd-act--mega"
-                        data-dd-audio={r}
-                        aria-label={STR.wordAudio(current, langLabel)}
-                        onClick={() => playAudio(reel.audioKeys[reel.index]!)}
-                      >
-                        <GameIcon name="sound-on" size={18} />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className={`dd-act dd-act--meaning${meaningOpen ? " is-open" : ""}`}
-                      data-dd-meaning={r}
-                      aria-label={STR.wordMeaning(current)}
-                      aria-expanded={meaningOpen}
-                      disabled={hidden}
-                      onClick={() => setMeaningReel(meaningOpen ? null : r)}
+                  >
+                    <option value="">{STR.empty}</option>
+                    {LANGUAGES.filter(
+                      (l) => slot.lang === l || !usedLangs.has(l),
+                    ).map((l) => (
+                      <option key={l} value={l} lang={l}>
+                        {LANG_LABEL[l]}
+                      </option>
+                    ))}
+                  </select>
+
+                  {reel === null ? (
+                    <div className="dd-slot__empty" data-dd-empty={s}>
+                      <span>{STR.emptySlot}</span>
+                    </div>
+                  ) : isSourceCard ? (
+                    /* K17.5 kasa: kaynak kelime LCD'de — yuvada tekrar etmez. */
+                    <div
+                      className="dd-reel dd-reel--source"
+                      data-dd-reel={s}
+                      data-dd-lang={reel.lang}
+                      data-dd-source-slot="true"
+                      aria-label={STR.sourceSlot(langLabel)}
                     >
-                      ?
-                    </button>
-                  </div>
+                      <GameIcon name="lock" size={20} />
+                      <span className="dd-reel__lang">{STR.source}</span>
+                    </div>
+                  ) : (
+                    (() => {
+                      const n = reel.words.length;
+                      const current = reel.words[reel.index]!;
+                      const hidden = snapshot.mode === "dinle" && reel.locked;
+                      const showHit =
+                        reel.matched && (snapshot.mode !== "anlam" || solvedNow);
+                      const isHint = snapshot.hintReel === s;
+                      const meaningOpen = meaningReel === s;
+                      return (
+                        <div
+                          className={`dd-reel${reel.locked ? " is-locked" : ""}${showHit ? " is-matched" : ""}${isHint ? " is-hint" : ""}`}
+                          data-dd-reel={s}
+                          data-dd-lang={reel.lang}
+                          data-dd-matched={reel.matched ? "true" : "false"}
+                          data-dd-locked={reel.locked ? "true" : "false"}
+                          data-dd-index={reel.index}
+                          data-dd-target-index={reel.targetIndex}
+                          aria-label={STR.reelLabel(langLabel)}
+                        >
+                          <SlotReel
+                            count={n}
+                            index={reel.index}
+                            rowHeight="var(--dd-row)"
+                            rowClassName="dd-row"
+                            currentStyle={
+                              { "--dd-scale": wordScale(current) } as CSSProperties
+                            }
+                            dataPrefix="dd"
+                            reelIndex={s}
+                            ariaUp={STR.spinUp(langLabel)}
+                            ariaDown={STR.spinDown(langLabel)}
+                            disabled={!playing || reel.locked}
+                            onStep={(dir) => spin(s, dir)}
+                            onDragSteps={(steps) => dragSpin(s, steps)}
+                            overlay={
+                              hidden ? (
+                                <button
+                                  type="button"
+                                  className="dd-word dd-word--hidden"
+                                  data-dd-clue-audio={s}
+                                  aria-label={STR.listenWord}
+                                  onClick={() => playAudio(reel.audioKeys[reel.index]!)}
+                                >
+                                  <GameIcon name="sound-on" size={22} />
+                                </button>
+                              ) : undefined
+                            }
+                            renderRow={(offset) => (
+                              <span className="dd-word">
+                                {reel.words[(((reel.index + offset) % n) + n) % n]}
+                              </span>
+                            )}
+                          />
+                          <div className="dd-reel__actions">
+                            {!hidden && (
+                              <button
+                                type="button"
+                                className="dd-act dd-act--mega"
+                                data-dd-audio={s}
+                                aria-label={STR.wordAudio(current, langLabel)}
+                                onClick={() => playAudio(reel.audioKeys[reel.index]!)}
+                              >
+                                <GameIcon name="sound-on" size={18} />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className={`dd-act dd-act--meaning${meaningOpen ? " is-open" : ""}`}
+                              data-dd-meaning={s}
+                              aria-label={STR.wordMeaning(current)}
+                              aria-expanded={meaningOpen}
+                              disabled={hidden}
+                              onClick={() => setMeaningReel(meaningOpen ? null : s)}
+                            >
+                              ?
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()
+                  )}
                 </div>
               );
             })}
@@ -337,7 +417,8 @@ export function DilliDudukStage({ api }: { api: DilliApi }) {
 
           {meaningReel !== null &&
             (() => {
-              const reel = snapshot.reels[meaningReel];
+              const slot = snapshot.slots[meaningReel];
+              const reel = slot?.reel;
               if (!reel) return null;
               if (snapshot.mode === "dinle" && reel.locked) return null;
               const word = reel.words[reel.index]!;
@@ -364,15 +445,18 @@ export function DilliDudukStage({ api }: { api: DilliApi }) {
                 </div>
               );
             })()}
-        </div>
 
-        {wrong && (
-          <div className="dd-wrong" data-dd-wrong role="status">
-            {STR.wrongConfirm}
+          {/* K17.7: kasa içi durum şeridi — anlatım + yanlış onay mesajı. */}
+          <div className={`dd-status${wrong ? " is-wrong" : ""}`} data-dd-status>
+            {wrong ? (
+              <span className="dd-wrong" data-dd-wrong role="status">
+                {STR.wrongConfirm}
+              </span>
+            ) : (
+              <span className="dd-guide">{modeHint(snapshot)}</span>
+            )}
           </div>
-        )}
-
-        <span className="dd-guide">{modeHint(snapshot)}</span>
+        </div>
       </div>
 
       {snapshot.showTutorial && snapshot.phase === "playing" && (

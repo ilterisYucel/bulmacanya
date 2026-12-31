@@ -28,6 +28,13 @@ export const STR = {
   kasaHint: "Çarkları hizala, kelimeyi dinle, mandala bas",
   dinleHint: "Duyduğun kelimeyi bul, hizala, mandala bas",
   anlamHint: "Anlama uyan kelimeyi hizala, mandala bas",
+  /** K17: slot dil seçimi + kaynak dil + boş/kaynak slot. */
+  empty: "Boş",
+  emptySlot: "Boş slot",
+  source: "Kaynak",
+  sourceSlot: (lang: string) => `Kaynak dil yuvası — ${lang}`,
+  sourceLangLabel: "Kaynak dil",
+  slotLang: (slot: number) => `${slot + 1}. slot dili`,
   spinUp: (lang: string) => `${lang} çarkını yukarı çevir`,
   spinDown: (lang: string) => `${lang} çarkını aşağı çevir`,
   wordAudio: (word: string, lang: string) => `${word} — ${lang} telaffuzu`,

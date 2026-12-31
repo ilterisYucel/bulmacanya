@@ -23,7 +23,10 @@ import {
   confirm,
   createDilli,
   hintFor,
+  normalizeSlots,
   rotate,
+  setPlayerLang,
+  setSlotLang,
   toSnapshot,
   type DilliState,
 } from "./model/game";
@@ -33,6 +36,7 @@ import type {
   DilliCheckpointPayload,
   DilliMode,
   DilliSnapshot,
+  DilliSlotLang,
   DilliTier,
 } from "./model/types";
 
@@ -42,6 +46,8 @@ export type {
   DilliClue,
   DilliMode,
   DilliReelSnapshot,
+  DilliSlotSnapshot,
+  DilliSlotLang,
   DilliSnapshot,
   DilliTier,
 } from "./model/types";
@@ -58,11 +64,13 @@ export {
   circularDistance,
   confirm,
   createDilli,
+  DILLI_SLOT_COUNT,
   hintFor,
   isSolved,
-  normalizeLangs,
+  normalizeSlots,
   rotate,
-  toSnapshot,
+  setPlayerLang,
+  setSlotLang,
   wordIn,
 } from "./model/game";
 export { levelScore, starsForMoves } from "./model/scoring";
@@ -72,18 +80,26 @@ export interface DilliHintHost {
   grant(hintType: DilliHintType): Promise<boolean>;
 }
 
+/** Oyun içi dil/config değişimi → hub kalıcı yazar (K17.2/K17.4). */
+export interface DilliConfigChange {
+  slots: DilliSlotLang[];
+  sourceLang: Language;
+}
+
 export interface DilliOptions {
   mode?: DilliMode;
   tier?: DilliTier;
   levelNo?: number;
   seed?: number;
-  /** Oynanan dil (ayarlardan gelir; ipucu/anlam dili, çarkı varsa kilitli). */
+  /** Oynanan/kaynak dil (ayarlardan gelir; ipucu/anlam dili, kasa/dinle'de kilitli). */
   language?: Language;
-  /** Çark dilleri (hub'dan seçilir; en az 2, varsayılan tüm diller). */
-  languages?: readonly Language[];
+  /** Slot dilleri (hub'dan seçilir; varsayılan tüm diller; boş slot `null`). */
+  slots?: readonly DilliSlotLang[];
   hintHost?: DilliHintHost;
   tutorial?: boolean;
   onTutorialDone?: () => void;
+  /** Oyun içi dil değişiminde çağrılır (hub `dilliduduk.slots/sourceLang` yazar). */
+  onConfigChange?: (change: DilliConfigChange) => void;
 }
 
 const BRIDGE_KEY = "__dilliduduk";
@@ -91,13 +107,16 @@ const BRIDGE_KEY = "__dilliduduk";
 export class DilliDudukModule extends ModuleLifecycle implements DilliApi {
   private readonly mode: DilliMode;
   private readonly tier: DilliTier;
-  private readonly playerLang: Language;
-  private readonly languages?: readonly Language[];
+  private playerLang: Language;
+  private slotLangs: DilliSlotLang[];
   private readonly baseSeed: number;
   private readonly hintHost?: DilliHintHost;
   private readonly onTutorialDone?: () => void;
+  private readonly onConfigChange?: (change: DilliConfigChange) => void;
   private levelNo: number;
   private attempt = 0;
+  /** Config değişimi sayaçı — yeniden kurulum tohumu deterministik olsun diye. */
+  private configStep = 0;
   private session!: DilliState;
   private showTutorial: boolean;
   private saved = false;
@@ -122,9 +141,10 @@ export class DilliDudukModule extends ModuleLifecycle implements DilliApi {
     this.baseSeed = options.seed ?? Date.now();
     this.playerLang =
       options.language && LANGUAGES.includes(options.language) ? options.language : "tr";
-    this.languages = options.languages;
+    this.slotLangs = normalizeSlots(options.slots);
     this.hintHost = options.hintHost;
     this.onTutorialDone = options.onTutorialDone;
+    this.onConfigChange = options.onConfigChange;
     this.showTutorial = options.tutorial ?? false;
     this.resetGame();
   }
@@ -155,6 +175,30 @@ export class DilliDudukModule extends ModuleLifecycle implements DilliApi {
   confirm(): void {
     if (this.showTutorial) return;
     this.applyState(confirm(this.session));
+  }
+
+  /** Slot dili seçimi/boşaltma (K17.2): aynı hedefle yeniden kurar. */
+  setSlotLang(slot: number, lang: DilliSlotLang): void {
+    if (this.showTutorial) return;
+    const next = setSlotLang(this.session, slot, lang, this.configRng());
+    if (next === this.session) return;
+    this.session = next;
+    this.slotLangs = next.slots.map((s) => s?.lang ?? null);
+    this.configStep += 1;
+    this.onConfigChange?.({ slots: this.slotLangs, sourceLang: this.playerLang });
+    this.notify();
+  }
+
+  /** Kaynak (oynanan) dil değişimi (K17.4). */
+  setPlayerLang(lang: Language): void {
+    if (this.showTutorial) return;
+    const next = setPlayerLang(this.session, lang, this.configRng());
+    if (next === this.session) return;
+    this.session = next;
+    this.playerLang = lang;
+    this.configStep += 1;
+    this.onConfigChange?.({ slots: this.slotLangs, sourceLang: this.playerLang });
+    this.notify();
   }
 
   async requestHint(type: DilliHintType): Promise<boolean> {
@@ -242,9 +286,14 @@ export class DilliDudukModule extends ModuleLifecycle implements DilliApi {
       this.levelNo,
       this.playerLang,
       mulberry32(seed),
-      this.languages,
+      this.slotLangs,
     );
     this.saved = false;
+  }
+
+  /** Config değişimi yeniden kurulum tohumu (deterministik, K17.6). */
+  private configRng(): () => number {
+    return mulberry32((this.baseSeed + this.configStep * 104729 + 7919) >>> 0);
   }
 
   private applyState(next: DilliState): void {

@@ -25,6 +25,17 @@
       "model": "strata/qwen4-35b-a3b-ad-uncensored-iq3_s"
     }
   },
+  "providers": {
+    "strata": {
+      "models": {
+        "qwen4-35b-a3b-ad-uncensored-iq3_s": {
+          "capabilities": {
+            "input": ["text", "image"]
+          }
+        }
+      }
+    }
+  },
   "commands": {
     "review": {
       "description": "SPEC review'u çalıştır - aynı SPEC dokümanının §A/§B bölümlerini günceller (ayrı KAPANIŞ dokümanı YOK)",

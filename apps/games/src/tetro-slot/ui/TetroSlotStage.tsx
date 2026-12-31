@@ -2,13 +2,14 @@
  * TetroSlotStage — TetroSlot oyun sahnesi (SPEC K1–K21 + K14 UI).
  *
  * Üstte sayım chip'leri; ortada hedef tahtası (siluet: yeşil hücreler,
- * sayim: satır/sütun toplamları); altta tek sırada 5 hücre: 4 kol makarası
+ * sayim: satranç düzeni toplamlar — satır toplamı sol başında, sütun
+ * toplamı üst başında); altta tek sırada 5 hücre: 4 kol makarası
  * (ortak SlotReel — sürükle/bölge = aday çevirme, siluet/sayim'de dokun =
  * kol seç, sira'da aktif kol otomatik) + tam slot boyutunda mod butonu:
  * siluet ONAYLA (hep açık, tiling kontrolü, yanlış → N/4 ışığı) ·
- * sira YERLEŞTİR (feasibility-aware otomatik yerleşim, doomed → şerit +
- * Yeniden Başla) · sayim mandal (4 parça dolunca). Parça tahtaya yalnız
- * sayim'de dokunarak bırakılır; undo yalnız sayim'de.
+ * sayim ONAYLA (hep açık; siluet ile aynı Onayla-düz dalı, K24) ·
+ * sira YERLEŞTİR (col-major feasibility-aware otomatik yerleşim, doomed →
+ * şerit + Yeniden Başla). Hücre dokunuşu/undo yoktur (K24-rev).
  * GameScreen + HintSheet + LevelEndModal + moda özel TutorialModal.
  */
 import { useEffect, useRef, useState } from "react";
@@ -25,7 +26,7 @@ import { HINT_COSTS } from "../model/hints";
 import { variantCells } from "../model/pieces";
 import { levelScore, starsForMoves } from "../model/scoring";
 import type { TetroApi, TetroSnapshot, TetroVariant } from "../model/types";
-import { playOpen, playPlace, playTick, playWrong } from "./sfx";
+import { playOpen, playTick, playWrong } from "./sfx";
 import { STR, TUTORIAL, modeHint } from "./strings";
 import "./tetro-slot.css";
 
@@ -99,8 +100,6 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
   }, [snapshot.phase]);
 
   const playing = snapshot.phase === "playing" && !snapshot.showTutorial;
-  const reelCount = snapshot.reels.length;
-  const allPlaced = snapshot.placed.length >= reelCount;
   const mode = snapshot.mode;
 
   // Yerleşik hücreler: "r,c" → parça kimliği (renk) + yerleşim sırası
@@ -187,16 +186,17 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
     },
   });
 
-  // Hücre dokunuşu yalnız sayim'de (K21); siluet/sira otomatik yerleşir.
-  const onCellTap = (row: number, col: number) => {
-    if (!playing || mode !== "sayim") return;
-    const error = api.place(row, col);
-    if (!error) playPlace();
-  };
-
   const boardRows = Array.from({ length: snapshot.boardSize }, (_, r) => r);
   const boardCols = Array.from({ length: snapshot.boardSize }, (_, c) => c);
   const showSiluet = snapshot.mode !== "sayim";
+
+  // Durum şeridi içeriği: yanlış onay mesajı (kısa süreli) ya da siluet/sayim
+  // N/4 ışığı; yoksa mod anlatımı.
+  const showWrong = wrong || (mode !== "sira" && snapshot.wrongMatch !== null);
+  const wrongText =
+    mode !== "sira" && snapshot.wrongMatch !== null
+      ? STR.wrongMatch(snapshot.wrongMatch)
+      : STR.wrongConfirm;
 
   const tutorial = TUTORIAL[snapshot.mode];
 
@@ -210,15 +210,69 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
     >
       <div className="ts-stage" data-ts-stage data-ts-mode={snapshot.mode}>
         <div className="ts-case" data-ts-case>
-          {/* Tahta + sayım chip'leri */}
-          <div className="ts-board-wrap">
+          {/* Tahta + sayım chip'leri (K24): sayim'de satranç düzeni — sol
+              chip sütunu (satır toplamları) + üst chip satırı (sütun
+              toplamları) tahtayla TEK ızgada: (boardSize+1) sütun,
+              (boardSize+1) satır; (1,1) köşe Σ, (1, r+2) satır toplamı,
+              (c+2, 1) sütun toplamı, (2..n, 2..n) tahta. Siluet/sira'da
+              chip yok → tahta tüm ızgarayı kaplar. */}
+          <div
+            className="ts-board-wrap"
+            data-ts-sums
+            style={
+              snapshot.mode === "sayim"
+                ? {
+                    gridTemplateColumns: `1fr repeat(${snapshot.boardSize}, 1fr)`,
+                    gridTemplateRows: `1fr repeat(${snapshot.boardSize}, 1fr)`,
+                    aspectRatio: "1 / 1",
+                  }
+                : undefined
+            }
+          >
+            {snapshot.mode === "sayim" && (
+              <>
+                <span
+                  className="ts-sum ts-sum--corner"
+                  aria-hidden="true"
+                  style={{ gridColumn: 1, gridRow: 1 }}
+                >
+                  Σ
+                </span>
+                {snapshot.colSums.map((sum, c) => (
+                  <span
+                    key={`c${c}`}
+                    className="ts-sum"
+                    data-ts-col-sum={c}
+                    style={{ gridColumn: c + 2, gridRow: 1 }}
+                  >
+                    {sum}
+                  </span>
+                ))}
+                {snapshot.rowSums.map((sum, r) => (
+                  <span
+                    key={`r${r}`}
+                    className="ts-sum"
+                    data-ts-row-sum={r}
+                    style={{ gridColumn: 1, gridRow: r + 2 }}
+                  >
+                    {sum}
+                  </span>
+                ))}
+              </>
+            )}
             <div
-              className={`ts-board${mode === "sayim" ? " ts-board--placeable" : ""}`}
+              className="ts-board"
               data-ts-board
-              style={{
-                gridTemplateColumns: `repeat(${snapshot.boardSize}, 1fr)`,
-                gridTemplateRows: `repeat(${snapshot.boardSize}, 1fr)`,
-              }}
+              style={
+                snapshot.mode === "sayim"
+                  ? {
+                      gridColumn: "2 / -1",
+                      gridRow: "2 / -1",
+                      gridTemplateColumns: "subgrid",
+                      gridTemplateRows: "subgrid",
+                    }
+                  : undefined
+              }
             >
               {boardRows.map((r) =>
                 boardCols.map((c) => {
@@ -241,30 +295,11 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
                       data-ts-cell={key}
                       data-ts-cell-target={isTarget ? "true" : "false"}
                       aria-label={`${r + 1}. satır ${c + 1}. sütun`}
-                      onClick={() => onCellTap(r, c)}
                     />
                   );
                 }),
               )}
             </div>
-            {snapshot.mode === "sayim" && (
-              <div className="ts-sums" data-ts-sums>
-                <div className="ts-sums__rows">
-                  {snapshot.rowSums.map((sum, r) => (
-                    <span key={r} className="ts-sum" data-ts-row-sum={r}>
-                      {sum}
-                    </span>
-                  ))}
-                </div>
-                <div className="ts-sums__cols">
-                  {snapshot.colSums.map((sum, c) => (
-                    <span key={c} className="ts-sum" data-ts-col-sum={c}>
-                      {sum}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Doom uyarı şeridi (K20): YERLEŞTİR tamamlanabilirliği bozdu. */}
@@ -332,18 +367,15 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
                 </div>
               );
             })}
-            {/* 5. slot — mod-özel (K19/K20): siluet ONAYLA hep açık ·
-                sira YERLEŞTİR · sayim mandal (4 parça doluluk kapısı). */}
+            {/* 5. slot — mod-özel (K19/K20/K24): siluet+sayim ONAYLA hep açık
+                (aynı Onayla-düz dalı) · sira YERLEŞTİR. */}
             <button
               type="button"
-              className={`ts-confirm${allPlaced ? " is-ready" : ""}${wrong ? " is-wrong" : ""}`}
+              className={`ts-confirm${wrong ? " is-wrong" : ""}`}
               data-ts-latch
               data-ts-confirm
               aria-label={mode === "sira" ? STR.place : STR.confirm}
-              title={
-                mode === "sayim" && !allPlaced ? STR.confirmDisabled : undefined
-              }
-              disabled={!playing || (mode === "sayim" && !allPlaced)}
+              disabled={!playing}
               onClick={() => {
                 if (!playing) return;
                 if (mode === "sira") api.placeNext();
@@ -357,32 +389,21 @@ export function TetroSlotStage({ api }: { api: TetroApi }) {
             </button>
           </div>
 
-          {/* Sahne-içi Geri Al (undo — yalnız sayim; K21) */}
-          {mode === "sayim" && (
-            <button
-              type="button"
-              className="ts-undo"
-              data-ts-undo
-              aria-label={STR.undo}
-              title={STR.undo}
-              disabled={!playing || snapshot.placed.length === 0}
-              onClick={() => api.undo()}
-            >
-              <GameIcon name="undo" size={16} />
-              {STR.undo}
-            </button>
-          )}
-        </div>
-
-        {(wrong || (mode === "siluet" && snapshot.wrongMatch !== null)) && (
-          <div className="ts-wrong" data-ts-wrong role="status">
-            {mode === "siluet" && snapshot.wrongMatch !== null
-              ? STR.wrongMatch(snapshot.wrongMatch)
-              : STR.wrongConfirm}
+          {/* Kasa içi durum şeridi (DilliDüdük K17.7 portu): mod anlatımı
+              varsayılan; yanlış onayda kırmızı mesaja döner. */}
+          <div
+            className={`ts-status${showWrong ? " is-wrong" : ""}`}
+            data-ts-status
+          >
+            {showWrong ? (
+              <span className="ts-wrong" data-ts-wrong role="status">
+                {wrongText}
+              </span>
+            ) : (
+              <span className="ts-guide">{modeHint(mode)}</span>
+            )}
           </div>
-        )}
-
-        <span className="ts-guide">{modeHint(snapshot.mode)}</span>
+        </div>
       </div>
 
       {snapshot.showTutorial && snapshot.phase === "playing" && (

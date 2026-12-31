@@ -7,19 +7,16 @@ import {
   createTetro,
   hintFor,
   isSolved,
-  place,
   placeNext,
   resetBoard,
   rotateReel,
   selectReel,
   toSnapshot,
-  undo,
   type TetroState,
 } from "./game";
 import { levelScore, starsForMoves } from "./scoring";
 import { mulberry32 } from "./rng";
 import { variantKey } from "./pieces";
-import type { TetroLevel, TetroSolutionStep } from "./types";
 
 function create(
   mode: "siluet" | "sayim" | "sira" = "siluet",
@@ -39,15 +36,6 @@ function rotateTo(state: TetroState, reel: number, target: number): TetroState {
     cur = rotateReel(cur, reel, fwd <= size - fwd ? 1 : -1);
   }
   return cur;
-}
-
-/** Sayım: tek çözüm adımı (select + rotate + place — K21). */
-function applyStep(state: TetroState, step: TetroSolutionStep): TetroState {
-  let cur = selectReel(state, step.reel);
-  cur = rotateTo(cur, step.reel, step.candidateIndex);
-  const { state: next, error } = place(cur, step.row, step.col);
-  expect(error, `reel=${step.reel}`).toBeNull();
-  return next;
 }
 
 /**
@@ -70,41 +58,6 @@ function solveSira(state: TetroState): TetroState {
     cur = placeNext(cur);
   }
   return cur;
-}
-
-/** Sentetik 1 kollu sayım seviyesi: target 2×2 blok, aday O, par 1. */
-function fakeState(): TetroState {
-  const target = [
-    [1, 1, 0, 0, 0],
-    [1, 1, 0, 0, 0],
-    [0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0],
-  ];
-  const level: TetroLevel = {
-    boardSize: 5,
-    target,
-    solutionPaths: [{ steps: [{ reel: 0, candidateIndex: 0, row: 0, col: 0 }] }],
-    par: 1,
-    reels: [{ size: 1, candidates: [{ piece: "O", rotation: 0 }], index: 0 }],
-  };
-  return {
-    mode: "sayim",
-    tier: "kolay",
-    levelNo: 0,
-    level,
-    phase: "playing",
-    reelIndex: [0],
-    placed: [],
-    selectedReel: 0,
-    moves: 0,
-    wrongConfirms: 0,
-    wrongMatch: null,
-    doomed: false,
-    hint: null,
-    hintUsed: false,
-    hintLockedReel: null,
-  };
 }
 
 /**
@@ -205,100 +158,41 @@ describe("TetroSlot — rotateReel (AK-1.3)", () => {
   });
 });
 
-describe("TetroSlot — place/undo, yalnız sayim (UC-2, AK-2.1..2.4/K21)", () => {
-  test("AK-2.1: sınır dışı → out-of-bounds, state değişmez", () => {
+describe("TetroSlot — Onayla-düz (K24, UC-3/4: siluet+sayim aynı dal)", () => {
+  test("AK-3.1: Onayla kapısız — başlangıçta bile tiler; yanlış → N/4 ışığı", () => {
     const s = create("sayim", "orta", 9);
-    const { state, error } = place(s, -1, 0);
-    expect(error).toBe("out-of-bounds");
-    expect(state).toBe(s);
-  });
-
-  test("AK-2.2: aynı hücre → collision", () => {
-    const s = create("sayim", "orta", 9);
-    const step0 = s.level.solutionPaths[0]!.steps[0]!;
-    const after0 = applyStep(s, step0);
-    // Başka kol, aynı (row, col): normalize (0,0) hücresi çakışır.
-    const other = (step0.reel + 1) % 4;
-    const { error } = place(after0, step0.row, step0.col);
-    expect(error).not.toBeNull();
-    void other;
-  });
-
-  test("AK-2.3: rotasyon aday varyantından gelir", () => {
-    const s = create("sayim", "orta", 9);
-    const step0 = s.level.solutionPaths[0]!.steps[0]!;
-    const after0 = applyStep(s, step0);
-    const reel = s.level.reels[step0.reel]!;
-    const variant = reel.candidates[step0.candidateIndex]!;
-    expect(after0.placed[0]!.piece).toBe(variant.piece);
-    expect(after0.placed[0]!.rotation).toBe(variant.rotation);
-    expect(after0.placed[0]!.row).toBe(step0.row);
-    expect(after0.placed[0]!.col).toBe(step0.col);
-  });
-
-  test("invalid-reel: kullanılmış kol yeniden yerleşmez (sayim)", () => {
-    const s = create("sayim", "orta", 9);
-    const step0 = s.level.solutionPaths[0]!.steps[0]!;
-    const after0 = applyStep(s, step0);
-    // selectReel kullanılmış kolda no-op; place aktif kolu (0) kullanır.
-    expect(selectReel(after0, step0.reel)).toBe(after0);
-    const { error } = place(after0, 0, 0);
-    expect(error).toBe("invalid-reel");
-  });
-
-  test("AK-2.4: undo parçayı kaldırır, kol serbest kalır", () => {
-    const s = create("sayim", "orta", 9);
-    const step0 = s.level.solutionPaths[0]!.steps[0]!;
-    const after0 = applyStep(s, step0);
-    const undone = undo(after0);
-    expect(undone.placed).toHaveLength(0);
-    expect(undo(undone)).toBe(undone); // boş undo no-op
-    // Kol yeniden kullanılabilir.
-    const again = applyStep(undone, step0);
-    expect(again.placed).toHaveLength(1);
-  });
-
-  test("not-placeable: hücre dokunuşu siluet/sira'da kapalı (K21)", () => {
-    const s = create("siluet", "orta", 9);
-    expect(place(s, 0, 0).error).toBe("not-placeable");
-    const t = create("sira", "orta", 9);
-    expect(place(t, 0, 0).error).toBe("not-placeable");
-  });
-});
-
-describe("TetroSlot — mandal onayı, sayim (UC-3, AK-3.1..3.3)", () => {
-  test("AK-3.1: parça yokken mandal pasif", () => {
-    const s = fakeState();
-    expect(confirm(s)).toBe(s);
-  });
-
-  test("AK-3.3: 4 dolu + yanlış kaplama → wrongConfirms+1, moves+1, playing", () => {
-    // Sentetik: target 2×2, O (1,1)'e yerleşir → kaplama ≠ hedef.
-    const s = fakeState();
-    const wrong = place(s, 1, 1);
-    expect(wrong.error).toBeNull();
-    const confirmed = confirm(wrong.state);
-    expect(confirmed.phase).toBe("playing");
-    expect(confirmed.wrongConfirms).toBe(1);
-    expect(confirmed.moves).toBe(1);
-    const again = confirm(confirmed);
-    expect(again.wrongConfirms).toBe(2);
+    const wrong = confirm(s); // başlangıç indeksleri çözüm dışı
+    expect(wrong.phase).toBe("playing");
+    expect(wrong.wrongConfirms).toBe(1);
+    expect(wrong.moves).toBe(1);
+    expect(wrong.wrongMatch).not.toBeNull();
+    // 4 olsaydı zafer olurdu → ışık 0..3.
+    expect(wrong.wrongMatch!).toBeLessThanOrEqual(3);
+    expect(wrong.placed).toHaveLength(0); // tahta boş kaldı
   });
 
   test("AK-3.2: tam kaplama → victory; starsForMoves eşikleri", () => {
-    const s = fakeState();
-    const placed = place(s, 0, 0);
-    expect(placed.error).toBeNull();
-    expect(isSolved(placed.state)).toBe(true);
-    const won = confirm(placed.state);
+    const s = create("siluet", "orta", 9);
+    const won = solveSiluet(s);
     expect(won.phase).toBe("victory");
-    expect(starsForMoves(won.moves, won.level.par)).toBe(3);
+    expect(won.moves).toBeLessThanOrEqual(won.level.par); // 3 yıldız yolu
     expect(starsForMoves(4, 4)).toBe(3);
     expect(starsForMoves(5, 4)).toBe(2);
     expect(starsForMoves(6, 4)).toBe(2);
     expect(starsForMoves(7, 4)).toBe(1);
     expect(levelScore(0)).toBe(240);
     expect(levelScore(100)).toBe(100);
+  });
+
+  test("sira: Onayla no-op (yalnız YERLEŞTİR)", () => {
+    const s = create("sira", "orta", 9);
+    expect(confirm(s)).toBe(s);
+    expect(placeNext(s).placed).toHaveLength(1);
+    const afterPlace = create("sira", "orta", 9);
+    const step0 = afterPlace.level.solutionPaths[0]!.steps[0]!;
+    const spun = rotateTo(afterPlace, step0.reel, step0.candidateIndex);
+    const placed = placeNext(spun);
+    expect(confirm(placed)).toBe(placed);
   });
 });
 

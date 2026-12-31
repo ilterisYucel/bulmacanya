@@ -1,7 +1,9 @@
 /**
- * DilliDudukHub — DilliDüdük giriş ekranı (SPEC UC-4 + K15): 3 mod (Kasa
- * Kilidi / Düdük Dinle / Anlam Avı) × 3 kademe, kilit zinciri, ders, devam;
- * oynanan dil ayarlardan gelir, çark dilleri buradan seçilir (en az 2).
+ * DilliDudukHub — DilliDüdük giriş ekranı (SPEC UC-4 + K17): 3 mod
+ * (Kasa Kilidi / Düdük Dinle / Anlam Avı) × 3 kademe, kilit zinciri, ders,
+ * devam. Dil seçimi oyun içine taşındı (K17.2/K17.4): hub yalnız kalıcı
+ * slot/kaynak dil konfigürasyonunu okur, modüle geçirir ve oyun içi
+ * değişimde (`onConfigChange`) yazar.
  */
 import {
   IonButton,
@@ -14,19 +16,19 @@ import {
 import { useState } from "react";
 import type { DilliMode, DilliTier } from "@bulmacanya/games/dilliduduk";
 import { HINT_COSTS } from "@bulmacanya/games/dilliduduk/hints";
-import { LANGUAGES, type Language } from "@bulmacanya/shared";
 import type { IconName } from "@bulmacanya/ui";
 import {
   levelsDone,
-  MIN_LANGS,
-  readLangs,
   readProgress,
+  readSlots,
+  readSourceLang,
   resumePoint,
   setTutorialDone,
   tierUnlocked,
   tutorialDone,
   writeCheckpoint,
-  writeLangs,
+  writeSlots,
+  writeSourceLang,
 } from "../lib/progress";
 import { GameHero, Icon, ThemePicker } from "../../../shared/ui";
 import { t, type TrKey } from "../../../shared/lib";
@@ -49,8 +51,6 @@ const MODES: Array<{ id: DilliMode; icon: IconName }> = [
 
 const TIERS: readonly DilliTier[] = ["kolay", "orta", "zor"];
 
-const LANG_LABEL: Record<Language, string> = { tr: "Türkçe", en: "English", ru: "Русский" };
-
 function scrollToTop(): void {
   window.scrollTo(0, 0);
   const content = document.querySelector("ion-content") as unknown as {
@@ -64,18 +64,21 @@ async function launch(
   tier: DilliTier,
   levelNo: number,
   tutorial: boolean,
-  languages: readonly Language[],
 ): Promise<void> {
   const { DilliDudukModule } = await import("@bulmacanya/games/dilliduduk");
   const module = new DilliDudukModule({
     mode,
     tier,
     levelNo,
-    language: loadSettings().lang,
-    languages,
+    language: readSourceLang() ?? loadSettings().lang,
+    slots: readSlots(),
     hintHost,
     tutorial,
     onTutorialDone: () => setTutorialDone(mode),
+    onConfigChange: (change) => {
+      writeSlots(change.slots);
+      writeSourceLang(change.sourceLang);
+    },
   });
   module.on("saveRequested", (payload) => writeCheckpoint(payload.payload));
   setActiveModule(module);
@@ -85,19 +88,8 @@ async function launch(
 
 export function DilliDudukHub({ onBack }: { onBack: () => void }) {
   const [busy, setBusy] = useState(false);
-  const [langs, setLangs] = useState<Language[]>(() => readLangs());
   const progress = readProgress();
   const devOpen = devLocksBypassed();
-  const playerLang = loadSettings().lang;
-
-  const toggleLang = (lang: Language): void => {
-    const selected = langs.includes(lang);
-    if (selected && langs.length <= MIN_LANGS) return;
-    const next = writeLangs(
-      selected ? langs.filter((l) => l !== lang) : [...langs, lang],
-    );
-    setLangs(next);
-  };
 
   const run = async (
     mode: DilliMode,
@@ -109,7 +101,7 @@ export function DilliDudukHub({ onBack }: { onBack: () => void }) {
     setBusy(true);
     try {
       scrollToTop();
-      await launch(mode, tier, levelNo, tutorial, langs);
+      await launch(mode, tier, levelNo, tutorial);
     } finally {
       setBusy(false);
     }
@@ -131,37 +123,6 @@ export function DilliDudukHub({ onBack }: { onBack: () => void }) {
             aside={<ThemePicker hidden />}
             onHowTo={() => void run("kasa", "kolay", 0, true)}
           />
-
-          <section className="dd-langs" data-dd-langs>
-            <div className="dd-langs__head">
-              <span className="dd-langs__title">{t("dilliduduk.langs.title")}</span>
-              <span className="dd-langs__base">
-                {t("dilliduduk.langs.base")}:{" "}
-                <strong lang={playerLang}>{LANG_LABEL[playerLang]}</strong>
-              </span>
-            </div>
-            <div className="dd-langs__chips" role="group" aria-label={t("dilliduduk.langs.title")}>
-              {LANGUAGES.map((lang) => {
-                const active = langs.includes(lang);
-                const isBase = active && lang === playerLang;
-                return (
-                  <button
-                    key={lang}
-                    type="button"
-                    className={`dd-lang-chip${active ? " is-active" : ""}`}
-                    data-dd-lang-chip={lang}
-                    aria-pressed={active}
-                    disabled={active && langs.length <= MIN_LANGS}
-                    onClick={() => toggleLang(lang)}
-                  >
-                    <span lang={lang}>{LANG_LABEL[lang]}</span>
-                    {isBase && <Icon name="lock" size={13} />}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="dd-langs__hint">{t("dilliduduk.langs.hint")}</p>
-          </section>
 
           <div className="hub-modes">
             {MODES.map((mode) => {

@@ -81,7 +81,6 @@ describe("TetroSlot modülü — yaşam döngüsü (UC-5)", () => {
     const before = mod.getSnapshot();
     mod.rotateReel(0, 1);
     mod.selectReel(1);
-    mod.place(0, 0);
     mod.confirm();
     expect(mod.getSnapshot()).toEqual(before);
     expect(saves).toHaveLength(1);
@@ -120,31 +119,6 @@ describe("TetroSlot modülü — yaşam döngüsü (UC-5)", () => {
     mod.nextLevel();
     expect(mod.getSnapshot().levelNo).toBe(1);
     void start;
-  });
-
-  test("place hatası modüle sızar: sayim sınır dışı → out-of-bounds", () => {
-    const mod = make("sayim", "kolay");
-    expect(mod.place(-1, 0)).toBe("out-of-bounds");
-    expect(mod.getSnapshot().placed).toHaveLength(0);
-  });
-
-  test("place: siluet/sira'da hücre dokunuşu not-placeable (K21)", () => {
-    const sil = make("siluet", "kolay");
-    expect(sil.place(0, 0)).toBe("not-placeable");
-    const sira = make("sira", "kolay");
-    expect(sira.place(0, 0)).toBe("not-placeable");
-  });
-
-  test("undo kol serbest bırakır (yalnız sayim; K21)", () => {
-    const mod = make("sayim", "orta");
-    const s0 = mod.getSnapshot();
-    const step = s0.solutionPaths[0]!.steps[0]!;
-    mod.selectReel(step.reel);
-    spinTo(mod, step.reel, step.candidateIndex);
-    expect(mod.place(step.row, step.col)).toBeNull();
-    expect(mod.getSnapshot().placed).toHaveLength(1);
-    mod.undo();
-    expect(mod.getSnapshot().placed).toHaveLength(0);
   });
 
   test("sira: sıra dışı kol no-op; YERLEŞTİR otomatik yerleştirir", () => {
@@ -216,8 +190,6 @@ describe("TetroSlot modülü — yaşam döngüsü (UC-5)", () => {
     expect(before.hintAvailable).toBe(false);
     mod.rotateReel(0, 1);
     mod.selectReel(1);
-    mod.place(0, 0);
-    expect(mod.place(0, 0)).toBeNull();
     expect(mod.getSnapshot()).toEqual(before);
     mod.dismissTutorial();
     expect(done).toBe(1);

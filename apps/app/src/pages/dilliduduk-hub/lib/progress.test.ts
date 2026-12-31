@@ -3,13 +3,15 @@ import { loadProfile } from "../../../entities/profile";
 import {
   levelsDone,
   readCheckpoint,
-  readLangs,
+  readSlots,
+  readSourceLang,
   resumePoint,
   setTutorialDone,
   tierUnlocked,
   tutorialDone,
   writeCheckpoint,
-  writeLangs,
+  writeSlots,
+  writeSourceLang,
 } from "./progress";
 
 const store = new Map<string, string>();
@@ -98,24 +100,46 @@ describe("dilliduduk progress — kademe kilidi + devam + ders", () => {
   });
 });
 
-describe("dilliduduk dil seçimi (K15)", () => {
-  test("varsayılan tüm diller; kanonik sıra; geçersiz/tekrar temizlenir", () => {
+describe("dilliduduk slot/kaynak dil konfigürasyonu (K17)", () => {
+  test("varsayılan tüm diller; writeSlots kalıcı; geçersiz/tekrar temizlenir", () => {
     stub();
-    expect(readLangs()).toEqual(["tr", "en", "ru"]);
-    expect(writeLangs(["en", "tr"])).toEqual(["tr", "en"]);
-    expect(readLangs()).toEqual(["tr", "en"]);
-    store.set("dilliduduk.langs", JSON.stringify(["ru", "de", "ru", "en"]));
-    expect(readLangs()).toEqual(["en", "ru"]);
+    expect(readSlots()).toEqual(["tr", "en", "ru"]);
+    expect(writeSlots(["en", "tr"])).toEqual(["en", "tr", null]);
+    expect(readSlots()).toEqual(["en", "tr", null]);
+    store.set("dilliduduk.slots", JSON.stringify(["ru", "de", "ru", "en"]));
+    expect(readSlots()).toEqual(["ru", "en", null]);
   });
 
-  test("<2 dil ve bozuk kayıt tüm dillere döner", () => {
+  test("tümü-boş ve boşluklu slotlar geçerli kayıt; bozuk kayıt legacy'ye düşer", () => {
     stub();
-    store.set("dilliduduk.langs", JSON.stringify(["tr"]));
-    expect(readLangs()).toEqual(["tr", "en", "ru"]);
+    store.set("dilliduduk.slots", JSON.stringify(["tr", null, null]));
+    expect(readSlots()).toEqual(["tr", null, null]);
+    store.set("dilliduduk.slots", JSON.stringify([null, null, null]));
+    expect(readSlots()).toEqual([null, null, null]);
+    store.set("dilliduduk.slots", "{bozuk");
+    store.set("dilliduduk.langs", JSON.stringify(["tr", "en"]));
+    expect(readSlots()).toEqual(["tr", "en", null]);
+    store.set("dilliduduk.slots", "{bozuk");
     store.set("dilliduduk.langs", "{bozuk");
-    expect(readLangs()).toEqual(["tr", "en", "ru"]);
-    expect(writeLangs(["ru"])).toEqual(["tr", "en", "ru"]);
-    store.set("dilliduduk.langs", JSON.stringify("tr"));
-    expect(readLangs()).toEqual(["tr", "en", "ru"]);
+    expect(readSlots()).toEqual(["tr", "en", "ru"]);
+  });
+
+  test("legacy K15 dilliduduk.langs migrasyonu (≥2 dil → kanonik sıra)", () => {
+    stub();
+    store.set("dilliduduk.langs", JSON.stringify(["ru", "tr", "en"]));
+    expect(readSlots()).toEqual(["tr", "en", "ru"]);
+    store.set("dilliduduk.langs", JSON.stringify(["ru", "en"]));
+    expect(readSlots()).toEqual(["en", "ru", null]);
+    store.set("dilliduduk.langs", JSON.stringify(["tr"]));
+    expect(readSlots()).toEqual(["tr", "en", "ru"]);
+  });
+
+  test("kaynak dil: yaz/oku; geçersiz → null", () => {
+    stub();
+    expect(readSourceLang()).toBeNull();
+    writeSourceLang("ru");
+    expect(readSourceLang()).toBe("ru");
+    store.set("dilliduduk.sourceLang", "de");
+    expect(readSourceLang()).toBeNull();
   });
 });

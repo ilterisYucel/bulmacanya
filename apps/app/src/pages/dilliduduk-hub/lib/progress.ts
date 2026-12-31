@@ -5,6 +5,7 @@
 import type {
   DilliCheckpointPayload,
   DilliMode,
+  DilliSlotLang,
   DilliTier,
 } from "@bulmacanya/games/dilliduduk";
 import { LANGUAGES, levelCoinReward, type Language } from "@bulmacanya/shared";
@@ -13,7 +14,11 @@ import { skillGains } from "../../../entities/skill";
 
 const CHECKPOINT_KEY = "dilliduduk.checkpoint";
 const PROGRESS_KEY = "dilliduduk.progress";
-const LANGS_KEY = "dilliduduk.langs";
+/** K17: slot dilleri (3 elemanlı, boş slot `null`) + kaynak dil. */
+const SLOTS_KEY = "dilliduduk.slots";
+/** K15 legacy: dil çipleri listesi (readSlots migrasyonu için okunur). */
+const LEGACY_LANGS_KEY = "dilliduduk.langs";
+const SOURCE_KEY = "dilliduduk.sourceLang";
 const tutorialKey = (mode: DilliMode): string => `dilliduduk.tutorial.${mode}`;
 
 const MODES: readonly DilliMode[] = ["kasa", "dinle", "anlam"];
@@ -155,31 +160,79 @@ export function setTutorialDone(mode: DilliMode): void {
   }
 }
 
-/** Çarklar için en az seçili dil sayısı (K15). */
-export const MIN_LANGS = 2;
-
-/** Çark dilleri: geçerli + kanonik sıra; <2 ya da bozuksa tüm diller. */
-export function readLangs(): Language[] {
-  try {
-    const raw = localStorage.getItem(LANGS_KEY);
-    if (!raw) return [...LANGUAGES];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [...LANGUAGES];
-    const valid = LANGUAGES.filter((lang) => parsed.includes(lang));
-    return valid.length >= MIN_LANGS ? valid : [...LANGUAGES];
-  } catch {
-    return [...LANGUAGES];
+/** Geçli değerleri 3 slotluk listeye indir: geçerli + tekil (giriş sırası),
+ *  kalan null ile doldurulur (geçersiz/tekrar → düşer). */
+function normalizeSlotList(values: readonly unknown[]): DilliSlotLang[] {
+  const seen = new Set<Language>();
+  const out: DilliSlotLang[] = [];
+  for (const v of values) {
+    if (out.length >= 3) break;
+    if (
+      typeof v === "string" &&
+      (LANGUAGES as readonly string[]).includes(v) &&
+      !seen.has(v as Language)
+    ) {
+      seen.add(v as Language);
+      out.push(v as Language);
+    }
   }
+  while (out.length < 3) out.push(null);
+  return out;
 }
 
-/** Seçili dilleri kanonik sırayla yazar; <2 ise tüm dillere döner. */
-export function writeLangs(langs: readonly Language[]): Language[] {
-  const valid = LANGUAGES.filter((lang) => langs.includes(lang));
-  const next = valid.length >= MIN_LANGS ? valid : [...LANGUAGES];
+/** Slot dilleri (K17): `dilliduduk.slots`; yoksa eski K15 `dilliduduk.langs`
+ *  migrate edilir; o da yoksa tüm diller. Tümü-boş geçerli kayıttır. */
+export function readSlots(): DilliSlotLang[] {
   try {
-    localStorage.setItem(LANGS_KEY, JSON.stringify(next));
+    const raw = localStorage.getItem(SLOTS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as unknown;
+      if (Array.isArray(parsed)) return normalizeSlotList(parsed);
+    }
+  } catch {
+    // bozuk kayıt → legacy
+  }
+  try {
+    const raw = localStorage.getItem(LEGACY_LANGS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as unknown;
+      if (Array.isArray(parsed)) {
+        const valid = LANGUAGES.filter((lang) => parsed.includes(lang));
+        if (valid.length >= 2) return normalizeSlotList(valid);
+      }
+    }
+  } catch {
+    // bozuk kayıt → varsayılan
+  }
+  return [...LANGUAGES];
+}
+
+/** Slot dillerini kalıcı yazar (oyun içi seçim — K17.2/K17.6). */
+export function writeSlots(slots: readonly DilliSlotLang[]): DilliSlotLang[] {
+  const next = normalizeSlotList(slots);
+  try {
+    localStorage.setItem(SLOTS_KEY, JSON.stringify(next));
+  } catch {
+    // localStorage yoksa sessiz
+  }
+  return next;
+}
+
+/** Kaynak (oynanan) dil (K17.4); geçersiz/yoksa null → ayar dili düşer. */
+export function readSourceLang(): Language | null {
+  try {
+    const raw = localStorage.getItem(SOURCE_KEY);
+    if (raw && (LANGUAGES as readonly string[]).includes(raw)) return raw as Language;
   } catch {
     // sessiz
   }
-  return next;
+  return null;
+}
+
+export function writeSourceLang(lang: Language): void {
+  try {
+    localStorage.setItem(SOURCE_KEY, lang);
+  } catch {
+    // localStorage yoksa sessiz
+  }
 }

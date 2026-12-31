@@ -61,10 +61,6 @@
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.ts-confirm.is-ready {
-  box-shadow: 0 0 0 2px #34d399, 0 0 18px rgba(52, 211, 153, 0.5);
-}
-
 .ts-confirm.is-wrong {
   animation: ts-shake 0.5s ease;
   box-shadow: 0 0 0 2px #f87171;
@@ -83,34 +79,6 @@
   text-transform: uppercase;
 }
 
-/* Sahne-içi Geri Al (undo) — makara satırının altında kompakt ghost. */
-.ts-undo {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: center;
-  margin-top: 2px;
-  padding: 6px 14px;
-  border: 1px solid #334155;
-  border-radius: 999px;
-  background: transparent;
-  color: #94a3b8;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-
-.ts-undo:not(:disabled):hover {
-  color: #e2e8f0;
-  border-color: #475569;
-}
-
-.ts-undo:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
 @keyframes ts-shake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-4px); }
@@ -120,12 +88,20 @@
 
 /* --- Tahta --- */
 
+/* Sayım modu (K24): wrap, chip'lerle TEK ızgara — satır chip'leri sol
+   sütunda (1fr), sütun chip'leri üst satırda (1fr), tahta sağ altta
+   (5 × 1fr). Chip track'ları = hücre track'ları → merkezler hizalı.
+   Siluet/sira'da chip yok; flex davranışı korunur (tahta ortalanır). */
 .ts-board-wrap {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   width: 100%;
   justify-content: center;
+}
+
+.ts-board-wrap:has(.ts-sum) {
+  display: grid;
 }
 
 .ts-board {
@@ -139,6 +115,13 @@
   border: 1px solid #334155;
 }
 
+.ts-board-wrap:has(.ts-sum) .ts-board {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
 .ts-cell {
   border: 1px solid #1e293b;
   border-radius: 5px;
@@ -147,11 +130,6 @@
   padding: 0;
   min-width: 0;
   min-height: 0;
-}
-
-/* Hücre dokunuşu yalnız sayim'de (K21). */
-.ts-board--placeable .ts-cell {
-  cursor: pointer;
 }
 
 .ts-cell.is-target {
@@ -175,33 +153,20 @@
 .ts-cell--J.is-filled { background: #60a5fa; }
 .ts-cell--L.is-filled { background: #fb923c; }
 
-/* --- Sayım chip'leri --- */
+/* --- Sayım chip'leri: satranç düzeni (K24) --- */
 
-.ts-sums {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.ts-sums__rows {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.ts-sums__cols {
-  display: flex;
-  gap: 3px;
-  margin-top: 4px;
-  margin-left: 6px;
-}
-
+/* Chip'ler wrap ızgarasının sol sütun/üst satır track'lerini kaplar;
+   track'lar tahtanın hücre track'larıyla eşit olduğundan merkezler
+   hizalanır (e2e ±2px). */
 .ts-sum {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 22px;
-  padding: 2px 5px;
+  align-self: stretch;
+  justify-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px;
   border-radius: 7px;
   background: #1e293b;
   border: 1px solid #334155;
@@ -210,10 +175,10 @@
   font-weight: 700;
 }
 
-.ts-sums__cols .ts-sum {
-  min-width: 0;
-  width: 22px;
-  height: 22px;
+.ts-sum--corner {
+  background: transparent;
+  border-color: transparent;
+  color: #475569;
 }
 
 /* --- Makaralar + onay: tek sıra 5 hücre --- */
@@ -311,15 +276,39 @@
   }
 }
 
-/* --- Bildirimler --- */
+/* --- Kasa içi durum şeridi (DilliDüdük K17.7 portu): mod anlatımı +
+   yanlış onay mesajı; düz ekranda metin kalmaz, merkez eksende. --- */
+
+.ts-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 100%;
+  min-height: 34px;
+  margin-top: 4px;
+  padding: 6px 14px;
+  box-sizing: border-box;
+  border: 1px solid #1f2937;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.6), rgba(11, 18, 32, 0.9));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  text-align: center;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.ts-status.is-wrong {
+  border-color: #b91c1c;
+  background: rgba(127, 29, 29, 0.35);
+}
 
 .ts-wrong {
-  padding: 6px 14px;
-  border-radius: 10px;
-  background: rgba(248, 113, 113, 0.15);
-  border: 1px solid rgba(248, 113, 113, 0.5);
-  color: #fca5a5;
-  font-size: 13px;
+  color: #fecaca;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
 }
 
 /* --- Doom uyarı şeridi (K20) --- */

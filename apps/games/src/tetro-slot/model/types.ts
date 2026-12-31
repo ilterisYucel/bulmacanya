@@ -9,13 +9,10 @@ export type PieceId = "I" | "O" | "T" | "S" | "Z" | "J" | "L";
 export type Rotation = 0 | 1 | 2 | 3;
 export type TetroPhase = "playing" | "victory";
 
-/** Yerleştirme hatası kategorileri (§8). */
+/** Yerleştirme hatası kategorileri (board iç geometri; §8). */
 export type TetroPlaceError =
   | "out-of-bounds"
-  | "collision"
-  | "invalid-reel"
-  /** Hücre dokunuşu yalnız sayim'de (K21). */
-  | "not-placeable";
+  | "collision";
 
 /** Makara adayı: parça + rotasyon varyasyonu; oyuncu parçayı döndürmez (K17). */
 export interface TetroVariant {
@@ -109,11 +106,7 @@ export interface TetroApi {
   rotateReel(reel: number, delta: -1 | 1): void;
   /** Kol seç (siluet/sayim); hamle bedeli yok. */
   selectReel(reel: number): void;
-  /** Aktif kolun o anki adayını (row, col) konumuna yerleştir (yalnız sayim). */
-  place(row: number, col: number): TetroPlaceError | null;
-  /** Son parçayı kaldır (yalnız sayim; K21). */
-  undo(): void;
-  /** Mandal onayı (siluet: tiling kontrolü, hep açık; sayim: 4 parça mandalı). */
+  /** Onayla (siluet/sayim: K19/K24 tiling kontrolü, hep açık; sira'da YERLEŞTİR). */
   confirm(): void;
   /** Sıra: YERLEŞTİR — feasibility-aware otomatik yerleşim (K20). */
   placeNext(): void;

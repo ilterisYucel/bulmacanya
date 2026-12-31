@@ -8,7 +8,7 @@ review_date: 2026-12-25
 # DİLLİDÜDÜK — SPEC
 
 > **İş akışı aşaması:** 1/5 — SPEC (AGENTS.md "Geliştirme İş Akışı").
-> **Durum:** ✅ Approved (2026-12-25) + **Revizyon K14 (UI/UX: sürükle-döndür çarklar, kasa çerçevesi + LCD + mandal, aksiyon satırı, saran çok-dil grid'i, WebAudio tik/akor — 2026-12-25 onaylı — yürürlükteki tasarım)** — geliştirme sürüyor.
+> **Durum:** ✅ Approved (2026-12-25) + **Revizyon K14 (UI/UX: sürükle-döndür çarklar, kasa çerçevesi + LCD + mandal, aksiyon satırı, saran çok-dil grid'i, WebAudio tik/akor — 2026-12-25 onaylı)** + **Revizyon K17 (sabit 3 slot + oyun içi dil seçimi + kasa içi durum şeridi — 2026-12-30 onaylı — yürürlükteki tasarım)** — geliştirme sürüyor.
 > **İlişkili:** [SPEC-SABLONU](SPEC-SABLONU.md), [DESIGN-LANGUAGE](DESIGN-LANGUAGE.md), [SKILL-SISTEMI-SPEC](SKILL-SISTEMI-SPEC.md), [DENKILIT-SPEC](DENKILIT-SPEC.md), [README §2 / §4 / §7](../README.md), [AGENTS-GAMES.md](../AGENTS-GAMES.md)
 > **Karar tarihi:** 2026-12-25 (plan görüşmesi: kumar makinesi/bond çantası kilit çarkı; 3 dil çarkı; 3 mod — Kasa Kilidi / Düdük Dinle / Anlam Avı; telaffuz **MP3 bundle** (build-time edge-tts); kelime tablosu **Wikidata (CC0) otomatik** + dil-parametreli araçlar; yeni dil = config satırı + yeniden üretim).
 
@@ -39,6 +39,8 @@ review_date: 2026-12-25
 ## 0.2 REVİZYON K15 — DİL SEÇİMİ + SAYIYA GÖRE YERLEŞİM (2026-12-25)
 
 > "Her zaman 3 dil birden öğrenmek istenmez"; oyuncu bildiği dile (oynanan dil) karşı çark olacak dilleri seçebilir; 2 dil seçilince oynanan dil çarkı temel mekanik olarak kilitli kalır. Çok dil (3+) yerleşimi sayıya göre kontrollüdür.
+>
+> **K17 notu (2026-12-30):** K15.1 (hub dil çipleri) → K17.2/K17.8 (seçim oyun içine taşındı, hub bölümü kaldırıldı; `dilliduduk.langs` → `dilliduduk.slots` migrasyonlu). K15.4 (sayıya göre yerleşim) → K17.1 (sabit 3 sütun). K15.2/K15.3 model kuralları (kilit + par/skor) K17'de slot semantiğiyle devam eder.
 
 | Kod | Karar | Sonuç |
 | :-- | :---- | :---- |
@@ -73,6 +75,31 @@ review_date: 2026-12-25
 2. **AK-16.2 — GIVEN** hizalanmamış tahta **WHEN** mandala basılır **THEN** `wrongConfirms+1`, hamle/skor değişmez, mandal `is-wrong` + mesaj görünür, zafer yok.
 3. **AK-16.3 — GIVEN** zafer **WHEN** tekrar onay/döndürme denenir **THEN** yok sayılır, tek `saveRequested`.
 4. **AK-16.4 — GIVEN** ipucu çevrimi **WHEN** par hamlede hizalanır + mandal **THEN** 3★, skor `levelScore(words, reels, moves)`.
+
+## 0.4 REVİZYON K17 — SABİT 3 SLOT + OYUN İÇİ DİL SEÇİMİ (2026-12-30)
+
+> K15'in hub'daki dil çipleri oyun içine taşınır: ekran **hep 3 slot** gibi görünür (her slot 1/3 genişlik, aktif sayısından bağımsız), dil seçimi slotların üstündeki seçicilerle **oyun içinde** yapılır ve her slot **boşaltılabilir**. Kasa Kilidi'nde kaynak dil yuvası kelimeyi tekrar göstermez (kelime zaten LCD'de); Düdük Dinle mevcut davranışını korur. Anlatım/meta mesajları düz ekrandan kilit grafiği içine taşınır.
+
+| Kod | Karar | Sonuç |
+| :-- | :---- | :---- |
+| K17.1 | **Sabit 3 slot:** `.dd-reels` daima `repeat(3, minmax(0,1fr))` grid; `data-dd-count` yerleşimi (K15.4) kalkar. Boş/az slot sütunu 1/3 genişliği korur | `dilliduduk.css` |
+| K17.2 | **Oyun içi slot dili seçimi:** her slotun üstünde `select` (`Boş` + diğer slotlarda kullanılmayan diller); `playing` sırasında değiştirilebilir; seçim `dilliduduk.slots` (3 elemanlı `(Language\|null)[]`, kanonik sıra + tekilleştirme; eski `dilliduduk.langs` migrate) | `DilliDudukStage`, `progress.ts` |
+| K17.3 | **Boş slot:** `reel = null`; dönmez, megafon/anlam/aksyon yok, par/skor/çözüm/ipucuya girmez; aynı boyutta kesikli placeholder. **Zafer koruması:** en az 1 **kaynak-dışı** aktif slot şart | `model/game.ts` `isSolved` |
+| K17.4 | **Kaynak dil seçimi oyun içinde:** LCD ipucu panelinde `select` (`dilliduduk.sourceLang`, varsayılan ayar dili); değişince hedef kavram aynı kalır, ipucu kelime/ses/anlamı yeni dile göre yenilenir, kaynak kilit kuralı güncellenir; hamle/ipucu/yanlış-onay sıfırlanır, skor korunur | `DilliDudukStage`, `index.ts` `setPlayerLang` |
+| K17.5 | **Mod davranışı:** `kasa` — kaynak dil yuvası kilitli placeholder (kilit ikonu + "Kaynak"; kelime tekrarlanmaz, LCD'de kalır). `dinle` — mevcut davranış aynen (kilitli, kelime gizli, megafon overlay). `anlam` — kilit yok, tüm seçili slotlar döner | `DilliDudukStage` |
+| K17.6 | **Oyun içi dil değişimi:** `setSlotLang(slot, lang\|null)` / `setPlayerLang(lang)` — aynı hedef + çeldiricilerle slotlar yeniden kurulur (deterministik konfigürasyon tohumu), `moves/par/hint/wrongConfirms` sıfırlanır, faz `playing` kalır; zaferde yok sayılır; hub `onConfigChange` ile kalıcı yazar | `model/game.ts`, `index.ts` |
+| K17.7 | **Kilit içi durum şeridi:** `.dd-guide` (mod anlatımı) + `.dd-wrong` ("Tam eşleşme değil") `.dd-case` içine, merkez eksende tek gravür plaka olarak taşınır; yanlış onayda plaka kırmızıya döner; düz canvas'ta kasa dışında metin/chip kalmaz | `DilliDudukStage`, CSS |
+| K17.8 | **Hub sadeleşir:** "Çalışacağın diller" bölümü + `MIN_LANGS/readLangs/writeLangs` kaldırılır; hub yalnız `slots`/`sourceLang` okur, modüle geçirir, `onConfigChange` yazar | `DilliDudukHub`, `progress.ts`, `recipes.css`, i18n |
+
+**K17 GWT:**
+
+1. **AK-17.1 — GIVEN** oyun açık **WHEN** slotlar ölçülür **THEN** her zaman 3 eşit sütun (1/3 genişlik), 360px'te yatay taşma yok; aktif slot sayısı sütun genişliğini değiştirmez.
+2. **AK-17.2 — GIVEN** slot seçici **WHEN** dil `Boş` yapılır **THEN** o sütun placeholder olur, `rotate` no-op, par/skor/çözüm etkilenmez; geri dil seçilince slot çalışır.
+3. **AK-17.3 — GIVEN** `kasa` **WHEN** kaynak dil bir slotta **THEN** yuvada kelime görünmez (kilit + "Kaynak" placeholder), kelime yalnız LCD'de; **WHEN** `dinle` **THEN** yuva megafon overlay'i ile mevcut davranışta.
+4. **AK-17.4 — GIVEN** LCD kaynak seçici **WHEN** dil değişir **THEN** ipucu yeni dilde (kelime/ses/anlam), `moves=0`, kilit kuralı yeni dile göre; `dilliduduk.sourceLang` yazılır.
+5. **AK-17.5 — GIVEN** yalnız kaynak slot dolu (kaynak-dışı slot yok/boş) **WHEN** mandal onaylanır **THEN** zafer yok (`wrongConfirms+1`); kaynak-dışı slot hizalanınca zafer.
+6. **AK-17.6 — GIVEN** oyun ortasında slot/playerLang değişimi **WHEN** rebuild **THEN** aynı hedef kavram, hamle 0, ipucu temiz, skor korunur; seçim `dilliduduk.slots`/`dilliduduk.sourceLang` olarak kalıcı.
+7. **AK-17.7 — GIVEN** sahne **WHEN** incelenir **THEN** `.dd-stage > .dd-case` dışında içerik yok; guide/wrong `.dd-case` içinde ve yatayda merkezde.
 
 ## 1. Amaç ve Bağlam
 

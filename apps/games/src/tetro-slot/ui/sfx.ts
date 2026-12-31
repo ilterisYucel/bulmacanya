@@ -64,19 +64,6 @@ export function playTick(): void {
   }
 }
 
-/** Parça tahtaya yerleşti — kısa tıngı. */
-export function playPlace(): void {
-  const c = audioCtx();
-  if (!c) return;
-  try {
-    const t = c.currentTime;
-    tone(c, 880, t, 0.06, "square", 0.03);
-    tone(c, 1320, t + 0.03, 0.08, "sine", 0.04);
-  } catch {
-    // sessiz
-  }
-}
-
 /** Kasa/silüet tamamlandı — kısa yükselen akor. */
 export function playOpen(): void {
   const c = audioCtx();

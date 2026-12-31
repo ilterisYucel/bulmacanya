@@ -1,11 +1,13 @@
 /**
- * game — TetroSlot çekirdeği (SPEC UC-2/3/4, K4/K5/K9/K10/K19/K20; SAF).
+ * game — TetroSlot çekirdeği (SPEC UC-2/3/4, K4/K5/K9/K10/K19/K20/K24/K25; SAF).
  *
  * Dört kol, her kol 3–5 rotasyon varyantı adayı. Oyuncu parçayı DÖNDÜRMEZ
- * (K17). Yerleştirme mod-özel: `sayim` hücre dokunuşu + mandal; `siluet`
- * Onayla-düz geometrik tiling (K19 — runtime `tileWith`, solutionPaths'e
- * bakılmaz); `sira` YERLEŞTİR feasibility-aware otomatik yerleşim +
- * `doomed` uyarı (K20). `undo` yalnız sayim (K21). Kayıp yok.
+ * (K17). Yerleştirme mod-özel: `siluet` + `sayim` Onayla-düz geometrik
+ * tiling (K19/K24 — runtime `tileWith`, solutionPaths'e bakılmaz); `sira`
+ * YERLEŞTİR feasibility-aware otomatik yerleşim + `doomed` uyarı (K20).
+ * K25: YERLEŞTİR aday kutularını sütun-öncelikli tarar (soldan sağa,
+ * sütun içinde yukarıdan aşağıya). Hücre dokunuşu/undo yoktur (K24-rev).
+ * Kayıp yok.
  */
 import { canPlace, cellKey, pieceCells, placedOccupancy } from "./board";
 import { generateLevel } from "./generator";
@@ -16,7 +18,6 @@ import type {
   TetroLevel,
   TetroMode,
   TetroPhase,
-  TetroPlaceError,
   TetroSnapshot,
   TetroTier,
   TetroVariant,
@@ -43,7 +44,7 @@ export interface TetroState {
   selectedReel: number;
   moves: number;
   wrongConfirms: number;
-  /** siluet: son yanlış onayın N/4 ışığı (K19); null = hiç yanlış onay yok. */
+  /** siluet: son yanlış onayın N/4 ışığı (K19/K24); null = hiç yanlış onay yok. */
   wrongMatch: number | null;
   /** sira: YERLEŞTİR tamamlanabilirliği bozdu → uyarı şeridi (K20). */
   doomed: boolean;
@@ -140,50 +141,13 @@ export function selectReel(state: TetroState, reel: number): TetroState {
 }
 
 /**
- * Aktif kolun o anki adayını (row, col) konumuna yerleştir.
- * @returns yeni state + hata kategorisi (hata varsa state değişmez).
- */
-export interface TetroPlaceResult {
-  state: TetroState;
-  error: TetroPlaceError | null;
-}
-
-export function place(state: TetroState, row: number, col: number): TetroPlaceResult {
-  if (state.phase !== "playing") return { state, error: null };
-  // Hücre dokunuşu yalnız sayim'de (K21); siluet/sira otomatik yerleşir.
-  if (state.mode !== "sayim") return { state, error: "not-placeable" };
-  const reel = activeReelOf(state);
-  if (isReelUsed(state, reel)) return { state, error: "invalid-reel" };
-  const variant = state.level.reels[reel]!.candidates[state.reelIndex[reel]!]!;
-  const cells = variantCells(variant);
-  const error = canPlace(
-    state.level.boardSize,
-    cells,
-    row,
-    col,
-    placedOccupancy(state.placed),
-  );
-  if (error) return { state, error };
-  const placed: PlacedPiece[] = [
-    ...state.placed,
-    {
-      reel,
-      piece: variant.piece,
-      rotation: variant.rotation,
-      row,
-      col,
-      locked: false,
-    },
-  ];
-  return { state: { ...state, placed }, error: null };
-}
-
-/**
- * Sıra: YERLEŞTİR (K20) — feasibility-aware otomatik yerleşim.
+ * Sıra: YERLEŞTİR (K20/K25) — feasibility-aware otomatik yerleşim.
  * "Kalan çarkların aday havuzuyla tamamlanabilirliği koruyan" ilk kutu
  * seçilir; bozuluyorsa parça ilk GEOMETRİK uygun kutuya düşer + `doomed`;
  * hiç geometrik kutu yoksa parça düşmez, yine `doomed`. 4. parça silüeti
  * tamamlarsa otomatik zafer. Hamle saymaz (par + 4 yerleştir içerir).
+ * K25: aday kutular **sütun-öncelikli** taranır — dış döngü sütun (soldan
+ * sağa), iç döngü satır (yukarıdan aşağıya); okuma sırası doğal akar.
  */
 export function placeNext(state: TetroState): TetroState {
   if (
@@ -201,9 +165,10 @@ export function placeNext(state: TetroState): TetroState {
   const occupancy = placedOccupancy(state.placed);
 
   // Geometrik uygun kutular (sınır + çakışma kontrolü; canPlace null = geçerli).
+  // K25: sütun-öncelikli sıra — soldan sağa sütun, sütun içinde yukarıdan aşağıya.
   const geo: [number, number][] = [];
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
+  for (let c = 0; c < size; c++) {
+    for (let r = 0; r < size; r++) {
       if (canPlace(size, cells, r, c, occupancy) === null) geo.push([r, c]);
     }
   }
@@ -278,45 +243,34 @@ export function isSolved(state: TetroState): boolean {
 
 /**
  * 5. slot (mod-özel):
- * - `siluet` (K19): hep açık — seçili 4 varyant `tileWith` ile geometrik
- *   doğrulanır. Doğru → parçalar tek geçişte yerleşir + zafer (alternatif
- *   kombinasyon kazanır; solutionPaths'e bakılmaz). Yanlış → wrongConfirms+1,
- *   moves+1, wrongMatch = N/4 Mastermind ışığı.
- * - `sayim`: mandal — 4 parça doluluk kapısı; isSolved → zafer, değilse
- *   wrongConfirms+1, moves+1.
+ * - `siluet` (K19) / `sayim` (K24): hep açık — seçili 4 varyant `tileWith`
+ *   ile geometrik doğrulanır. Doğru → parçalar tek geçişte yerleşir + zafer
+ *   (alternatif kombinasyon kazanır; solutionPaths'e bakılmaz). Yanlış →
+ *   wrongConfirms+1, moves+1, wrongMatch = N/4 Mastermind ışığı.
+ * - `sira` (K20): Onayla yoktur — 5. slot YERLEŞTİR (placeNext).
  */
 export function confirm(state: TetroState): TetroState {
   if (state.phase !== "playing") return state;
-  if (state.mode === "siluet") {
-    const variants = currentVariants(state);
-    const tiling = tileWith(state.level.target, variants);
-    if (tiling) {
-      const placed: PlacedPiece[] = tiling.map((p, reel) => ({
-        reel,
-        piece: p.variant.piece,
-        rotation: p.variant.rotation,
-        row: p.row,
-        col: p.col,
-        locked: true,
-      }));
-      return { ...state, placed, phase: "victory" };
-    }
-    return {
-      ...state,
-      wrongConfirms: state.wrongConfirms + 1,
-      moves: state.moves + 1,
-      wrongMatch: matchCount(state.level.target, variants),
-    };
+  if (state.mode === "sira") return state;
+  const variants = currentVariants(state);
+  const tiling = tileWith(state.level.target, variants);
+  if (tiling) {
+    const placed: PlacedPiece[] = tiling.map((p, reel) => ({
+      reel,
+      piece: p.variant.piece,
+      rotation: p.variant.rotation,
+      row: p.row,
+      col: p.col,
+      locked: true,
+    }));
+    return { ...state, placed, phase: "victory" };
   }
-  if (state.placed.length < state.level.reels.length) return state;
-  if (isSolved(state)) return { ...state, phase: "victory" };
-  return { ...state, wrongConfirms: state.wrongConfirms + 1, moves: state.moves + 1 };
-}
-
-/** Sayım: son parçayı kaldır (K21 — sahne-içi buton yalnız sayim'de). */
-export function undo(state: TetroState): TetroState {
-  if (state.placed.length === 0) return state;
-  return { ...state, placed: state.placed.slice(0, -1) };
+  return {
+    ...state,
+    wrongConfirms: state.wrongConfirms + 1,
+    moves: state.moves + 1,
+    wrongMatch: matchCount(state.level.target, variants),
+  };
 }
 
 /**
@@ -341,8 +295,8 @@ export function resetBoard(state: TetroState): TetroState {
 
 /**
  * İpucu: en çok adımı tutan çözüm yolunun ilk tutmayan adımı.
- * Siluet'te "tutan adım" = kolun o anki indeksi yolun aday indeksi
- * (yerleşik parça yok — Onayla-düz akış). Çözülmüşse null.
+ * Siluet/sayim'de "tutan adım" = kolun o anki indeksi yolun aday indeksi
+ * (Onayla-düz akış — yerleşik parça beklenmez). Çözülmüşse null.
  */
 export function hintFor(state: TetroState): TetroHint | null {
   if (state.phase !== "playing" || isSolved(state)) return null;
@@ -372,33 +326,14 @@ export function hintFor(state: TetroState): TetroHint | null {
   return null;
 }
 
-/** Step, oyuncunun o anki durumu tarafından tatmin edildi mi. */
+/** Step, oyuncunun o anki durumu tarafından tatmin edildi mi (siluet/sayim). */
 function stepSatisfied(
   state: TetroState,
   reel: number,
   step: { candidateIndex: number; row: number; col: number },
 ): boolean {
-  if (state.mode === "siluet") {
-    return state.reelIndex[reel] === step.candidateIndex;
-  }
-  return stepMatches(state, reel, step);
-}
-
-/** Step, yerleşik parça ile eşleşiyor mu. */
-function stepMatches(
-  state: TetroState,
-  reel: number,
-  step: { candidateIndex: number; row: number; col: number },
-): boolean {
-  const piece = state.placed.find((p) => p.reel === reel);
-  if (!piece) return false;
-  const variant = state.level.reels[reel]!.candidates[step.candidateIndex]!;
-  return (
-    piece.row === step.row &&
-    piece.col === step.col &&
-    piece.piece === variant.piece &&
-    piece.rotation === variant.rotation
-  );
+  // K24: sayim da Onayla-düz — "tutan adım" = kolun o anki indeksi.
+  return state.reelIndex[reel] === step.candidateIndex;
 }
 
 export function applyHint(state: TetroState, hint: TetroHint): TetroState {
